@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-05 (later)
+- Decisions: pool menus, secret mission on yavin1b, Rosh abilities, kor1/kor2 rules, cliff check, colors.
+- Choices page sent to Marcin (icons by category, skies, Rosh voice lines, mission and arena thumbnails; not in the repo: it contains game art).
+
 ## 2026-12-05
 - Decisions: tutorial series, t1_danger out, step-by-step randomizing, YOU FAILED, shop/money rules, secret mission briefing, character creator, arena respawns, frame-rate check (high priority).
 - Picture and icon proposal page sent to Marcin (not in the repo: it contains game art).

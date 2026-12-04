@@ -2,6 +2,40 @@
 
 Why things are the way they are. Newest first.
 
+## 2026-12-05 (later)
+- **Mission Pool / Arena Pool menus** (proposal, Marcin to confirm names): two
+  buttons in Settings, like UT Millenium's per-mode map lists. Mission Pool =
+  checkbox list of missions by friendly name (planet + place); Arena Pool =
+  two tabs, Free Arena and Duel Arena. Hovering a name shows the thumbnail,
+  briefing line and objectives. All / None buttons; at least one entry must
+  stay on.
+- **Secret mission = yavin1b** (tree-bridge jungle walk to the temple). The
+  enemies at the end (6 saber cultists, 5 stormtroopers at the temple) are
+  removed and Sith Rosh waits there; ally Rosh is removed; Tavion's end
+  cutscene is skipped; Rosh shouts with the game's own rosh_boss combat sound
+  set (anger/taunt/gloat lines) and, if usable, his vjun3 dark-side lines.
+  Sky: Marcin picks from the choices page. Limit: the level's lighting is
+  baked into the map, so a new sky does not relight the jungle; option: a
+  subtle red screen tint during this mission.
+- **Secret mission icon:** Force Rage icon tinted red.
+- **Push-capable enemies away from cliffs:** wanted; done as a check around
+  each spawn point at load time (drops / kill zones nearby). Heuristic, not
+  perfect; if it fails we accept it.
+- **taspir2 out.** **kor1 and kor2 in:** all swappable spawns become Force users
+  of the chosen side there (exception to the 10-20% rule). Proposal: Sith
+  enemies -> light-side ending (boss Tavion/Ragnos); Republic -> dark-side
+  ending (boss Kyle). Bosses stay.
+- **Sith Rosh abilities:** Kothos twins healing/powering him (exists in the
+  original Rosh fight), Kyle's grab-and-throw, Tavion's ground slam and
+  scepter beam. Animations for all of them are in the shared humanoid
+  animation set (checked: _humanoid/animation.cfg). Tavion's attacks come from
+  her scepter, so Rosh would carry the scepter in his other hand; Kyle's grab
+  is locked to Kyle in code and needs a small code change. Untested in play.
+- **Character colors:** more swatches wanted (white, black, saturated hues).
+  The creator's colors are a list in the game data, so adding entries is
+  data work. Colors tint the textures, so "white" will be as light as the
+  texture itself, not pure white - to check on screen.
+
 ## 2026-12-05
 - **Tutorial mode = the intro series** yavin1 -> yavin1b -> yavin2 (Kyle's
   Force training), skipping talk-only parts.
