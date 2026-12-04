@@ -1,5 +1,8 @@
 # Changelog
 
+## 2026-12-04 (night)
+- Decisions: swap exclusions (Tusken, Jawa, heavy troopers), mini-boss weighting, secret Sith Rosh mission and duel, cheats message, tutorial corrected to yavin2.
+
 ## 2026-12-04 (late)
 - docs/ENEMIES.md: all 207 character types with weapons, Force powers, health, campaign use and randomization pool.
 - Decisions: SP arenas first, randomization rules, voices, Skip Cutscenes checkbox, tutorial academy1, yavin1 out of pool.

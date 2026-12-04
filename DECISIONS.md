@@ -2,6 +2,33 @@
 
 Why things are the way they are. Newest first.
 
+## 2026-12-04 (night)
+- **Correction - tutorial is `yavin2`, not academy1.** The game's own
+  briefing text for YAVIN2 is "Report to the training grounds with Rosh to
+  begin Force power training with Kyle Katarn", and yavin2 has the training
+  remotes. academy1 is the welcome speech at the Academy. (Claude had said
+  academy1; checked the data afterwards.)
+- **Random mission pool:** tier missions t1_*, t2_*, t3_* and the story
+  missions hoth2/3, vjun1-3, taspir1/2 (vehicle and finale missions still
+  out; academy* are hubs/cutscenes; yavin1, yavin1b, yavin2 out).
+- **No swaps from or to Tusken Raiders and Jawas** (lore-sensitive).
+- **Heavy troopers (rocket/hazard):** never swap anyone INTO them (rockets in
+  tight corridors, jetpacks can soft-lock); keep them as they are where the
+  area is built for them (e.g. jetpack sequences in open space).
+- **Reborn masters and shadowtroopers:** low chance (mini-bosses).
+- **Secret mission (easter egg):** unlocked secretly after 10 won Missions;
+  then in the random pool with a much lower weight. Short, interesting
+  mission (or one with a big open area), normal enemies, and at the end
+  **Sith Rosh Penin**: Rosh model on the strongest Force-user setup, red
+  saber, always Jedi Master strength regardless of chosen difficulty.
+  Spawn area must be spacious. Win screen text "SECRET SITH LORD DEFEATED",
+  reward 1000 money.
+- **Secret duel:** after 10 won Duel Arenas (secret), Sith Rosh can appear as
+  the last enemy of all waves, always alone, on an Empire-important duel map.
+- **Cheats disabled.** Typing a cheat prints: "Ah, cheats. I remember how I
+  used to write these down on sticky notes for all my games back in the good
+  old pre-2010 times. We dont do cheats anymore though. Sorry!"
+
 ## 2026-12-04 (late)
 - **Arenas in single player first** (campaign AI and combat, one program).
   Fallback to multiplayer arenas if navigation fails or it gets too buggy.
@@ -14,8 +41,8 @@ Why things are the way they are. Newest first.
   male/female hero voice. "Jaden" in dialogue is accepted for now.
 - **"Skip Cutscenes" checkbox** in the main menu (like UT Millenium's
   checkboxes), default OFF; when on, all cutscenes are skipped automatically.
-- **Tutorial = academy1** (confirmed by Marcin). **yavin1** (short intro) is
-  not in the random mission pool.
+- **Tutorial = academy1** (corrected below: it is yavin2). **yavin1** (short
+  intro) is not in the random mission pool.
 - Replaces the "Open" item of the previous entry.
 
 ## 2026-12-04 (Marcin's answers to the pre-build questions)
