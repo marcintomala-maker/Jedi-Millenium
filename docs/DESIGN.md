@@ -42,3 +42,5 @@ The main menu should play some nice menu music on loop, and buttons should have 
 Setup: like UT millenium, find the latest official version of game files (like steam, gog or whatever) in popular places and make folders and shortcut to Jedi Millenium like in UT Millenium). 
 
 Before we proceed - did I forget anything? Give me a list I should consider or choose before we get balls-deep into that. Then I'll make the projects and so on. Btw, I started once both single player and multiplayer modes of the game for you.
+
+PS (Marcin, 2026-12-04): Credits just like in UT Millenium. Button and contents, I mean.
