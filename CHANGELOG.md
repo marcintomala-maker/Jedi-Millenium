@@ -1,6 +1,7 @@
 # Changelog
 
 ## 2026-12-04 (evening)
+- Marcin's answers recorded in DECISIONS.md; mission scripting scan and SP-arena findings in FEASIBILITY.md.
 - Design v1 from Marcin stored in docs/DESIGN.md.
 - Feasibility: both SP and MP ran on Marcin's PC; two-engine question noted.
 

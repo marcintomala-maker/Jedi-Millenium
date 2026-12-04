@@ -90,6 +90,28 @@ file). Alternatives: arenas inside the single player engine (MP maps in SP
 unverified, no MP bots - waves of SP NPCs instead), or missions inside
 multiplayer (not possible in practice: campaign scripts are SP-only).
 
+## Mission scripting scan (checked: entity data of all 34 SP maps)
+Nearly every enemy in the campaign is tied to the level's scripts:
+- 1,986 NPC spawners in total; most have a script name, many a spawn script.
+- **Death triggers** (killing this enemy opens a door / starts the next
+  event): ~102, e.g. hoth2 29, t2_rancor 19, vjun2 10.
+- **Key carriers** (enemy drops a key the player needs): 7 - t1_fatal 3,
+  t2_dpred, t2_rancor, t3_byss, taspir1 one each.
+Plan: replace only the enemy *type* and keep every name, script, death
+trigger and key, so a replacement still drops the key and still opens the
+door. Scripts that make an enemy do something only its original type can
+(fire a rocket, drive, fly, specific animations) need a per-mission review;
+those enemies stay unchanged. Final check is playing each mission.
+
+## Arenas in single player (checked: OpenJK source + MP map data)
+- The SP game code knows `info_player_deathmatch` spawn points (OpenJK
+  `code/game/g_spawn.cpp`). FFA and Duel maps have 4-16 of them; CTF maps use
+  team spawn points instead (would need mapping); Siege maps are excluded.
+- SP enemies navigate with waypoints; MP maps have none in their entities,
+  but ship `maps/mp/*.nav` files and 22 bot route files. Whether SP can use
+  either is **unverified** - converting bot routes to SP navigation is code
+  and data work, no new geometry or textures.
+
 ## Must verify before building
 1. Does Windows (Smart App Control) run an **OpenJK** build on Marcin's PC?
    If not, only `.menu`/data changes are possible and most features are out.
