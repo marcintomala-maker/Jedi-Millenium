@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-05
+- Decisions: tutorial series, t1_danger out, step-by-step randomizing, YOU FAILED, shop/money rules, secret mission briefing, character creator, arena respawns, frame-rate check (high priority).
+- Picture and icon proposal page sent to Marcin (not in the repo: it contains game art).
+
 ## 2026-12-04 (night)
 - Decisions: swap exclusions (Tusken, Jawa, heavy troopers), mini-boss weighting, secret Sith Rosh mission and duel, cheats message, tutorial corrected to yavin2.
 

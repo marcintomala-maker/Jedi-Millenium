@@ -2,6 +2,45 @@
 
 Why things are the way they are. Newest first.
 
+## 2026-12-05
+- **Tutorial mode = the intro series** yavin1 -> yavin1b -> yavin2 (Kyle's
+  Force training), skipping talk-only parts.
+- **t1_danger removed** from the pool (131 of its 136 spawns are sand
+  creatures; the rest are 4 merchants and player starts).
+- **Randomizing, step by step:** 1) every swappable enemy becomes a soldier;
+  2) 10-20% of them (rounded up) become Force users; 3) never more than 2
+  Force users in one group. Reborn masters/shadowtroopers count as Force users
+  and stay rare.
+- **Starting kit:** blaster + chosen lightsaber + whatever the mission needs.
+- **Ally dies / objective failed:** same end screen as death, text YOU FAILED.
+- **Kill credit:** every death of an enemy not caused by an ally counts as the
+  player's, environment included.
+- **No saving or loading at all.**
+- **Shop:** refund if the player backs out before the mode starts; a bought
+  gun the mission also gives -> ammo instead.
+- **Money is saved immediately** (crash-safe).
+- **Secret counter:** the secret mission counts as a won mission; 10 clears
+  needed; reset stats resets it. Secret duel: same text and 1000 money.
+- **Secret mission briefing:** an ominous in-game picture (Marcin picks from
+  the proposal page) instead of the map thumbnail; map info "A place of a
+  dark disturbance of the Force"; objective "Survive the battle with the
+  Secret Sith Lord. May the Force be with you."
+- **Sith Rosh:** own top-level stats (exception to the difficulty setting).
+  Possible extra boss features and particle effects listed for Marcin to
+  choose.
+- **Character menu (replaces the earlier "pick a predefined model"):** the
+  campaign's custom character creator - species, head, torso, legs, color -
+  plus full lightsaber customization, red color included, plus enemy hilts if
+  easy. Voice follows the species' gender (built into the creator).
+- **Arena lives:** every kind of death costs a life; respawn at the nearest
+  free spawn point (enemy spawn points allowed).
+- **MP maps:** CTF objectives removed, team spawn points used as Free For All
+  spawns; same for other modes if needed (Siege maps stay excluded).
+- **HIGH PRIORITY:** check whether frame rate changes jump height/physics in
+  single player and lock it if so.
+- Display scaling fix, separate game folder, antivirus/SAC check, console
+  kept for the cheat message: all as proposed.
+
 ## 2026-12-04 (night)
 - **Correction - tutorial is `yavin2`, not academy1.** The game's own
   briefing text for YAVIN2 is "Report to the training grounds with Rosh to
