@@ -11,8 +11,10 @@ exactly that.
   (single player, 2003-10-24), `GameData\jamp.exe` (multiplayer, 2003-11-06),
   `GameData\jagamex86.dll` (SP game code), `OpenAL32.dll`, `EaxMan.dll`, `IFC22.dll`.
 - **None of them is digitally signed** (checked: PE security directory empty).
-- Marcin started the game once on 2026-12-04 and Windows let it run
-  (his report). Not yet known: whether that was SP, MP or both.
+- Marcin started **both single player and multiplayer** once on 2026-12-04
+  and Windows (Smart App Control on) let both run (his report). So the
+  original unsigned 2003 programs are allowed; our own OpenJK builds are
+  still unknown.
 - Game data (`GameData\base`):
   - `assets0.pk3` 562 MB, 15,346 files: sounds, 1,168 ICARUS scripts, music,
     strings, videos, 34 SP maps + 23 MP maps, level shots.
@@ -75,6 +77,18 @@ exactly that.
 | Portrait main menu window | engine (menu canvas is 4:3) + new layouts | **high effort** |
 | Pause like UT (menu window on ESC) | engine window switch | medium: `vid_restart` reload on each switch |
 | Cursor, log window, SAC | as UT lessons | SAC: **must test OpenJK builds first** |
+
+## The biggest design question: two engines
+Jedi Academy ships two separate programs: single player (campaign missions,
+tutorial, briefings, Force upgrade screen) and multiplayer (MP maps, bots,
+Free-For-All/Duel/Power Duel, the MP profile/character and Force menus).
+The v1 design uses both: Missions and Tutorial are single player; Free Arena
+and Duel Arena, the Character menu and the Force shop menu are multiplayer.
+Switching between them means closing one program and starting the other
+(a few seconds, a second main menu to keep in sync, shared stats/credits
+file). Alternatives: arenas inside the single player engine (MP maps in SP
+unverified, no MP bots - waves of SP NPCs instead), or missions inside
+multiplayer (not possible in practice: campaign scripts are SP-only).
 
 ## Must verify before building
 1. Does Windows (Smart App Control) run an **OpenJK** build on Marcin's PC?
