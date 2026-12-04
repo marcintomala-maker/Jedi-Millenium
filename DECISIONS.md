@@ -3,6 +3,20 @@
 Why things are the way they are. Newest first.
 
 ## 2026-12-05 (later)
+- **"Realistic Lightsabers" checkbox** (Settings, default OFF): any lightsaber
+  hit kills, for enemies and for the player. Rancor and other big enemies
+  (proposal: Rancor, mutant Rancor, Wampa, AT-ST, Mark I/II droids) take
+  lightsaber damage x20 instead. Notes from the code (OpenJK wp_saber.cpp):
+  the game already has a hidden "realistic combat" setting that removes the
+  damage cap between saber fighters, but no one-hit kill, so ours is a small
+  code change in the saber damage step. Saber-on-saber blocks still block.
+  Proposals: bosses also get x20 instead of one-hit (some boss fights run
+  scripted phases at low health that one hit would skip or break); only
+  swings and throws kill, not a blade gently touching someone. Untested.
+- **Hover tooltips on every checkbox** (and setting) in our menus. The game's
+  menu system already shows a description line on hover (descText, used by
+  the original menus), so this is native. Wording: plain, one or two lines.
+
 - **Mission Pool / Arena Pool menus** (proposal, Marcin to confirm names): two
   buttons in Settings, like UT Millenium's per-mode map lists. Mission Pool =
   checkbox list of missions by friendly name (planet + place); Arena Pool =
