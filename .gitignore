@@ -1,0 +1,9 @@
+# never commit game files
+*.pk3
+*.bsp
+*.exe
+*.dll
+*.zip
+*.z0?
+dist/
+build/

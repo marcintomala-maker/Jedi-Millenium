@@ -1,0 +1,84 @@
+# Feasibility notes (first look, 2026-12-04)
+
+What we know about Marcin's Jedi Academy install and what it means for the
+design. Facts are marked with how they were checked. **Unverified** means
+exactly that.
+
+## The install (checked: listed and read files)
+- Path: `C:\Steam\steamapps\common\Jedi Academy` (Steam app 6020).
+- `GameData\version.inf`: SP and MP both version **1.01** (last official patch).
+- Programs: `JediAcademy.exe` (Steam launcher, 2003), `GameData\jasp.exe`
+  (single player, 2003-10-24), `GameData\jamp.exe` (multiplayer, 2003-11-06),
+  `GameData\jagamex86.dll` (SP game code), `OpenAL32.dll`, `EaxMan.dll`, `IFC22.dll`.
+- **None of them is digitally signed** (checked: PE security directory empty).
+- Marcin started the game once on 2026-12-04 and Windows let it run
+  (his report). Not yet known: whether that was SP, MP or both.
+- Game data (`GameData\base`):
+  - `assets0.pk3` 562 MB, 15,346 files: sounds, 1,168 ICARUS scripts, music,
+    strings, videos, 34 SP maps + 23 MP maps, level shots.
+  - `assets1.pk3` 653 MB, 8,320 files: models, textures, effects, menus,
+    `ext_data` (NPCs, sabers, weapons).
+  - `assets2.pk3` 1 MB (1.01 fixes), `assets3.pk3` 9 MB (1.01 MP code + 4 maps).
+- For testing in the cloud session: Marcin's split zip
+  `Downloads\Jedi Academy.z01-z04 + .zip` (~1.3 GB). assets0 starts in z01 and
+  ends in z03; assets1 runs z03 -> .zip. Both were extracted and CRC-checked.
+
+## Content (checked: parsed the game's own data files)
+- **SP maps (34):** academy1 academy2 academy3 academy4 academy5 academy6 hoth2 hoth3 kor1 kor2 t1_danger t1_fatal t1_inter t1_rail t1_sour t1_surprise t2_dpred t2_rancor t2_rogue t2_trip t2_wedge t3_bounty t3_byss t3_hevil t3_rift t3_stamp taspir1 taspir2 vjun1 vjun2 vjun3 yavin1 yavin1b yavin2
+- **MP maps (23):** ctf1 ctf2 ctf3 ctf4 ctf5 duel1-duel10 ffa1 ffa2 ffa3 ffa4 ffa5 siege_desert siege_hoth siege_korriban
+- **NPC types:** 201 in 120 `ext_data/npcs/*.npc` files. Useful classes:
+  - Jedi: `CLASS_JEDI` (18 types: Jedi, JediF, JediMaster, jedi_hf1...zf2, rosh_penin...)
+  - Sith/dark side: `CLASS_REBORN` (42: Reborn*, cultist*, Kothos twins,
+    alora...), `CLASS_SHADOWTROOPER` (RebornMaster*, ShadowTrooper*),
+    `CLASS_TAVION`, `CLASS_DESANN`, `CLASS_ALORA`
+  - Stormtroopers: `CLASS_STORMTROOPER`, `CLASS_SWAMPTROOPER`,
+    `CLASS_ROCKETTROOPER`, `CLASS_HAZARD_TROOPER`, SnowTrooper...
+  - Mercenaries: **careful** - `human_merc*` types are `CLASS_STORMTROOPER`
+    in the data. Mercs must be recognised by NPC type name (human_merc*,
+    Rodian, Weequay, Trandoshan, Gran, saboteur*, Noghri, Boba Fett...),
+    not by class.
+  - Boss candidates (to be confirmed per map from the map entities):
+    Tavion, Alora, Kothos twins (VKothos/DKothos), Rosh, Ragnos, Rancor /
+    mutant Rancor, Boba Fett, Desann (data exists; use in campaign unverified).
+- **Sabers:** 30 hilt definitions in `ext_data/sabers` (single, staff, dual).
+- **Player models (models/players):** alora alora2 assassin_droid atst bespin_cop boba_fett chewbacca chiss cultist desann droids galak gonk gran hazardtrooper howler human_merc imperial imperial_worker interrogator jan jawa jedi jeditrainer jedi_hf jedi_hm jedi_hoth jedi_kdm jedi_rm jedi_tf jedi_zf kyle lambdashuttle lando luke marka_ragnos monmothma morgan mouse mutant_rancor noghri prisoner probe protocol r2d2 r5d2 rancor rax_joris rebel rebel_pilot reborn reborn_new reborn_twin reelo remote_sp rockettrooper rocks rodian rosh_penin saber_droid saboteur sand_creature sentry shadowtrooper snowtrooper stormpilot stormtrooper swamptrooper swoop tauntaun tavion tavion_new tie_bomber tie_fighter trandoshan tusken ugnaught wampa weequay x-wing z-95
+  (not all are humanoids usable as a player; a Jedi/Sith shortlist is a
+  design decision).
+- **SP menus** (`ui/*.menu`, 37): main, character, saber, saberstyle,
+  `ingameforceselect` (Force upgrade screen between missions),
+  `ingamewpnselect` (weapon choice before missions), `ingamemissionselect*`,
+  missionfailed, hud, setup, controls...
+
+## Engine facts (from general knowledge of the released source; verify in code)
+- Single player menus are drawn by code **inside the SP program**
+  (`jasp.exe`); the layouts are text `.menu` files.
+- Game logic (NPCs, damage, Force levels, inventory) is in `jagamex86.dll`.
+- Menus are laid out on a fixed 640x480 canvas stretched to the window.
+- Changing the window size needs a renderer restart (`vid_restart`), a short
+  reload.
+- OpenJK (GPLv2) builds a modern SP program + game DLL from the released
+  source; that's what we'd change. Our builds would be **unsigned**.
+
+## Feature -> where it lives -> risk
+| Feature | Needs | Risk |
+|---|---|---|
+| Launcher, folder pick, private copy, Desktop shortcut | `.cmd` + scripts (as UT) | low (known) |
+| Random Mission (randomized enemies, bosses kept) | game code: replace NPC type at spawn | **medium-high**: level scripts expect specific characters; some scenes will break -> per-map allow/deny list |
+| Random Arena (waves) | game code: wave spawner; map choice | medium: which maps work in SP (MP maps in SP engine unverified) |
+| Stats: Sith/Jedi/Stormtrooper/Merc kills, missions, arenas | game code + our save file | low-medium |
+| All saber + jump skills unlocked | game code at mission start | low |
+| Character model pick (Jedi/Sith list) | SP character menu + code | medium (non-humanoid / missing SP anims) |
+| Saber hilts/colors/types all available | SP saber menu + data | low-medium |
+| Credits, buy Force levels / weapons for one mission | engine UI code + game code | **high effort**: new logic in the SP program |
+| Boss needs a firearm -> give it | per-map list + game code | medium (needs per-map research) |
+| MISSION/ARENA CLEAR screen with animated character | SP menu with a model item + code | medium |
+| Portrait main menu window | engine (menu canvas is 4:3) + new layouts | **high effort** |
+| Pause like UT (menu window on ESC) | engine window switch | medium: `vid_restart` reload on each switch |
+| Cursor, log window, SAC | as UT lessons | SAC: **must test OpenJK builds first** |
+
+## Must verify before building
+1. Does Windows (Smart App Control) run an **OpenJK** build on Marcin's PC?
+   If not, only `.menu`/data changes are possible and most features are out.
+2. Which SP maps keep working when enemies are swapped (per-map test).
+3. Can the SP engine load the MP maps for arenas?
+4. Boss list and boss-weapon requirements per map.
