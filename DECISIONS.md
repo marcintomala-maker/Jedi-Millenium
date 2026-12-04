@@ -2,6 +2,22 @@
 
 Why things are the way they are. Newest first.
 
+## 2026-12-04 (late)
+- **Arenas in single player first** (campaign AI and combat, one program).
+  Fallback to multiplayer arenas if navigation fails or it gets too buggy.
+- **Randomization:** everything mission-tied triggers exactly as before
+  (names, scripts, death triggers, keys); only the enemy type changes.
+  Humanoids only, swapped only with humanoids. Never into or from Rancor or
+  other non-humanoids (monsters, droids, walkers). Script-dependent enemies
+  stay as they are. Enemy reference: docs/ENEMIES.md.
+- **Voices:** every selectable model (multiplayer ones too) gets the right
+  male/female hero voice. "Jaden" in dialogue is accepted for now.
+- **"Skip Cutscenes" checkbox** in the main menu (like UT Millenium's
+  checkboxes), default OFF; when on, all cutscenes are skipped automatically.
+- **Tutorial = academy1** (confirmed by Marcin). **yavin1** (short intro) is
+  not in the random mission pool.
+- Replaces the "Open" item of the previous entry.
+
 ## 2026-12-04 (Marcin's answers to the pre-build questions)
 - **Missions pool:** normal on-foot campaign missions; vehicle missions and
   the two finale missions left out at first.
@@ -38,7 +54,6 @@ Why things are the way they are. Newest first.
   **orange** single saber, first hilt. During the Tutorial only, a player
   whose saber isn't a single saber gets a single saber with the first hilt in
   their chosen color; their own saber comes back everywhere else.
-- **Open:** single player vs. multiplayer for the arenas (see FEASIBILITY.md).
 
 ## 2026-12-04
 - **Single player engine.** All planned features (campaign maps, Force/skill

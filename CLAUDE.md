@@ -10,8 +10,9 @@
 ## The project
 Instant-play front end for Star Wars Jedi Knight: Jedi Academy (Steam app 6020,
 also GOG), by Marcin Tomala. Free to share with friends.
-- Read `docs/DESIGN.md` (what to build), `docs/FEASIBILITY.md` (what we know
-  about the game and the risks), `docs/LESSONS.md` (pitfalls from UT
+- Read `docs/DESIGN.md` (what to build), `DECISIONS.md` (Marcin's answers,
+  they refine the design), `docs/FEASIBILITY.md` (what we know about the
+  game and the risks), `docs/ENEMIES.md` (character types), `docs/LESSONS.md` (pitfalls from UT
   Millenium) and `docs/DELIVERY.md` before working.
 - Never redistribute original game files (no `assets*.pk3`, no game exes/DLLs,
   no extracted art). Use the player's own install, untouched, through a

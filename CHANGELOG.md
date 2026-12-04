@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-04 (late)
+- docs/ENEMIES.md: all 207 character types with weapons, Force powers, health, campaign use and randomization pool.
+- Decisions: SP arenas first, randomization rules, voices, Skip Cutscenes checkbox, tutorial academy1, yavin1 out of pool.
+
 ## 2026-12-04 (evening)
 - Marcin's answers recorded in DECISIONS.md; mission scripting scan and SP-arena findings in FEASIBILITY.md.
 - Design v1 from Marcin stored in docs/DESIGN.md.
