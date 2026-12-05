@@ -2,6 +2,11 @@
 
 Why things are the way they are. Newest first.
 
+## 2026-12-05 (Shop, Claude's reading of the rules, open to change)
+- **Prices:** a gun 200; a Force level step 200 (level 1 to 2) then 400 (2 to 3), so level 3 costs 600 in all. Every power starts at level 1, so these are the only steps.
+- **Which powers:** the 12 non-team powers. Team Heal and Team Energize are left out (no teams in our modes). Jump and the saber skills aren't sold: they are always full.
+- **When it's used up:** at the start of the next Free Arena or Duel Arena. Missions don't use or consume purchases yet (single player isn't wired to the Shop yet).
+- **Money back:** any time in the Shop before the match starts (click the item again).
 ## 2026-12-05 (multiplayer rules)
 - **Our multiplayer rules are a QVM built from OpenJK's 2013 game code.**
   Raven's own GPL release turned out to be partly C++ (Xbox era), which the

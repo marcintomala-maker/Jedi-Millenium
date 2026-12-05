@@ -63,9 +63,10 @@ public class JMForm : Form { public JMForm(){ DoubleBuffered=true; SetStyle(Cont
 
 # ---------------------------------------------------------------- stats
 $STATS = Join-Path $DATA 'stats.txt'
-$st = @{ credits = 0; k_force = 0; k_soldier = 0; k_droid = 0; w_mission = 0; w_arena = 0; diff = 1; enemy = 'Sith'; weapons = 0; force = '' }
+$st = @{ credits = 0; k_force = 0; k_soldier = 0; k_droid = 0; w_mission = 0; w_arena = 0; diff = 1; enemy = 'Sith'; buy_w = 0; buy_f = '' }
 if (Test-Path -LiteralPath $STATS) { foreach ($l in Get-Content -LiteralPath $STATS) { $kv = $l.Split('=', 2); if ($kv.Count -eq 2) { $st[$kv[0]] = $kv[1] } } }
-foreach ($k in 'credits', 'k_force', 'k_soldier', 'k_droid', 'w_mission', 'w_arena', 'diff', 'weapons') { $st[$k] = [int]$st[$k] }
+foreach ($k in 'credits', 'k_force', 'k_soldier', 'k_droid', 'w_mission', 'w_arena', 'diff', 'buy_w') { $st[$k] = [int]$st[$k] }
+$st.Remove('weapons'); $st.Remove('force')   # old test keys, replaced by the Shop's buy_w / buy_f
 function Save-Stats { Set-Content -LiteralPath $STATS -Value ($st.Keys | Sort-Object | ForEach-Object { "$_=$($st[$_])" }) -Encoding ASCII }
 
 # ---------------------------------------------------------------- art and sounds (from the player's install)
@@ -134,7 +135,7 @@ function Build-Menu {
     Draw-Frame $g 478 212 80 22 $img.small $RED2 1 0.95; Draw-Label $g $hope 478 216 80 'RESET' 11 $RED2
     # credits
     Write-Center $g $ergo 'CREDITS' 258 20 $YEL
-    $txt = '{0:N0}' -f $st.credits; $w = 44 + 12 + $ergo.Width($txt, 36 / $ergo.pt); $x0 = ($LW - $w) / 2
+    $txt = [string]::Format([Globalization.CultureInfo]::InvariantCulture, '{0:N0}', $st.credits); $w = 44 + 12 + $ergo.Width($txt, 36 / $ergo.pt); $x0 = ($LW - $w) / 2
     Draw-Icon $g $img.money $x0 286 44; $ergo.Text($g, $x0 + 56, 286, $txt, 36 / $ergo.pt, $GOLD, 1, $true)
     # difficulty + enemies
     Draw-Frame $g 30 350 260 80 $img.small $BLUE 1 0.9; $ergo.Text($g, 44, 354, 'DIFFICULTY', 14 / $ergo.pt, $GREY, 1, $true)
@@ -155,35 +156,152 @@ function Build-Menu {
 }
 $script:menuBmp = Build-Menu
 
+# ---------------------------------------------------------------- shop (4:3 window, 1000 x 750 design units)
+# Bought items wait in stats.txt (buy_w = weapon bits, buy_f = one level digit per force power) and are used up
+# by the next arena match. Money is taken (or given back) at once and saved straight away.
+$SW = 1000; $SH = 750
+$GUN_PRICE = 200; $FORCE_STEP = @{ 2 = 200; 3 = 400 }   # level 1 is free; level 2 costs 200, level 3 another 400 (600 in all)
+$PISTOL = 1 -shl 4   # WP_BRYAR_PISTOL: the blaster pistol everyone always has
+$GUNS = @(
+    @{ b = 5; n = 'Blaster Rifle'; i = 'w_icon_blaster' }, @{ b = 6; n = 'Disruptor Rifle'; i = 'w_icon_disruptor' },
+    @{ b = 7; n = 'Bowcaster'; i = 'w_icon_bowcaster' }, @{ b = 8; n = 'Heavy Repeater'; i = 'w_icon_repeater' },
+    @{ b = 9; n = 'DEMP 2'; i = 'w_icon_demp2' }, @{ b = 10; n = 'Flechette'; i = 'w_icon_flechette' },
+    @{ b = 11; n = 'Rocket Launcher'; i = 'w_icon_merrsonn' }, @{ b = 15; n = 'Concussion Rifle'; i = 'w_icon_c_rifle' },
+    @{ b = 12; n = 'Thermal Detonators'; i = 'w_icon_thermal' }, @{ b = 13; n = 'Trip Mines'; i = 'w_icon_tripmine' },
+    @{ b = 14; n = 'Detonation Packs'; i = 'w_icon_detpack' })
+# force power numbers as the game counts them (0 heal ... 17 saber throw)
+$POWERS = @(
+    @{ p = 0; n = 'Heal'; i = 'new_f_icon_lt_heal' }, @{ p = 9; n = 'Protect'; i = 'new_f_icon_lt_protect' },
+    @{ p = 10; n = 'Absorb'; i = 'new_f_icon_lt_absorb' }, @{ p = 5; n = 'Mind Trick'; i = 'new_f_icon_lt_mind_trick' },
+    @{ p = 2; n = 'Speed'; i = 'new_f_icon_speed' }, @{ p = 3; n = 'Push'; i = 'new_f_icon_push' },
+    @{ p = 4; n = 'Pull'; i = 'new_f_icon_pull' }, @{ p = 14; n = 'Sight'; i = 'new_f_icon_sight' },
+    @{ p = 6; n = 'Grip'; i = 'new_f_icon_dk_grip' }, @{ p = 7; n = 'Lightning'; i = 'new_f_icon_dk_l1' },
+    @{ p = 13; n = 'Drain'; i = 'new_f_icon_dk_drain' }, @{ p = 8; n = 'Rage'; i = 'new_f_icon_dk_rage' })
+# always yours: Force Jump (1) and the three saber skills (15-17) full, the shop powers at level 1, no team powers (11, 12)
+$BASE_FORCE = @(1, 3, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 1, 1, 3, 3, 3)
+$ALWAYS = @('new_f_icon_jump', 'new_f_icon_saber_attack', 'new_f_icon_saber_defend', 'new_f_icon_saber_throw')
+$simg = @{ pistol = [JM]::Load('gfx/hud/w_icon_blaster_pistol') }
+foreach ($w in $GUNS) { $simg[$w.i] = [JM]::Load("gfx/hud/$($w.i)") }
+foreach ($p in $POWERS) { $simg[$p.i] = [JM]::Load("gfx/mp/$($p.i)") }
+foreach ($a in $ALWAYS) { $simg[$a] = [JM]::Load("gfx/mp/$a") }
+# level circles from the multiplayer Force menu: grey = not yours, white = always yours, yellow = bought
+foreach ($k in 1..3) { $ci = [JM]::Load("gfx/menus/forcecircle$k"); $simg["c$k"] = @{ off = [JM]::Tint($ci, $C::FromArgb(95, 95, 110), $true); base = [JM]::Tint($ci, $WHITE, $true); buy = [JM]::Tint($ci, $YEL, $true) } }
+
+function Get-Bought($p) { if ($st.buy_f.Length -gt $p) { [int][string]$st.buy_f[$p] } else { 0 } }
+function Set-Bought($p, $lvl) { $d = ($st.buy_f.PadRight(18, '0')).ToCharArray(); $d[$p] = [char](48 + $lvl); $s = -join $d; $st.buy_f = $(if ($s -match '^0+$') { '' } else { $s }) }
+function Get-Level($p) { [Math]::Max($BASE_FORCE[$p], (Get-Bought $p)) }
+
+function Get-ShopButtons {
+    $l = @()
+    for ($i = 0; $i -lt $GUNS.Count; $i++) { $j = $i + 1; $l += @{ id = "w$i"; r = @((30 + ($j % 2) * 232), (138 + [Math]::Floor($j / 2) * 84), 222, 76) } }
+    for ($i = 0; $i -lt $POWERS.Count; $i++) { foreach ($k in 2, 3) { $l += @{ id = "f$i-$k"; r = @((744 + ($k - 1) * 40), (138 + $i * 40), 34, 34) } } }
+    $l + @{ id = 'back'; r = @(800, 680, 170, 46) }
+}
+function Build-Shop {
+    $b = New-Object Drawing.Bitmap $SW, $SH; $g = [Drawing.Graphics]::FromImage($b); $g.InterpolationMode = 'HighQualityBicubic'; $g.SmoothingMode = 'AntiAlias'
+    $g.DrawImage($img.bg, 0, -125, 1000, 1000); [JM]::Draw($g, $img.stars, 0, 0, 2000, 1000, 0.55)
+    $g.FillRectangle((New-Object Drawing.SolidBrush ($C::FromArgb(150, 0, 0, 10))), 0, 0, $SW, $SH)
+    $sc = 1 / $ergo.pt
+    $hope.Text($g, 30, 22, 'SHOP', 46 / $hope.pt, $GOLD, 1, $true)
+    $txt = [string]::Format([Globalization.CultureInfo]::InvariantCulture, '{0:N0}', $st.credits); $tw = $ergo.Width($txt, 34 * $sc); Draw-Icon $g $img.money (970 - $tw - 54) 26 42; $ergo.Text($g, 970 - $tw, 28, $txt, 34 * $sc, $GOLD, 1, $true)
+    # weapons
+    Draw-Frame $g 20 92 474 576 $img.small $BLUE 1 0.85; $ergo.Text($g, 34, 102, 'WEAPONS', 18 * $sc, $YEL, 1, $true)
+    $ergo.Text($g, 200, 106, 'full ammo, one match', 13 * $sc, $GREY, 1, $true)
+    $tiles = @(@{ x = 30; y = 138; n = 'Blaster Pistol'; im = $simg.pistol; own = 'base' })
+    for ($i = 0; $i -lt $GUNS.Count; $i++) { $j = $i + 1; $w = $GUNS[$i]; $tiles += @{ x = 30 + ($j % 2) * 232; y = 138 + [Math]::Floor($j / 2) * 84; n = $w.n; im = $simg[$w.i]; own = $(if ($st.buy_w -band (1 -shl $w.b)) { 'buy' } else { 'no' }) } }
+    foreach ($t in $tiles) {
+        $col = $(switch ($t.own) { 'buy' { $YEL } 'base' { $WHITE } default { $C::FromArgb(110, 120, 170) } })
+        Draw-Frame $g $t.x $t.y 222 76 $img.small $col $(if ($t.own -eq 'buy') { 2 } else { 1 }) 0.9
+        Draw-Icon $g $t.im ($t.x + 6) ($t.y + 8) 78 $(if ($t.own -eq 'no') { 0.75 } else { 1 })
+        $ergo.Text($g, $t.x + 90, $t.y + 10, $t.n, 15 * $sc, $WHITE, 1, $true)
+        if ($t.own -eq 'base') { $ergo.Text($g, $t.x + 90, $t.y + 44, 'Always yours', 14 * $sc, $GREY, 1, $true) }
+        else {
+            Draw-Icon $g $img.money ($t.x + 90) ($t.y + 42) 22; $ergo.Text($g, $t.x + 116, $t.y + 43, "$GUN_PRICE", 16 * $sc, $GOLD, 1, $true)
+            if ($t.own -eq 'buy') { $ergo.Text($g, $t.x + 160, $t.y + 44, 'BOUGHT', 14 * $sc, $YEL, 1, $true) }
+        }
+    }
+    # force powers
+    Draw-Frame $g 506 92 474 576 $img.small $BLUE 1 0.85; $ergo.Text($g, 520, 102, 'FORCE POWERS', 18 * $sc, $YEL, 1, $true)
+    for ($i = 0; $i -lt $POWERS.Count; $i++) {
+        $pw = $POWERS[$i]; $y = 138 + $i * 40; $lv = Get-Level $pw.p; $bought = Get-Bought $pw.p
+        Draw-Icon $g $simg[$pw.i] 518 $y 34; $ergo.Text($g, 562, $y + 7, $pw.n, 16 * $sc, $WHITE, 1, $true)
+        foreach ($k in 1..3) { $s = $(if ($k -le $BASE_FORCE[$pw.p]) { 'base' } elseif ($k -le $bought) { 'buy' } else { 'off' }); Draw-Icon $g $simg["c$k"][$s] (744 + ($k - 1) * 40) $y 34 }
+        if ($lv -lt 3) { Draw-Icon $g $img.money 872 ($y + 6) 22; $ergo.Text($g, 898, $y + 7, "$($FORCE_STEP[$lv + 1])", 16 * $sc, $GOLD, 1, $true) }
+        else { $ergo.Text($g, 880, $y + 8, 'FULL', 14 * $sc, $YEL, 1, $true) }
+    }
+    $y = 138 + $POWERS.Count * 40 + 6; $g.DrawLine((New-Object Drawing.Pen ($C::FromArgb(110, $GOLD)), 1), 520, $y, 966, $y)
+    $x = 518; foreach ($a in $ALWAYS) { Draw-Icon $g $simg[$a] $x ($y + 10) 30; $x += 36 }
+    $ergo.Text($g, 668, $y + 10, 'Jump and lightsaber skills:', 13 * $sc, $GREY, 1, $true); $ergo.Text($g, 668, $y + 28, 'always full', 13 * $sc, $GREY, 1, $true)
+    # help + back
+    $ergo.Text($g, 24, 682, 'Click to buy. Click again to get your money back.', 15 * $sc, $WHITE, 1, $true)
+    $ergo.Text($g, 24, 706, 'Bought items are used up in your next Free Arena or Duel Arena match.', 15 * $sc, $GREY, 1, $true)
+    Draw-Frame $g 800 680 170 46 $img.big $GOLD 2 1; Draw-Label $g $hope 800 690 170 'BACK' 26 $GOLD
+    $g.Dispose(); $b
+}
+function Invoke-ShopClick($id) {
+    if ($id -match '^w(\d+)$') {
+        $bit = 1 -shl $GUNS[[int]$Matches[1]].b
+        if ($st.buy_w -band $bit) { $st.buy_w = $st.buy_w -bxor $bit; $st.credits += $GUN_PRICE }
+        elseif ($st.credits -lt $GUN_PRICE) { Show-Note @((Line 'NOT ENOUGH CREDITS' 34 $GOLD), (Line "This costs $GUN_PRICE." 22 $WHITE $ergo)) 2; return }
+        else { $st.buy_w = $st.buy_w -bor $bit; $st.credits -= $GUN_PRICE }
+    } elseif ($id -match '^f(\d+)-(\d)$') {
+        $p = $POWERS[[int]$Matches[1]].p; $k = [int]$Matches[2]; $lv = Get-Level $p
+        if ($k -le $lv) { $new = $k - 1; for ($l = $lv; $l -gt [Math]::Max($new, $BASE_FORCE[$p]); $l--) { $st.credits += $FORCE_STEP[$l] } }   # click a lit circle: give back down to the one before it
+        else { $cost = 0; for ($l = $lv + 1; $l -le $k; $l++) { $cost += $FORCE_STEP[$l] }; if ($st.credits -lt $cost) { Show-Note @((Line 'NOT ENOUGH CREDITS' 34 $GOLD), (Line "This costs $cost." 22 $WHITE $ergo)) 2; return }; $st.credits -= $cost; $new = $k }
+        Set-Bought $p $(if ($new -le $BASE_FORCE[$p]) { 0 } else { $new })
+    }
+    Save-Stats; $script:shopBmp = Build-Shop
+}
+# the loadout an arena match gets: what is always yours plus what was bought (then the shop is emptied)
+function Use-Purchases {
+    $w = $PISTOL -bor $st.buy_w
+    $f = -join (0..17 | ForEach-Object { [Math]::Max($BASE_FORCE[$_], (Get-Bought $_)) })
+    Write-Log ("arena loadout weapons={0} force={1} (bought weapons={2} force={3})" -f $w, $f, $st.buy_w, $st.buy_f)
+    $st.buy_w = 0; $st.buy_f = ''; Save-Stats
+    @($w, $f)
+}
+
 # drifting particles (drawn by code)
 $rnd = New-Object Random
 $parts = for ($i = 0; $i -lt 60; $i++) { @{ x = $rnd.NextDouble() * $LW; y = $rnd.NextDouble() * $LH; v = 0.15 + $rnd.NextDouble() * 0.45; r = 1 + $rnd.NextDouble() * 2.5; p = $rnd.NextDouble() * 6.28; gold = ($rnd.Next(3) -eq 0) } }
 
 # ---------------------------------------------------------------- window
 $wa = [Windows.Forms.Screen]::PrimaryScreen.WorkingArea
-$Z = [Math]::Min(1.0, ($wa.Height - 60) / $LH)
+$script:Z = [Math]::Min(1.0, ($wa.Height - 60) / $LH)
+$script:view = 'menu'; $script:btns = $buttons; $script:VW = $LW; $script:VH = $LH; $script:shopBmp = $null
+# the main menu is portrait; the shop switches the window to 4:3
+function Set-View($v) {
+    $script:view = $v; $script:hover = $null; $script:note = $null
+    if ($v -eq 'shop') { $script:VW = $SW; $script:VH = $SH; $script:btns = Get-ShopButtons; $script:shopBmp = Build-Shop; $script:Z = [Math]::Min(1.0, [Math]::Min(($wa.Height - 60) / $SH, ($wa.Width - 40) / $SW)) }
+    else { $script:VW = $LW; $script:VH = $LH; $script:btns = $buttons; $script:menuBmp = Build-Menu; $script:Z = [Math]::Min(1.0, ($wa.Height - 60) / $LH) }
+    $form.ClientSize = New-Object Drawing.Size ([int]($script:VW * $script:Z)), ([int]($script:VH * $script:Z))
+    $form.Location = New-Object Drawing.Point ([int]($wa.X + ($wa.Width - $form.Width) / 2)), ([int]($wa.Y + ($wa.Height - $form.Height) / 2))
+    $form.Invalidate()
+}
 $form = New-Object JMForm
 $form.Text = 'Jedi Millenium'; $form.FormBorderStyle = 'FixedSingle'; $form.MaximizeBox = $false; $form.StartPosition = 'CenterScreen'
-$form.ClientSize = New-Object Drawing.Size ([int]($LW * $Z)), ([int]($LH * $Z)); $form.BackColor = 'Black'
+$form.ClientSize = New-Object Drawing.Size ([int]($LW * $script:Z)), ([int]($LH * $script:Z)); $form.BackColor = 'Black'
 # started hidden (no console): Windows hides the first window too, so show it again
 $form.Add_Shown({ [void][JM]::ShowWindow($form.Handle, 5); $form.Activate() })
 try { $form.Icon = [Drawing.Icon]::ExtractAssociatedIcon((Join-Path $GAME 'jasp.exe')) } catch {}
 $form.Add_Paint({
-        $g = $_.Graphics; $g.ScaleTransform($Z, $Z); $g.InterpolationMode = 'Bilinear'
-        $g.DrawImageUnscaled($script:menuBmp, 0, 0)
+        $g = $_.Graphics; $g.ScaleTransform($script:Z, $script:Z); $g.InterpolationMode = 'Bilinear'
+        $g.DrawImageUnscaled($(if ($script:view -eq 'shop') { $script:shopBmp } else { $script:menuBmp }), 0, 0)
+        $kx = $script:VW / $LW; $ky = $script:VH / $LH
         $t = [Environment]::TickCount / 1000.0
         foreach ($p in $parts) {
             $a = 0.55 + 0.45 * [Math]::Sin($t * 2 + $p.p); $col = $(if ($p.gold) { $GOLD } else { $C::FromArgb(140, 190, 255) })
-            foreach ($k in 4, 2, 1) { $g.FillEllipse((New-Object Drawing.SolidBrush ($C::FromArgb([int](60 / $k * $a), $col))), [float]($p.x - $p.r * $k), [float]($p.y - $p.r * $k), [float]($p.r * $k * 2), [float]($p.r * $k * 2)) }
+            foreach ($k in 4, 2, 1) { $g.FillEllipse((New-Object Drawing.SolidBrush ($C::FromArgb([int](60 / $k * $a), $col))), [float]($p.x * $kx - $p.r * $k), [float]($p.y * $ky - $p.r * $k), [float]($p.r * $k * 2), [float]($p.r * $k * 2)) }
         }
         if ($script:hover) { $r = $script:hover.r; $g.DrawRectangle((New-Object Drawing.Pen ($C::FromArgb(200, 255, 255, 255)), 2), $r[0] - 2, $r[1] - 2, $r[2] + 4, $r[3] + 4) }
         if ($script:note -and [datetime]::Now -lt $script:noteUntil) {
-            $g.FillRectangle((New-Object Drawing.SolidBrush ($C::FromArgb(225, 0, 0, 0))), 0, 380, $LW, 240)
-            $g.DrawLine((New-Object Drawing.Pen $GOLD, 2), 0, 380, $LW, 380); $g.DrawLine((New-Object Drawing.Pen $GOLD, 2), 0, 620, $LW, 620)
-            $y = 400; foreach ($ln in $script:note) { Write-Center $g $ln.f $ln.t $y $ln.px $ln.c; $y += $ln.px + 18 }
+            $y0 = $script:VH / 2 - 120
+            $g.FillRectangle((New-Object Drawing.SolidBrush ($C::FromArgb(225, 0, 0, 0))), 0, $y0, $script:VW, 240)
+            $g.DrawLine((New-Object Drawing.Pen $GOLD, 2), 0, $y0, $script:VW, $y0); $g.DrawLine((New-Object Drawing.Pen $GOLD, 2), 0, ($y0 + 240), $script:VW, ($y0 + 240))
+            $y = $y0 + 20; foreach ($ln in $script:note) { Draw-Label $g $ln.f 0 $y $script:VW $ln.t $ln.px $ln.c; $y += $ln.px + 18 }
         }
     })
-function Find-Button($e) { $x = $e.X / $Z; $y = $e.Y / $Z; foreach ($b in $buttons) { $r = $b.r; if ($x -ge $r[0] -and $x -le $r[0] + $r[2] -and $y -ge $r[1] -and $y -le $r[1] + $r[3]) { return $b } }; $null }
+function Find-Button($e) { $x = $e.X / $script:Z; $y = $e.Y / $script:Z; foreach ($b in $script:btns) { $r = $b.r; if ($x -ge $r[0] -and $x -le $r[0] + $r[2] -and $y -ge $r[1] -and $y -le $r[1] + $r[3]) { return $b } }; $null }
 $form.Add_MouseMove({ $b = Find-Button $_; if ($b -ne $script:hover) { $script:hover = $b; if ($b) { $sndHover.Fire() } } })
 function Show-Note($lines, $sec = 4) { $script:note = $lines; $script:noteUntil = [datetime]::Now.AddSeconds($sec) }
 function Line($t, $px = 30, $col = $WHITE, $f = $null) { @{ t = $t; px = $px; c = $col; f = $(if ($f) { $f } else { $hope }) } }
@@ -217,14 +335,15 @@ function Start-Mode($mode) {
         $sz = Get-ScreenSize
         # multiplayer crashes if it starts in a custom (widescreen) mode, so it starts small and switches after the map is up (tested)
         $cfg = "set logfile 2`r`nset g_log games.log`r`nset g_logSync 1`r`nmap $map`r`nwait 200`r`n$bots`r`nset r_mode -1`r`nset r_customwidth $($sz[0])`r`nset r_customheight $($sz[1])`r`nset r_fullscreen 1`r`nvid_restart`r`nwait 100`r`nteam free`r`n"
+        if ($env:JM_TESTCFG) { $cfg += $env:JM_TESTCFG.Replace(';', "`r`n") + "`r`n" }   # automatic tests only: extra game commands
         $lim = $(if ($mode -eq 'ffa') { '+set fraglimit 20' } else { '+set fraglimit 1 +set duel_fraglimit 10' })
         # our multiplayer rules (Mod\jm_rules.pk3, built from Rules/): the player keeps owned weapons and powers, bots stay saber-only
         $rules = ''
         $pk = Join-Path $DATA 'Mod\jm_rules.pk3'
         if (Test-Path -LiteralPath $pk) {
             Copy-Item -LiteralPath $pk -Destination (Join-Path $GAME 'base\jm_rules.pk3') -Force
-            $rules = "+set vm_game 1 +set sv_pure 0 +set jm_weapons $($st.weapons)"
-            if ($st.force) { $rules += " +set jm_force $($st.force)" }   # 18 digits, one level 0-3 per force power
+            $lo = Use-Purchases   # what is always yours + what was bought; the shop is emptied
+            $rules = "+set vm_game 1 +set sv_pure 0 +set jm_weapons $($lo[0]) +set jm_force $($lo[1])"   # weapon bits; 18 digits, one level 0-3 per force power
         }
         $p = Start-JA 'jamp.exe' 'jm_start.cfg' $cfg "+set fs_homepath `"$GAME`" +set g_gametype $gt $lim +set timelimit 0 +set g_doWarmup 0 +set g_weaponDisable 524279 +set g_duelWeaponDisable 524279 +set g_spskill $skill +set name Player $rules"
     }
@@ -269,19 +388,23 @@ function End-Game {
 
 $form.Add_MouseClick({
         $ev = $_; $b = Find-Button $ev; if (-not $b) { return }; $sndClick.Fire()
+        if ($script:view -eq 'shop') { if ($b.id -eq 'back') { Set-View 'menu' } else { Invoke-ShopClick $b.id }; return }
         switch ($b.id) {
-            'diff' { $d = $(if ($ev.X / $Z -lt 160) { -1 } else { 1 }); $st.diff = [Math]::Max(0, [Math]::Min(3, $st.diff + $d)); Save-Stats; $script:menuBmp = Build-Menu }
+            'diff' { $d = $(if ($ev.X / $script:Z -lt 160) { -1 } else { 1 }); $st.diff = [Math]::Max(0, [Math]::Min(3, $st.diff + $d)); Save-Stats; $script:menuBmp = Build-Menu }
             'enemy' { $st.enemy = $(if ($st.enemy -eq 'Sith') { 'Republic' } else { 'Sith' }); Save-Stats; $script:menuBmp = Build-Menu }
             'reset' {
                 $a = [Windows.Forms.MessageBox]::Show("Erase all your stats (kills, wins and credits)? This can't be undone.", 'Reset Stats', 'YesNo', 'Warning')
-                if ($a -eq 'Yes') { foreach ($k in 'credits', 'k_force', 'k_soldier', 'k_droid', 'w_mission', 'w_arena', 'weapons') { $st[$k] = 0 }; $st.force = ''; Save-Stats; $script:menuBmp = Build-Menu }
+                if ($a -eq 'Yes') { foreach ($k in 'credits', 'k_force', 'k_soldier', 'k_droid', 'w_mission', 'w_arena', 'buy_w') { $st[$k] = 0 }; $st.buy_f = ''; Save-Stats; $script:menuBmp = Build-Menu }
             }
             { $_ -in 'mission', 'ffa', 'duel', 'tutorial' } { Start-Mode $b.id }
-            { $_ -in 'shop', 'character', 'settings' } { Show-Note @((Line 'COMING SOON' 36 $GOLD), (Line 'This part is not built yet.' 22 $WHITE $ergo)) 3 }
+            'shop' { Set-View 'shop' }
+            { $_ -in 'character', 'settings' } { Show-Note @((Line 'COMING SOON' 36 $GOLD), (Line 'This part is not built yet.' 22 $WHITE $ergo)) 3 }
             'credits' { Show-Note @((Line 'JEDI MILLENIUM' 34 $GOLD), (Line 'by Marcin Tomala' 22 $WHITE $ergo), (Line 'Uses your own copy of Star Wars' 18 $GREY $ergo), (Line 'Jedi Knight: Jedi Academy (Raven / LucasArts)' 18 $GREY $ergo)) 6 }
             'exit' { $form.Close() }
         }
     })
+$form.KeyPreview = $true
+$form.Add_KeyDown({ if ($_.KeyCode -eq 'Escape' -and $script:view -eq 'shop') { $sndClick.Fire(); Set-View 'menu' } })
 $timer = New-Object Windows.Forms.Timer; $timer.Interval = 50
 $timer.Add_Tick({
         if ($script:run) { Watch-Game; return }

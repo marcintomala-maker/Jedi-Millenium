@@ -21,7 +21,7 @@ Works on Marcin's PC (Windows 11, Smart App Control ON):
   Duel Arena (multiplayer, saber only, bots from the chosen enemy side) start
   from the menu; the menu comes back when the game closes.
 
-Not built yet: Shop, Character, Settings, lives, waves, money pop-ups,
+Not built yet: Character, Settings, lives, waves, money pop-ups,
 enemy randomizing, end screens, Skip Cutscenes. See `DECISIONS.md` and
 `docs/ROUTE-A-WORKAROUNDS.md`.
 

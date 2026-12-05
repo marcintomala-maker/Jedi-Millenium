@@ -40,6 +40,9 @@ void JM_GiveLoadout( gentity_t *ent ) {
 		if ( lvl > FORCE_LEVEL_3 ) lvl = FORCE_LEVEL_3;
 		if ( lvl > client->ps.fd.forcePowerLevel[m] ) {
 			client->ps.fd.forcePowerLevel[m] = lvl;
+		}
+		/* a power can have a level from the player's profile but not be switched on (seen with Pull) */
+		if ( lvl > 0 ) {
 			client->ps.fd.forcePowersKnown |= ( 1 << m );
 		}
 	}

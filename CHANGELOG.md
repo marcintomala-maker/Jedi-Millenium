@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-05 (the Shop)
+- Shop button opens the Shop (the window switches to 4:3; Back or Esc returns): 11 guns at 200 credits each (full ammo), and 12 Force powers with level circles from the game's multiplayer Force menu (white = always yours, yellow = bought). Level 2 costs 200, level 3 another 400. Click again to get the money back. Credits are taken and saved straight away. The blaster pistol, Force Jump and the saber skills are always yours and full.
+- Bought items are used up by the next Free Arena or Duel Arena match (missions don't use them yet). `stats.txt` keys `buy_w` / `buy_f` replace the test keys `weapons` / `force`.
+- Arena loadout is now always: blaster pistol, saber skills and Force Jump full, the other non-team powers at level 1, plus what was bought.
+- Rules fix: a power at a level from the player's profile could stay switched off (seen with Pull); now every power with a level is switched on.
+- Checked: the "Player Configuration" pop-up does not show when an arena starts fullscreen from the menu (in-game screenshot 3 s in). Money now shows as 1,500 on every PC (no local number format).
 ## 2026-12-05 (arenas use our rules)
 - Free Arena and Duel Arena now load our rules file (`Mod\jm_rules.pk3`, copied into the private copy; `make_dist.ps1` downloads the latest build and packs it).
 - New rules: the player spawns with owned weapons and full ammo (`jm_weapons` bit mask) and owned force powers (`jm_force`, 18 digits); bots keep saber-only and their own powers. Saved in `stats.txt` as `weapons=` and `force=` (the Shop will fill them; Reset clears them).
