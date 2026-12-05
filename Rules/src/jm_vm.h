@@ -24,6 +24,13 @@ typedef unsigned short uint16_t;
 typedef signed char    int8_t;
 typedef unsigned char  uint8_t;
 
+/* the newer code's "plain C" switches */
+#define inline
+#define __inline
+#define __GCC__ 1
+#define RAND_MAX 0x7fff
+#define offsetof(type, member) ((size_t)&(((type *)0)->member))
+
 #ifndef NULL
 #define NULL ((void *)0)
 #endif

@@ -16,6 +16,12 @@ sed -i 's|^#include <stddef.h>|&\n#endif|' "$Q"
 sed -i 's|^\s*#include <stdint.h>|#ifndef Q3_VM\n&\n#endif|' "$Q"
 grep -q 'game/jm_vm.h' "$Q"
 sed -i 's|^#include <math.h>|#ifndef Q3_VM\n&\n#endif|' "$G/tri_coll_test.c"
+sed -i 's/^#ifdef __GNUC__$/#if defined(__GNUC__) || defined(Q3_VM)/' "$G/bg_vehicles.h"
+# security log time stamp: the QVM has no C time functions, ask the engine instead
+sed -i -e 's/^\ttime_t\t\trawtime;/\tqtime_t\t\tnow;/' -e '/^\tstruct tm\t\*timeinfo;/d' -e 's/^\ttime( &rawtime );/\ttrap_RealTime( \&now );/' \
+  -e '/^\ttimeinfo = localtime( &rawtime );/d' \
+  -e 's/^\tstrftime( string, sizeof( string ), .*/\tCom_sprintf( string, sizeof( string ), "[%04i-%02i-%02i] [%02i:%02i:%02i] ", now.tm_year+1900, now.tm_mon+1, now.tm_mday, now.tm_hour, now.tm_min, now.tm_sec );/' "$G/g_main.c"
+grep -q 'trap_RealTime( &now );' "$G/g_main.c"
 # Raven's bg_lib.c (from the older code layout)
 sed -i 's|^#include "q_shared.h"|#include "qcommon/q_shared.h"|' "$G/bg_lib.c"
 
