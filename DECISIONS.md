@@ -2,6 +2,9 @@
 
 Why things are the way they are. Newest first.
 
+## 2026-12-05 (HUD build)
+- **Duel Arena as a team match is fine** (Marcin: all bots vs the player).
+- **The HUD is our own cgame QVM** (same route as the rules: bytecode run by the original game, not a Windows program). Arena money is rolled in the game so the HUD and the menu agree.
 ## 2026-12-05 (arena rules, Claude's reading, open to change)
 - **Duel Arena runs as Team Free For All** on the duel maps, so waves of 2-3 fight only the player.
 - **Wave size odds:** 1 = 50%, 2 = 44%, 3 = 6% (about one 3 every 3 matches).

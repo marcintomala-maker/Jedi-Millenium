@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-05 (arena HUD)
+- Our own screen code (cgame QVM, built from OpenJK's 2013 cgame by the same GitHub build as the rules; `Rules/src_cgame`, call table made by `Tools/gen_syscalls.ps1`). Arenas show, top-left: money (gold), kills X / Y (green), lives as red icons (lost ones faded), a "+N" that flies into the money counter and counts it up (sound `menuroam`), and a "WAVE N" banner in Duel Arena (sound `enemy_saber_on`). Pictures from the game's menus via `shaders/jm_hud.shader` in our pk3. The game sends the numbers in the cvar `jm_hud`.
+- Arena money is now rolled by the rules (10-15 per kill, +30 Free / +20 Duel for a win) so the HUD shows the same money the menu pays.
+- Build fixes for the QVM compiler: folder-qualified includes, a static 80 KB buffer (32 KB locals limit), no initialized shorts, `atan` / `powf` / `tanf`. pk3 entries now use "/".
+- Duel waves wait until the wave's bots have joined (they come from the command queue).
+- Tested on Windows 11 with SAC on (0 blocks): the original `jamp.exe` loads `vm/cgame.qvm`; Free Arena showed money 1250, 0 / 20 and 5 lives with one faded after a death; Duel showed WAVE and the counters; 87-90 fps (same as before, the game's frame cap). Duel: an enemy that fell to its death counted as a kill (+15) and was removed after it died, the rest of the wave stayed. Not tested: the "+N" animation and the wave sound on screen while playing, a win.
 ## 2026-12-05 (arena targets, lives, Duel waves)
 - Free Arena: 5-7 bots, win with a random 15-30 kills (only the player's kills count), 5 lives. Duel Arena: waves of 1-3 enemies (a 3 is rare), the next one 3 s after the last enemy is gone; win with 10 or 15 kills, 3 lives. Duel Arena now runs as Team Free For All on the duel maps (enemies on red, player on blue) so the enemies don't fight each other; a beaten enemy leaves a body and doesn't come back.
 - Every death costs a life; you come back after 3 s. Out of lives: "YOU DIED" and the match ends. Kills, lives left and waves show as short centre-screen messages (the big counters from the HUD mockup need the game's screen code, a later step).
