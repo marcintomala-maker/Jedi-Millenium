@@ -48,3 +48,47 @@ void trap_G2API_AttachInstanceToEntNum( void *ghoul2, int entityNum, qboolean se
 void trap_G2API_ClearAttachedInstance( int entityNum ) { }
 qboolean trap_G2API_OverrideServer( void *serverInstance ) { return qfalse; }
 qboolean trap_G2API_RemoveBone( void *ghoul2, const char *boneName, int modelIndex ) { return qfalse; }
+void *bsearch( const void *key, const void *base, size_t n, size_t size, int (*cmp)( const void *, const void * ) ) {
+	int lo = 0, hi = (int)n - 1;
+	while ( lo <= hi ) {
+		int mid = ( lo + hi ) / 2;
+		const char *p = (const char *)base + mid * size;
+		int r = cmp( key, p );
+		if ( r == 0 ) return (void *)p;
+		if ( r < 0 ) hi = mid - 1; else lo = mid + 1;
+	}
+	return NULL;
+}
+
+int sprintf( char *buf, const char *fmt, ... ) {
+	va_list ap; int n;
+	va_start( ap, fmt ); n = vsprintf( buf, fmt, ap ); va_end( ap );
+	return n;
+}
+
+int snprintf( char *buf, size_t size, const char *fmt, ... ) {
+	va_list ap; int n;
+	va_start( ap, fmt ); n = vsnprintf( buf, size, fmt, ap ); va_end( ap );
+	return n;
+}
+
+double fmod( double x, double y ) {
+	double q;
+	if ( y == 0 ) return 0;
+	q = x / y;
+	q = q < 0 ? ceil( q ) : floor( q );
+	return x - q * y;
+}
+
+float sqrtf( float x ) { return (float)sqrt( x ); }
+float fabsf( float x ) { return x < 0 ? -x : x; }
+float floorf( float x ) { return (float)floor( x ); }
+float ceilf( float x ) { return (float)ceil( x ); }
+float sinf( float x ) { return (float)sin( x ); }
+float cosf( float x ) { return (float)cos( x ); }
+int stricmp( const char *a, const char *b ) { return Q_stricmp( a, b ); }
+
+/* only used by an unused helper; game memory instead of the C heap */
+void *G_Alloc( int size );
+void *malloc( size_t size ) { return G_Alloc( (int)size ); }
+void free( void *p ) { }
