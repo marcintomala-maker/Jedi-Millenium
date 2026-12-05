@@ -98,7 +98,7 @@ build_cgame() {
   : > cgame.q3asm; echo "-o cgame" >> cgame.q3asm
   for p in $F; do
     local f; f="cg_$(basename "$p")"; rm -f "$f.asm"   # prefix: bg_ files also exist in the game build
-    "$BIN/q3lcc" -DQ3_VM -DCGAME -D_JK2 -D__NO_JK2 -DMISSIONPACK -DFINAL_BUILD -S -Wf-target=bytecode -Wf-g -Wf-e2000 -I.. -I../.. "$M/$p.c" -o "$f.asm" 2>&1 | grep -v "No newline at end of file" || true
+    "$BIN/q3lcc" -DQ3_VM -DCGAME -D_JK2 -D__NO_JK2 -DMISSIONPACK -DFINAL_BUILD -S -Wf-target=bytecode -Wf-g -Wf-e2000 -I.. -I../.. -I../../game -I../../ui "$M/$p.c" -o "$f.asm" 2>&1 | grep -v "No newline at end of file" || true
     [ -s "$f.asm" ] || FAILEDC="$FAILEDC $f"
     echo "$f" >> cgame.q3asm
   done
