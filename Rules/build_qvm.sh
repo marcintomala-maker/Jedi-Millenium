@@ -46,12 +46,12 @@ FILES="g_main ai_main ai_util ai_wpnav bg_lib bg_misc bg_panimate bg_pmove bg_sa
  NPC_misc NPC_move NPC_reactions NPC_senses NPC_sounds NPC_spawn NPC_stats NPC_utils q_math q_shared w_force
  w_saber AnimalNPC bg_g2_utils bg_saberLoad bg_saga bg_vehicleLoad FighterNPC g_turret g_turret_G2 g_vehicles
  g_vehicleTurret NPC_AI_Rancor NPC_AI_Wampa SpeederNPC tri_coll_test WalkerNPC"
-mkdir -p "$G/vm"; cd "$G/vm"
+mkdir -p "$G/vm"; cd "$G/vm"; FAILED=""
 : > game.q3asm; echo "-o jampgame" >> game.q3asm
 for f in $FILES; do
   src="../$f.c"; [ -f "$src" ] || src="$(ls ../$f.c ../../game/$f.c 2>/dev/null | head -1)"
   rm -f "$f.asm"
-  if ! "$BIN/q3lcc" -DQ3_VM -DQAGAME -D_JK2 -DMISSIONPACK -DFINAL_BUILD -DJK2AWARDS -S -Wf-target=bytecode -Wf-g -I.. -I../.. "$src" -o "$f.asm" 2>&1 | grep -v "No newline at end of file"; then :; fi
+  if ! "$BIN/q3lcc" -DQ3_VM -DQAGAME -D_JK2 -DMISSIONPACK -DFINAL_BUILD -DJK2AWARDS -S -Wf-target=bytecode -Wf-g -Wf-e2000 -I.. -I../.. "$src" -o "$f.asm" 2>&1 | grep -v "No newline at end of file"; then :; fi
   [ -s "$f.asm" ] || FAILED="$FAILED $f"
   echo "$f" >> game.q3asm
 done
