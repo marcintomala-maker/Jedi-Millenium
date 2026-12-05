@@ -34,6 +34,9 @@ sed -i 's|^#include "q_shared.h"|#include "qcommon/q_shared.h"|' "$G/bg_lib.c"
 perl -0pi -e 's/(\t\targ\+\+;)(\n\t\}\n\n\treturn count;)/$1 count++;$2/' "$G/bg_lib.c"
 grep -q 'arg++; count++;' "$G/bg_lib.c"
 
+# the 2003 game's VM can only copy blocks whose size is a multiple of 4
+sed -i 's/guid\[33\] = {0};/guid[36] = {0};/' "$G/g_client.c"
+
 # --- our rules ---
 # proof that our rules are running: a line in the console when the game starts
 sed -i '/------- Game Initialization -------/a G_Printf ("Jedi Millenium rules loaded\\n");' "$G/g_main.c"
