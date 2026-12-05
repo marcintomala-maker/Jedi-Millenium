@@ -4,39 +4,44 @@ Instant-play front end for **Star Wars Jedi Knight: Jedi Academy**: random
 missions and arenas straight from a small main menu, with stats, credits and
 a pre-mission shop.
 
-**Status: planning.** Nothing playable yet. See `docs/DESIGN.md` and
-`docs/FEASIBILITY.md`.
-
 Needs your own copy of Jedi Academy (Steam or GOG). This repository contains
 only our code and never any files from the game.
 
 Star Wars, Jedi Knight and Jedi Academy are trademarks of Lucasfilm Ltd. /
 Disney. This is an unofficial fan project, not affiliated with them.
 
-## Start here (next session)
+## Status (2026-12-05): first playable build
 
-Design is settled (`DECISIONS.md` up to 2026-12-05). Before building any
-feature, in this order:
+Works on Marcin's PC (Windows 11, Smart App Control ON):
+- Setup finds the game, makes a small private game folder and a Desktop
+  shortcut.
+- Portrait main menu with the game's art, menu music, button sounds and
+  moving particles; stats, credits, difficulty and enemy side.
+- Mission (random mission from the pool), Tutorial (yavin2), Free Arena and
+  Duel Arena (multiplayer, saber only, bots from the chosen enemy side) start
+  from the menu; the menu comes back when the game closes.
 
-1. **Smart App Control test - the make-or-break item.** Build a plain,
-   unmodified OpenJK single-player (engine + game DLL) and try it on
-   Marcin's PC with Smart App Control ON. Microsoft documents that SAC blocks
-   unsigned code it has no cloud reputation for, and every build we make is
-   new and unsigned. Expect a block. If blocked, options to weigh with
-   Marcin: (a) code signing with a certificate SAC trusts (Microsoft's
-   Artifact Signing, formerly Trusted Signing - cost and eligibility for an
-   individual to be checked); (b) a reduced "data-only" version (menus,
-   scripts, map entity changes - no engine/DLL changes) - scope to be
-   worked out; (c) players turn SAC off (not wanted).
-   Also confirm the **original, unchanged** game started from our private
-   copy folder runs with SAC ON (expected yes - same files - but untested).
-   **Update 2026-12-05:** the original SP and MP games run from a private
-   copy with SAC ON (tested on Marcin's PC; the Steam exes need a
-   `steam_appid.txt` with `6020` next to them). Keep/cut list for a version
-   without new program files, and the open tests: `docs/SCOPE-SAC.md`.
-   Waiting for Marcin to pick Route A (no new program files) or Route B
-   (signed OpenJK).
-2. Frame-rate vs jump physics check (high priority).
-3. Navigation check: SP NPCs on MP maps (arenas).
-4. Space check of the Rosh fight area in yavin1b.
-5. Then build in small playable steps, tested on Marcin's PC each time.
+Not built yet: Shop, Character, Settings, lives, waves, money pop-ups,
+enemy randomizing, end screens, Skip Cutscenes. See `DECISIONS.md` and
+`docs/ROUTE-A-WORKAROUNDS.md`.
+
+## Install (players)
+
+1. If you downloaded a zip: right-click it, Properties, tick **Unblock**,
+   then unzip it anywhere.
+2. Run `Jedi Millenium Launcher`. It finds Jedi Academy (Steam or GOG),
+   copies the game's program files (about 7 MB) into
+   `Jedi Millenium Data\Game` and makes a "Jedi Millenium" Desktop shortcut.
+   The big game data is read from your install, which is never changed.
+3. `Jedi Millenium Launcher.cmd /setup` redoes the setup.
+
+The launcher is a plain `.cmd` script plus PowerShell text files, not an exe:
+Windows 11 Smart App Control blocks new unsigned programs.
+
+## Layout
+
+| Folder | What |
+|---|---|
+| `Launcher/` | `Jedi Millenium Launcher.cmd` and its PowerShell parts (`ps/`), shipped as `Jedi Millenium Data/Mod/*.txt` |
+| `Tools/` | `make_dist.ps1` (player folder + zip), `ibi_compile.ps1` (level-script compiler), `hud_mockup_routeA.ps1` (mockups) |
+| `docs/` | design, feasibility, Route A workarounds, delivery checklist |

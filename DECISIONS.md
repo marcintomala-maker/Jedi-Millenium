@@ -1,7 +1,29 @@
-# Decisions
+﻿# Decisions
 
 Why things are the way they are. Newest first.
 
+## 2026-12-05 (first build)
+- **Build started** (Marcin: "lets try to build that thing"). Player folder
+  like UT Millenium: one folder `Jedi Millenium` with
+  `Jedi Millenium Launcher.cmd` and `Jedi Millenium Data`; setup is a
+  console window like UT Millenium's and makes a Desktop shortcut with the
+  Jedi Academy icon.
+- **Private copy = program files only** (about 7 MB: exes, DLLs,
+  `steam_appid.txt`); the game data is read from the player's install with
+  the game's own `fs_cdpath` setting (tested: maps load; nothing written to
+  the install).
+- **Multiplayer starts in a small window, then switches to widescreen
+  fullscreen after the map loads** (`vid_restart`): starting multiplayer
+  directly in a custom (widescreen) resolution crashes the original game
+  (tested, 1280x720 and 1920x1080). Single player starts in widescreen
+  fullscreen directly (tested).
+- **Menu music:** the game's own multiplayer menu music
+  (`music/t2_dpred/impbaseb_action.mp3`); button sounds
+  `sound/interface/button1` / `menuroam`.
+- **Secret mission:** once unlocked, it also appears in the Mission Pool
+  choices (Marcin).
+- Project instructions now point at the repo: `CLAUDE.md` + docs are the
+  source of truth.
 ## 2026-12-05 (mockup v2, cutscene swap, arenas)
 - **Level scripts are compiled by our own PowerShell tool** (`Tools/ibi_compile.ps1`),
   not Raven's compiler exe (would be blocked by Smart App Control). Tested: works.

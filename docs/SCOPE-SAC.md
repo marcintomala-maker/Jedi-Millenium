@@ -1,4 +1,6 @@
-# What Smart App Control allows: keep / cut list (2026-12-05)
+﻿# What Smart App Control allows: keep / cut list (2026-12-05)
+
+> **2026-12-05: Route A chosen** (no new exe/dll, no OpenJK build). Notes below about OpenJK builds, our own DLLs or test zips in Downloads are history; see CLAUDE.md and docs/ROUTE-A-WORKAROUNDS.md.
 
 Checked on Marcin's PC (Smoko-wirufka, Windows 11 Pro 10.0.26300).
 Labels: **[verified]** = checked on this PC today, **[inferred]** = my reading

@@ -1,4 +1,6 @@
-# Feasibility notes (first look, 2026-12-04)
+﻿# Feasibility notes (first look, 2026-12-04)
+
+> **2026-12-05: Route A chosen** (no new exe/dll, no OpenJK build). Notes below about OpenJK builds, our own DLLs or test zips in Downloads are history; see CLAUDE.md and docs/ROUTE-A-WORKAROUNDS.md.
 
 What we know about Marcin's Jedi Academy install and what it means for the
 design. Facts are marked with how they were checked. **Unverified** means

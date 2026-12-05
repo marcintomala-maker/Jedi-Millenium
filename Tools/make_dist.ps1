@@ -1,0 +1,30 @@
+﻿# Builds the player folder "Jedi Millenium" (and a zip next to it).
+# Usage: make_dist.ps1 -Out <folder>   (default: your Desktop)
+# The folder holds only our own files; the game files come from the
+# player's install at setup.
+param([string]$Out = [Environment]::GetFolderPath('Desktop'), [switch]$Zip)
+$ErrorActionPreference = 'Stop'
+$repo = Split-Path -Parent $PSScriptRoot
+$d = Join-Path $Out 'Jedi Millenium'
+$mod = Join-Path $d 'Jedi Millenium Data\Mod'
+New-Item -ItemType Directory -Force -Path $mod | Out-Null
+$cmdText = (Get-Content -LiteralPath (Join-Path $repo 'Launcher\Jedi Millenium Launcher.cmd') -Raw) -replace "`r?`n", "`r`n"  # cmd needs CRLF
+[IO.File]::WriteAllText((Join-Path $d 'Jedi Millenium Launcher.cmd'), $cmdText, (New-Object Text.ASCIIEncoding))
+Copy-Item -LiteralPath (Join-Path $repo 'Launcher\README.txt') -Destination (Join-Path $d 'Jedi Millenium Data\README.txt') -Force
+foreach ($f in Get-ChildItem -LiteralPath (Join-Path $repo 'Launcher\ps') -Filter *.ps1) {
+    # shipped as .txt and run through iex (as in UT Millenium)
+    $t = (Get-Content -LiteralPath $f.FullName -Raw) -replace "`r?`n", "`r`n"
+    [IO.File]::WriteAllText((Join-Path $mod ($f.BaseName + '.txt')), $t, (New-Object Text.UTF8Encoding $false))
+}
+if ($Zip) {
+    $z = Join-Path $Out 'Jedi-Millenium.zip'; if (Test-Path -LiteralPath $z) { Remove-Item -LiteralPath $z }
+    Add-Type -AssemblyName System.IO.Compression.FileSystem
+    $za = [IO.Compression.ZipFile]::Open($z, 'Create')
+    foreach ($f in Get-ChildItem -LiteralPath $d -Recurse -File | Where-Object { $_.FullName -notmatch '\\Jedi Millenium Data\\(Game|Cache)\\' -and $_.Name -notin 'stats.txt', 'launcher.log' }) {
+        $rel = 'Jedi Millenium/' + $f.FullName.Substring($d.Length + 1).Replace('\', '/')
+        [void][IO.Compression.ZipFileExtensions]::CreateEntryFromFile($za, $f.FullName, $rel)
+    }
+    $za.Dispose(); "zip $z"
+}
+"built $d"
+

@@ -1,4 +1,10 @@
-# Changelog
+﻿# Changelog
+
+## 2026-12-05 (first playable build)
+- Launcher (`Launcher/`): setup window (finds Steam/GOG Jedi Academy, 7 MB private copy, Desktop shortcut) and the portrait main menu (game art, music, sounds, particles, stats, credits, difficulty, enemy side, Reset, Exit).
+- Modes from the menu: Mission (random from the pool), Tutorial (yavin2), Free Arena and Duel Arena (multiplayer, saber only, bots from the enemy side; kills and wins read from the game log, credits paid).
+- `Tools/make_dist.ps1` builds the player folder on the Desktop.
+- Docs moved to Route A: CLAUDE.md, README, DELIVERY.
 
 ## 2026-12-05 (mockup v2)
 - `Tools/hud_mockup_routeA.ps1` v2: main menu with framed buttons, KILLS/WINS frame, CREDITS label, textured background; kill pop-up as a 4-step timeline (SP and MP).
