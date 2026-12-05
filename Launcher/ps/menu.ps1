@@ -335,7 +335,7 @@ function Start-Mode($mode) {
             Copy-Item -LiteralPath $pk -Destination (Join-Path $GAME 'base\jm_rules.pk3') -Force
             $lo = Use-Purchases   # what is always yours + what was bought; the shop is emptied
             # our HUD (vm/cgame.qvm) only if this rules file has one
-            $z = [IO.Compression.ZipFile]::OpenRead($pk); $hasHud = [bool]($z.Entries | Where-Object { $_.FullName -eq 'vm/cgame.qvm' }); $z.Dispose()
+            $z = [IO.Compression.ZipFile]::OpenRead($pk); $hasHud = [bool]($z.Entries | Where-Object { $_.FullName.Replace('\', '/') -eq 'vm/cgame.qvm' }); $z.Dispose()
             $rules = "+set vm_game 1 +set vm_cgame $([int]$hasHud) +set sv_pure 0 +set jm_weapons $($lo[0]) +set jm_force $($lo[1]) +set jm_skill $skill +set jm_money $($st.credits) +set jm_pool `"$($BOTS[$st.enemy] -join '|')`""   # weapon bits; 18 digits, one level 0-3 per force power
             if ($mode -eq 'ffa') {
                 # Free Arena: 5 to 7 bots fight everyone; the player needs 15-30 kills and has 5 lives

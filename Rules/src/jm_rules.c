@@ -64,7 +64,7 @@ void JM_GiveLoadout( gentity_t *ent ) {
    The player is the one human. Free Arena counts only the player's kills;
    Duel Arena counts every enemy death (there are no allies). The launcher
    reads JM_Kill / JM_End lines from games.log. */
-static int jmKills, jmLives, jmWave, jmNextWave, jmGraceUntil, jmEnded, jmExitAt, jmEarned;
+static int jmKills, jmLives, jmWave, jmNextWave, jmGraceUntil, jmEnded, jmExitAt, jmEarned, jmWaveSeen;
 
 /* numbers for our HUD (cgame reads this cvar; the player and the server are the same game) */
 static void JM_Hud( void ) {
@@ -157,7 +157,9 @@ void JM_RunFrame( void ) {
 		/* a bot counts from the moment it connects: it may wait a moment before it enters (not "in use" yet) */
 		if ( level.clients[i].pers.connected != CON_DISCONNECTED && ( g_entities[i].r.svFlags & SVF_BOT ) && !jmKicked[i] ) alive++;
 	}
-	if ( alive || level.time < jmGraceUntil ) { jmNextWave = 0; return; }
+	if ( alive ) jmWaveSeen = 1;
+	/* the bots of a wave join a moment after "addbot" (it waits in the command queue): wait until they were in, at most 20 s */
+	if ( alive || level.time < jmGraceUntil || ( jmWave && !jmWaveSeen && level.time < jmGraceUntil + 16000 ) ) { jmNextWave = 0; return; }
 	if ( !jmNextWave ) { jmNextWave = level.time + ( jmWave ? 3000 : 1500 ); return; }
 	if ( level.time < jmNextWave ) return;
 	/* wave size 1-3; a 3 is rare (about 1 match in 3 sees one) */
@@ -166,7 +168,7 @@ void JM_RunFrame( void ) {
 	for ( i = 0; i < size && jmPoolCount; i++ ) {
 		trap_SendConsoleCommand( EXEC_APPEND, va( "addbot \"%s\" %i red\n", jmPool[Q_irand( 0, jmPoolCount - 1 )], jm_skill.integer ) );
 	}
-	jmWave++; jmNextWave = 0; jmGraceUntil = level.time + 4000;
+	jmWave++; jmNextWave = 0; jmGraceUntil = level.time + 4000; jmWaveSeen = 0;
 	G_LogPrintf( "JM_Wave: %i size %i\n", jmWave, size );
 	JM_Hud();
 }

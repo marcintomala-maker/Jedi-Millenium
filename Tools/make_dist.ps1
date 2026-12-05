@@ -29,7 +29,8 @@ try { Invoke-WebRequest "$rel/cgame.qvm?t=$([DateTime]::Now.Ticks)" -OutFile (Jo
 Copy-Item -Recurse -LiteralPath (Join-Path $repo 'Rules\pk3\shaders') -Destination $tmp
 $pk = Join-Path $mod 'jm_rules.pk3'; if (Test-Path -LiteralPath $pk) { Remove-Item -LiteralPath $pk }
 Add-Type -AssemblyName System.IO.Compression.FileSystem
-[IO.Compression.ZipFile]::CreateFromDirectory($tmp, $pk); Remove-Item -Recurse -Force $tmp
+# entries with "/" (CreateFromDirectory on .NET Framework writes "\")
+$za = [IO.Compression.ZipFile]::Open($pk, 'Create'); foreach ($f in Get-ChildItem -LiteralPath $tmp -Recurse -File) { [void][IO.Compression.ZipFileExtensions]::CreateEntryFromFile($za, $f.FullName, $f.FullName.Substring($tmp.Length + 1).Replace('\', '/')) }; $za.Dispose(); Remove-Item -Recurse -Force $tmp
 if ($Zip) {
     $z = Join-Path $Out 'Jedi-Millenium.zip'; if (Test-Path -LiteralPath $z) { Remove-Item -LiteralPath $z }
     Add-Type -AssemblyName System.IO.Compression.FileSystem
