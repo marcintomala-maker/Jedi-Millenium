@@ -2,13 +2,17 @@
 # Builds our multiplayer rules (vm/jampgame.qvm) on Linux (GitHub Actions).
 # A QVM is bytecode the original jamp.exe runs in its own interpreter, so it
 # is not a Windows program and Smart App Control does not check it.
-# Sources: Raven's GPL Jedi Academy code (github.com/grayj/Jedi-Academy),
-# q3lcc (github.com/ec-/q3lcc) and q3asm (github.com/ernie/q3asm), each
-# pinned to a commit. Our changes: Rules/edits.sh (small edits) and Rules/src (whole files).
+# Game code: OpenJK (github.com/JACoders/OpenJK, GPLv2) from July 2013, when it
+# was still Raven's code made to build as plain C, before the engine changes.
+# Raven's own GPL release (github.com/grayj/Jedi-Academy) gives the two QVM-only
+# files OpenJK dropped: bg_lib.c (small C library) and g_syscalls.asm.
+# Compiler: q3lcc (github.com/ec-/q3lcc) and q3asm (github.com/ernie/q3asm).
+# Everything pinned to a commit. Our changes: Rules/edits.sh and Rules/src.
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
 OUT="${1:-$HERE/out}"
 W="$(mktemp -d)"
+OJK=dd6685342031cb6a4fe925f37530c689a6f123a0
 JA_SRC=d71d53e8ecc1edd300c7a9dd22b8fbc39c095423
 LCC=814e3808346aba20f994fa83fca4f9d37124c67c
 ASM=73685687c21ace1a65dc4410b033612a3bb0967f
@@ -20,7 +24,8 @@ fetch() { # repo commit dir [sparse path]
 }
 fetch ec-/q3lcc $LCC "$W/q3lcc"
 fetch ernie/q3asm $ASM "$W/q3asm"
-fetch grayj/Jedi-Academy $JA_SRC "$W/ja" codemp
+fetch JACoders/OpenJK $OJK "$W/ojk" codemp
+fetch grayj/Jedi-Academy $JA_SRC "$W/ja" codemp/game
 
 # old C code: build as C11 (newer gcc treats "constexpr" as a keyword)
 make -s -C "$W/q3lcc" PLATFORM=linux ARCH=x86_64 LCC_CFLAGS="-O2 -std=gnu11 -fno-strict-aliasing -MMD -Wno-implicit-function-declaration -Wno-error=implicit-int -Wno-error=int-conversion -Wno-error=incompatible-pointer-types" all >/dev/null
@@ -28,34 +33,36 @@ make -s -C "$W/q3asm" Q3ASM_CFLAGS="-O2 -std=gnu11 -fno-strict-aliasing" >/dev/n
 BIN="$W/q3lcc/build-linux-x86_64"
 Q3ASM="$W/q3asm/q3asm"
 
-G="$W/ja/codemp/game"
-# our own changes on top of Raven's code
-find "$W/ja/codemp" -type f \( -name "*.c" -o -name "*.h" -o -name "*.asm" \) -exec sed -i 's/\r$//' {} +   # Raven's files use Windows line ends
-# lcc wants a newline at the end of every file
-find "$W/ja/codemp" -type f \( -name "*.c" -o -name "*.h" \) -exec sh -c 'tail -c1 "$1" | read -r _ || echo >> "$1"' _ {} \;
+M="$W/ojk/codemp"; G="$M/game"
+cp "$W/ja/codemp/game/bg_lib.c" "$W/ja/codemp/game/bg_lib.h" "$W/ja/codemp/game/g_syscalls.asm" "$G/"
+find "$M" -type f \( -name "*.c" -o -name "*.h" -o -name "*.asm" \) -exec sed -i 's/\r$//' {} +   # Windows line ends
+find "$M" -type f \( -name "*.c" -o -name "*.h" \) -exec sh -c 'tail -c1 "$1" | read -r _ || echo >> "$1"' _ {} \;   # lcc wants a final newline
 bash "$HERE/edits.sh" "$G"
 if [ -d "$HERE/src" ]; then cp -r "$HERE/src/." "$G/"; fi
 
-# same file list as Raven's game project, g_main first, g_syscalls as asm
-FILES="g_main ai_main ai_util ai_wpnav bg_lib bg_misc bg_panimate bg_pmove bg_saber bg_slidemove bg_weapons
- g_active g_arenas g_bot g_client g_cmds g_combat g_exphysics g_ICARUScb g_items g_log g_mem g_misc g_missile
- g_mover g_nav g_navnew g_object g_saga g_session g_spawn g_strap g_svcmds g_target g_team g_timer g_trigger
- g_utils g_weapon NPC NPC_AI_Atst NPC_AI_Default NPC_AI_Droid NPC_AI_GalakMech NPC_AI_Grenadier NPC_AI_Howler
- NPC_AI_ImperialProbe NPC_AI_Interrogator NPC_AI_Jedi NPC_AI_Mark1 NPC_AI_Mark2 NPC_AI_MineMonster NPC_AI_Remote
- NPC_AI_Seeker NPC_AI_Sentry NPC_AI_Sniper NPC_AI_Stormtrooper NPC_AI_Utils NPC_behavior NPC_combat NPC_goal
- NPC_misc NPC_move NPC_reactions NPC_senses NPC_sounds NPC_spawn NPC_stats NPC_utils q_math q_shared w_force
- w_saber AnimalNPC bg_g2_utils bg_saberLoad bg_saga bg_vehicleLoad FighterNPC g_turret g_turret_G2 g_vehicles
- g_vehicleTurret NPC_AI_Rancor NPC_AI_Wampa SpeederNPC tri_coll_test WalkerNPC"
+# OpenJK's game file list (g_main first, bg_lib added, g_syscalls.c replaced by the asm)
+FILES="game/g_main game/bg_lib game/ai_main game/ai_util game/ai_wpnav game/AnimalNPC game/bg_g2_utils game/bg_misc
+ game/bg_panimate game/bg_pmove game/bg_saber game/bg_saberLoad game/bg_saga game/bg_slidemove game/bg_vehicleLoad
+ game/bg_weapons game/FighterNPC game/g_active game/g_bot game/g_client game/g_cmds game/g_combat game/g_cvar
+ game/g_exphysics game/g_ICARUScb game/g_items game/g_log game/g_mem game/g_misc game/g_missile game/g_mover
+ game/g_nav game/g_navnew game/g_object game/g_saga game/g_session game/g_spawn game/g_strap game/g_svcmds
+ game/g_target game/g_team game/g_timer game/g_trigger game/g_turret game/g_turret_G2 game/g_utils game/g_vehicles
+ game/g_vehicleTurret game/g_weapon game/NPC game/NPC_AI_Atst game/NPC_AI_Default game/NPC_AI_Droid
+ game/NPC_AI_GalakMech game/NPC_AI_Grenadier game/NPC_AI_Howler game/NPC_AI_ImperialProbe game/NPC_AI_Interrogator
+ game/NPC_AI_Jedi game/NPC_AI_Mark1 game/NPC_AI_Mark2 game/NPC_AI_MineMonster game/NPC_AI_Rancor game/NPC_AI_Remote
+ game/NPC_AI_Seeker game/NPC_AI_Sentry game/NPC_AI_Sniper game/NPC_AI_Stormtrooper game/NPC_AI_Utils
+ game/NPC_AI_Wampa game/NPC_behavior game/NPC_combat game/NPC_goal game/NPC_misc game/NPC_move game/NPC_reactions
+ game/NPC_senses game/NPC_sounds game/NPC_spawn game/NPC_stats game/NPC_utils game/SpeederNPC game/tri_coll_test
+ game/w_force game/w_saber game/WalkerNPC qcommon/q_math qcommon/q_shared"
 mkdir -p "$G/vm"; cd "$G/vm"; FAILED=""
 : > game.q3asm; echo "-o jampgame" >> game.q3asm
-for f in $FILES; do
-  src="../$f.c"; [ -f "$src" ] || src="$(ls ../$f.c ../../game/$f.c 2>/dev/null | head -1)"
-  rm -f "$f.asm"
-  if ! "$BIN/q3lcc" -DQ3_VM -DQAGAME -D_JK2 -DMISSIONPACK -DFINAL_BUILD -DJK2AWARDS -S -Wf-target=bytecode -Wf-g -Wf-e2000 -I.. -I../.. "$src" -o "$f.asm" 2>&1 | grep -v "No newline at end of file"; then :; fi
+for p in $FILES; do
+  f="$(basename "$p")"; rm -f "$f.asm"
+  "$BIN/q3lcc" -DQ3_VM -DQAGAME -D_JK2 -D__NO_JK2 -DMISSIONPACK -DFINAL_BUILD -S -Wf-target=bytecode -Wf-g -Wf-e2000 -I.. -I../.. "$M/$p.c" -o "$f.asm" 2>&1 | grep -v "No newline at end of file" || true
   [ -s "$f.asm" ] || FAILED="$FAILED $f"
   echo "$f" >> game.q3asm
 done
-if [ -n "${FAILED:-}" ]; then echo "FAILED FILES:$FAILED"; exit 1; fi
+if [ -n "$FAILED" ]; then echo "FAILED FILES:$FAILED"; exit 1; fi
 cp ../g_syscalls.asm . ; echo "g_syscalls" >> game.q3asm
 "$Q3ASM" -vq3 -v -f game
 mkdir -p "$OUT/vm"; cp jampgame.qvm "$OUT/vm/"
