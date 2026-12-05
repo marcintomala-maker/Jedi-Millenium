@@ -67,6 +67,8 @@ for p in $FILES; do
   echo "$f" >> game.q3asm
 done
 if [ -n "$FAILED" ]; then echo "FAILED FILES:$FAILED"; exit 1; fi
+# the 2003 game's VM can only copy blocks whose size is a multiple of 4
+awk '/^proc /{p=$2} /^ASGNB /{if ($2 % 4) {print "UNALIGNED COPY: " FILENAME " " p " " $2; bad=1}} END{exit bad}' *.asm || { echo "FAILED: unaligned block copies"; exit 1; }
 cp ../g_syscalls.asm . ; echo "g_syscalls" >> game.q3asm
 mkdir -p "$OUT/vm"
 "$Q3ASM" -vq3 -v -m -f game || { cp jampgame.map "$OUT/" 2>/dev/null || true; exit 1; }

@@ -30,6 +30,9 @@ sed -i -e 's/^\ttime_t\t\trawtime;/\tqtime_t\t\tnow;/' -e '/^\tstruct tm\t\*time
 grep -q 'trap_RealTime( &now );' "$G/g_main.c"
 # Raven's bg_lib.c (from the older code layout)
 sed -i 's|^#include "q_shared.h"|#include "qcommon/q_shared.h"|' "$G/bg_lib.c"
+# its sscanf never counted what it read (the newer code checks the count)
+perl -0pi -e 's/(\t\targ\+\+;)(\n\t\}\n\n\treturn count;)/$1 count++;$2/' "$G/bg_lib.c"
+grep -q 'arg++; count++;' "$G/bg_lib.c"
 
 # --- our rules ---
 # proof that our rules are running: a line in the console when the game starts
