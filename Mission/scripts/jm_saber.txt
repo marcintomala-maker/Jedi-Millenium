@@ -1,0 +1,2 @@
+# Jedi Millenium: gives the player the lightsaber the game's own way (run with: runscript jm_saber)
+set SET_WEAPON WP_SABER

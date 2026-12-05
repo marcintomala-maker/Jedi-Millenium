@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-05 (missions keep the higher level, saber in Dark Predicament)
+- Missions: a bought Force level is only used when it is higher than the mission's own. The game is asked for its levels after loading (it writes them to qconsole.log), the menu reads them and writes `jm_give.cfg`, which the game runs a moment later. Tested in t2_dpred: the game reported Push 0 / Grip 0, the menu gave Push 2 / Grip 2.
+- t2_dpred (you start with no weapons): you get your lightsaber anyway, through our own level script `Mission\scripts\jm_saber.txt` (compiled by `Tools/ibi_compile.ps1` into `Mod\scripts`, run with `runscript`). Picking up the saber item instead crashed the original game (tested twice). Tested: no crash; not seen on screen yet (the intro was still playing after 2 minutes in both the test and a run without our script).
+- Fix: a variable name clash (`$guns` / `$GUNS`) dropped bought guns in missions.
+- Enemies: Duel Arena bots hunt the player (idle player killed 3 times in 1:47, YOU DIED end). Free Arena: bots fought each other (10 kills in 2.5 min) but never came for an idle player at the spawn.
+- Story Clothes: tried and taken out again. The original game puts you in snow gear on hoth2 / hoth3 by the level's name inside its own program (jagamex86.dll); a renamed private copy of the level still showed the snow gear and loses the level's cutscene animations (they are looked up by level name too).
+
 ## 2026-12-05 (end screen, planned waves, missions use the Shop)
 - Duel Arena waves are planned at the start: 1 enemy 70%, 2 enemies 20%, 3 enemies 10%, at least one wave of 2, a wave of 3 at most once and never first; the sizes add up to the kill target. Checked with a computer run of the same plan 20,000 times: no plan broke a rule.
 - Clear rewards x10: Free Arena +300, Duel Arena +200, Mission +300. A loss keeps only the kill money.

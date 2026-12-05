@@ -2,6 +2,10 @@
 
 Why things are the way they are. Newest first.
 
+## 2026-12-05 (Marcin, missions)
+- **Higher level wins:** in a mission, a bought Force level is used only if it is higher than the mission's own; weapons are only ever added.
+- **Keep the lightsaber** in missions that take it away (t2_dpred starts you with nothing); the story may look odd, that's fine.
+- **Story Clothes checkbox** (default on; off = always your Character screen clothes): asked for, not possible yet. The Hoth snow gear is chosen inside the game's own program by the level name; see CHANGELOG. Waits for another way (or for single player code we can change, which SAC rules out today).
 ## 2026-12-05 (Marcin's answers to the questions list)
 - **Kept as proposed:** level 2 costs 200 and level 3 another 400; no Team Heal / Team Energize in the Shop; purchases are used by the next match of any mode, missions included; Free Arena kill target random 15-30; back in 3 s after a death, at a normal spawn point; "Last life!" message; HUD numbers may stretch a little on widescreen for now.
 - **Duel Arena waves:** 1 enemy 70%, 2 enemies 20%, 3 enemies 10%. At least one wave of 2 every match; a wave of 3 at most once per match and never the first wave. (Replaces the 50 / 44 / 6 odds.) Planned at the start so the waves add up to the kill target. Because of the limits, the waves a player actually sees come out about 74% / 21% / 6%, and about half the matches have one wave of 3 (computer check of 20,000 planned matches).

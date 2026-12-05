@@ -264,16 +264,27 @@ function Use-Purchases {
 # single player knows the weapons by their item names (ext_data/items.dat); keys are our multiplayer weapon numbers
 $SP_GUN = @{ 5 = 'weapon_blaster'; 6 = 'weapon_disruptor'; 7 = 'weapon_bowcaster'; 8 = 'weapon_repeater'; 9 = 'weapon_demp2'; 10 = 'weapon_flechette'; 11 = 'weapon_rocket_launcher'; 12 = 'weapon_thermal'; 13 = 'weapon_trip_mine'; 14 = 'weapon_det_pack'; 15 = 'weapon_concussion_rifle' }
 $SP_FORCE = @{ 0 = 'setForceHeal'; 2 = 'setForceSpeed'; 3 = 'setForcePush'; 4 = 'setForcePull'; 5 = 'setMindTrick'; 6 = 'setForceGrip'; 7 = 'setForceLightning'; 8 = 'setForceRage'; 9 = 'setForceProtect'; 10 = 'setForceAbsorb'; 13 = 'setForceDrain'; 14 = 'setForceSight' }
-function Use-MissionPurchases {
-    $c = @()
-    foreach ($w in $GUNS) { if ($st.buy_w -band (1 -shl $w.b)) { $c += "give $($SP_GUN[$w.b])" } }   # picks the weapon up, as if found in the level
-    if ($c) { $c += 'give ammo' }   # every ammo type filled up
-    foreach ($k in $SP_FORCE.Keys) { $l = Get-Bought $k; if ($l -gt 0) { $c += "$($SP_FORCE[$k]) $l" } }
-    Write-Log ("mission loadout: {0}" -f ($c -join '; '))
+# Force levels: the mission's own level stays if it is higher. The game prints each level we ask for
+# ("Current forcePush level is 2") into qconsole.log; the menu reads it and writes jm_give.cfg, which the game runs a moment later.
+$SP_DESC = @{ 'forceHeal' = 'setForceHeal'; 'forceSpeed' = 'setForceSpeed'; 'forcePush' = 'setForcePush'; 'forcePull' = 'setForcePull'; 'forceMindTrick' = 'setMindTrick'; 'forceGrip' = 'setForceGrip'; 'forceLightning' = 'setForceLightning'; 'forceRage' = 'setForceRage'; 'forceProtect' = 'setForceProtect'; 'forceAbsorb' = 'setForceAbsorb'; 'forceDrain' = 'setForceDrain'; 'forceSight' = 'setForceSight' }
+# missions that start you with no weapons (info_player_start NOWEAPON): you keep your lightsaber anyway (Marcin)
+$NO_WEAPON_START = @('t2_dpred')
+function Use-MissionPurchases($map) {
+    $give = @(); $ask = @(); $lv = @{}
+    if ($NO_WEAPON_START -contains $map) { $give += 'runscript jm_saber' }   # our level script (Mission\scripts): sets the saber the way the game's own scripts do (picking up the saber item crashed the game)
+    $gunCmds = @(); foreach ($w in $GUNS) { if ($st.buy_w -band (1 -shl $w.b)) { $gunCmds += "give $($SP_GUN[$w.b])" } }   # picks the weapon up, as if found in the level
+    if ($gunCmds) { $give += $gunCmds + 'give ammo' }   # every ammo type filled up
+    foreach ($k in $SP_FORCE.Keys) { $l = Get-Bought $k; if ($l -gt 0) { $ask += $SP_FORCE[$k]; $lv[$SP_FORCE[$k]] = $l } }
+    Write-Log ("mission loadout: {0}; force {1}" -f ($give -join '; '), (($lv.Keys | ForEach-Object { "$_ $($lv[$_])" }) -join ', '))
     $st.buy_w = 0; $st.buy_f = ''; Save-Stats
+    @{ give = $give; ask = $ask; lv = $lv }
+}
+# jm_give.cfg: the gives plus a bought level wherever it is higher than what the game reported (none reported yet = the bought level)
+function Write-GiveCfg($b, $seen) {
+    $c = @($b.give); foreach ($k in $b.lv.Keys) { if (-not $seen.ContainsKey($k) -or $seen[$k] -lt $b.lv[$k]) { $c += "$k $($b.lv[$k])" } }
+    Set-Content -LiteralPath (Join-Path $GAME 'base\jm_give.cfg') -Value (($c -join "`r`n") + "`r`n") -Encoding ASCII
     $c
 }
-
 # ---------------------------------------------------------------- end screen (4:3, after every match)
 # The match's last screenshot, blurred and darkened, behind the result (DECISIONS: dark background with the map's screenshot blurred).
 function Build-End($r) {
@@ -363,9 +374,16 @@ function Start-Mode($mode) {
     if ($mode -in 'mission', 'tutorial') {
         $map = $(if ($mode -eq 'tutorial') { 'yavin2' } else { $MISSIONS | Get-Random })
         $char = '+set g_char_model jedi_zf +set g_char_skin_head head_b1 +set g_char_skin_torso torso_b1 +set g_char_skin_legs lower_b1 +set g_saber_color orange +set sex f +set snd jedi_zf'
-        $buy = @(); if ($mode -eq 'mission') { $buy = @(Use-MissionPurchases) }   # the training keeps the purchases for later
+        if ($env:JM_TESTMAP -and $mode -eq 'mission') { $map = $env:JM_TESTMAP }   # automatic tests only
+        # our level scripts (Mod\scripts\*.IBI) into the private copy
+        $sd = Join-Path $DATA 'Mod\scripts'; if (Test-Path -LiteralPath $sd) { $gd = Join-Path $GAME 'base\scripts'; New-Item -ItemType Directory -Force -Path $gd | Out-Null; Copy-Item -Path (Join-Path $sd '*.IBI') -Destination $gd -Force }
+        $buy = $null; if ($mode -eq 'mission') { $buy = Use-MissionPurchases $map }   # the training keeps the purchases for later
         $cfg = "set logfile 2`r`nset developer 1`r`nmap $map`r`n"
-        if ($buy) { $cfg += "wait 200`r`nhelpusobi 1`r`n" + ($buy -join "`r`n") + "`r`nwait 100`r`nhelpusobi 0`r`n" }   # after the level is up (loading a level switches cheats off), then off again once the game has done them
+        if ($buy -and ($buy.give -or $buy.ask)) {
+            # after the level is up (loading a level switches cheats off): ask the levels, then run jm_give.cfg (the menu rewrites it once it read the answers), then cheats off
+            [void](Write-GiveCfg $buy @{})
+            $cfg += "wait 200`r`nhelpusobi 1`r`nwait 30`r`n" + (($buy.ask | ForEach-Object { "$_`r`n" }) -join '') + "wait 150`r`nexec jm_give.cfg`r`nwait 100`r`nhelpusobi 0`r`n"
+        }
         if ($env:JM_TESTCFG) { $cfg += $env:JM_TESTCFG.Replace(';', "`r`n") + "`r`n" }   # automatic tests only
         $p = Start-JA 'jasp.exe' 'jm_start.cfg' $cfg "+set g_spskill $diff $char"
     } else {
@@ -399,7 +417,7 @@ function Start-Mode($mode) {
         $cfg = "set logfile 2`r`nset g_log games.log`r`nset g_logSync 1`r`nmap $map`r`nwait 200`r`n$botCmds`r`nset r_mode -1`r`nset r_customwidth $($sz[0])`r`nset r_customheight $($sz[1])`r`nset r_fullscreen 1`r`nvid_restart`r`nwait 100`r`nteam $team`r`n"
         if ($env:JM_TESTCFG) { $cfg += $env:JM_TESTCFG.Replace(';', "`r`n") + "`r`n" }   # automatic tests only: extra game commands
         $p = Start-JA 'jamp.exe' 'jm_start.cfg' $cfg "+set fs_homepath `"$GAME`" +set g_gametype $gt +set timelimit 0 +set g_doWarmup 0 +set g_weaponDisable 524279 +set g_duelWeaponDisable 524279 +set g_spskill $skill +set g_forcerespawn 3 +set name Player $rules"   # back in 3 s after a death
-    }    $script:run = @{ p = $p; mode = $mode; map = $map; seen = 0; done = $false; kills = 0; earned = 0; won = $false; died = $false; started = (Get-Date); endAt = $null; rules = ($mode -in 'ffa', 'duel' -and $useRules) }
+    }    $script:run = @{ p = $p; mode = $mode; map = $map; seen = 0; done = $false; kills = 0; earned = 0; won = $false; died = $false; started = (Get-Date); endAt = $null; rules = ($mode -in 'ffa', 'duel' -and $useRules); buy = $buy; lvSeen = @{}; gave = $false }
     $form.Hide()
 }
 function Read-New($file) { if (-not (Test-Path -LiteralPath $file)) { return '' }; $fs = [IO.File]::Open($file, 'Open', 'Read', 'ReadWrite'); try { if ($fs.Length -le $script:run.seen) { return '' }; $fs.Position = $script:run.seen; $sr = New-Object IO.StreamReader($fs); $t = $sr.ReadToEnd(); $script:run.seen = $fs.Length; $t } finally { $fs.Close() } }
@@ -417,6 +435,10 @@ function Watch-Game {
     } else {
         $t = Read-New (Join-Path $GAME 'base\qconsole.log')
         if (-not $gm.endAt -and $gm.mode -eq 'mission' -and $t -match '(?m)(mapname|Server:)\s*academy') { $gm.won = $true; $gm.endAt = [datetime]::Now.AddSeconds(1) }
+        if ($gm.buy -and $gm.buy.ask) {
+            foreach ($m in [regex]::Matches($t, 'Current (\w+) level is (\d+)')) { $k = $SP_DESC[$m.Groups[1].Value]; if ($k) { $gm.lvSeen[$k] = [int]$m.Groups[2].Value } }
+            if ($gm.lvSeen.Count -ge $gm.buy.ask.Count -and -not $gm.gave) { $gm.gave = $true; $c = Write-GiveCfg $gm.buy $gm.lvSeen; Write-Log ("mission levels before: {0}; giving: {1}" -f (($gm.lvSeen.Keys | ForEach-Object { "$_ $($gm.lvSeen[$_])" }) -join ', '), ($c -join '; ')) }
+        }
     }
     if ($gm.endAt -and [datetime]::Now -gt $gm.endAt -and -not $gm.p.HasExited) { $gm.p.Kill() }
     if ($gm.p.HasExited) { End-Game }

@@ -16,6 +16,11 @@ foreach ($f in Get-ChildItem -LiteralPath (Join-Path $repo 'Launcher\ps') -Filte
     $t = (Get-Content -LiteralPath $f.FullName -Raw) -replace "`r?`n", "`r`n"
     [IO.File]::WriteAllText((Join-Path $mod ($f.BaseName + '.txt')), $t, (New-Object Text.UTF8Encoding $false))
 }
+# our single player level scripts (Mission\scripts\*.txt), compiled by our own tool to Mod\scripts\*.IBI; the menu copies them into the private copy
+New-Item -ItemType Directory -Force -Path (Join-Path $mod 'scripts') | Out-Null
+foreach ($f in Get-ChildItem -LiteralPath (Join-Path $repo 'Mission\scripts') -Filter *.txt -ErrorAction SilentlyContinue) {
+    & (Join-Path $PSScriptRoot 'ibi_compile.ps1') -In $f.FullName -Out (Join-Path $mod "scripts\$($f.BaseName).IBI") | Out-Null
+}
 # our multiplayer rules: the QVM GitHub builds from Rules/ (release "rules-latest"), packed as Mod\jm_rules.pk3
 # The release must be built from the current commit, so the zip never ships an old rules file.
 $rel = 'https://github.com/marcintomala-maker/Jedi-Millenium/releases/download/rules-latest'
