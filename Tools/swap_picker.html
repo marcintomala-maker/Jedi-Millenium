@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Jedi Millenium - who replaces whom in cutscenes</title>
+<!-- Our own page. The pictures (img/*.jpg) are the game's character icons, copied from your own install
+     by Tools/make_picker.ps1 into your private "Jedi Millenium Data\picker" folder; they are never shared. -->
+<style>
+  body { background: #07070f; color: #e8e8f0; font: 15px/1.45 Segoe UI, Arial, sans-serif; margin: 0; padding: 24px 32px 80px; }
+  h1 { color: #f0c040; font-size: 26px; margin: 0 0 6px; letter-spacing: 1px; }
+  p.lead { color: #a8a8c0; margin: 0 0 22px; max-width: 900px; }
+  .row { display: flex; gap: 20px; align-items: flex-start; border: 1px solid #2a2a4a; background: #0e0e1c; border-radius: 6px; padding: 14px; margin-bottom: 14px; }
+  .who { width: 170px; flex: none; text-align: center; }
+  .who img { width: 128px; height: 128px; border: 2px solid #4a7ad0; border-radius: 4px; background: #000; }
+  .who b { display: block; margin-top: 6px; font-size: 16px; }
+  .who small { color: #8a8aa8; }
+  .choices { display: flex; flex-wrap: wrap; gap: 8px; }
+  .c { width: 84px; text-align: center; cursor: pointer; border: 2px solid transparent; border-radius: 4px; padding: 3px; font-size: 12px; color: #c8c8d8; }
+  .c img { width: 76px; height: 76px; display: block; margin: 0 auto 3px; background: #000; }
+  .c:hover { border-color: #6a6a9a; }
+  .c.on { border-color: #f0c040; color: #f0c040; background: #1c1808; }
+  .c.keep img { opacity: .35; }
+  .c.other { opacity: .55; }
+  #out { position: fixed; left: 0; right: 0; bottom: 0; background: #12121f; border-top: 2px solid #f0c040; padding: 10px 32px; display: flex; gap: 12px; align-items: center; }
+  #out input { flex: 1; background: #000; color: #f0c040; border: 1px solid #444; padding: 7px; font: 14px Consolas, monospace; }
+  #out button { background: #f0c040; color: #000; border: 0; padding: 8px 18px; font-weight: bold; cursor: pointer; border-radius: 3px; }
+</style>
+</head>
+<body>
+<h1>WHO REPLACES WHOM IN CUTSCENES</h1>
+<p class="lead">When you play with <b>Enemies: Republic</b>, the good guys in the mission cutscenes get swapped for Sith side characters.
+Click one picture in each row. Faded pictures are the other gender (you can still pick them). "Keep" leaves that character as they are.
+Then press <b>Copy</b> and paste the line into the chat.</p>
+<div id="rows"></div>
+<div id="out"><span>Your picks:</span><input id="line" readonly><button id="copy">Copy</button></div>
+<script>
+const WHO = [
+  { id: 'kyle', name: 'Kyle Katarn', img: 'kyle', f: false, where: 'most missions' },
+  { id: 'luke', name: 'Luke Skywalker', img: 'luke', f: false, where: 'Korriban' },
+  { id: 'rosh_penin', name: 'Rosh Penin', img: 'rosh_penin', f: false, where: 'Vjun, Korriban, academy' },
+  { id: 'jedi', name: 'Jedi students', img: 'jedi', f: false, where: 'Korriban, academy' },
+  { id: 'prisoner', name: 'Prisoners', img: 'prisoner', f: false, where: 'Rancor mission' },
+];
+const SITH = [
+  ['cultist', 'Cultist', false], ['reborn', 'Reborn', false], ['reborn_new', 'New Reborn', false], ['reborn_twin', 'Reborn Master', false],
+  ['shadowtrooper', 'Shadowtrooper', false], ['chiss', 'Chiss Reborn', false], ['rodian', 'Rodian Reborn', false], ['trandoshan', 'Trandoshan Reborn', false],
+  ['weequay', 'Weequay Reborn', false], ['desann', 'Desann', false], ['boba_fett', 'Boba Fett', false], ['imperial', 'Imperial officer', false],
+  ['galak', 'Galak Fyyar', false], ['rax_joris', 'Rax Joris', false],
+  ['tavion', 'Tavion', true], ['tavion_new', 'Tavion (Sith)', true], ['alora', 'Alora', true], ['alora2', 'Alora (dual)', true],
+];
+const picks = JSON.parse(localStorage.getItem('jm_swap_picks') || '{}');
+function line() { return WHO.map(w => w.id + '=' + (picks[w.id] || 'keep')).join('; '); }
+function draw() {
+  const rows = document.getElementById('rows'); rows.innerHTML = '';
+  for (const w of WHO) {
+    const r = document.createElement('div'); r.className = 'row';
+    r.innerHTML = `<div class="who"><img src="img/${w.img}.jpg" alt=""><b>${w.name}</b><small>${w.where}</small></div><div class="choices"></div>`;
+    const ch = r.querySelector('.choices');
+    const opts = [['keep', 'Keep', w.f, w.img]].concat(SITH.map(s => [s[0], s[1], s[2], s[0]]));
+    for (const [id, label, fem, img] of opts) {
+      const c = document.createElement('div');
+      c.className = 'c' + ((picks[w.id] || 'keep') === id ? ' on' : '') + (id === 'keep' ? ' keep' : '') + (id !== 'keep' && fem !== w.f ? ' other' : '');
+      c.innerHTML = `<img src="img/${img}.jpg" alt="">${label}`;
+      c.onclick = () => { picks[w.id] = id; localStorage.setItem('jm_swap_picks', JSON.stringify(picks)); draw(); };
+      ch.appendChild(c);
+    }
+    rows.appendChild(r);
+  }
+  document.getElementById('line').value = line();
+}
+document.getElementById('copy').onclick = () => { const i = document.getElementById('line'); i.select(); navigator.clipboard ? navigator.clipboard.writeText(i.value) : document.execCommand('copy'); document.getElementById('copy').textContent = 'Copied'; };
+draw();
+</script>
+</body>
+</html>

@@ -40,7 +40,7 @@ if ($Zip) {
     $z = Join-Path $Out 'Jedi-Millenium.zip'; if (Test-Path -LiteralPath $z) { Remove-Item -LiteralPath $z }
     Add-Type -AssemblyName System.IO.Compression.FileSystem
     $za = [IO.Compression.ZipFile]::Open($z, 'Create')
-    foreach ($f in Get-ChildItem -LiteralPath $d -Recurse -File | Where-Object { $_.FullName -notmatch '\\Jedi Millenium Data\\(Game|Cache)\\' -and $_.Name -notin 'stats.txt', 'launcher.log' }) {
+    foreach ($f in Get-ChildItem -LiteralPath $d -Recurse -File | Where-Object { $_.FullName -notmatch '\\Jedi Millenium Data\\(Game|Cache|picker)\\' -and $_.Name -notin 'stats.txt', 'launcher.log' }) {
         $rel = 'Jedi Millenium/' + $f.FullName.Substring($d.Length + 1).Replace('\', '/')
         [void][IO.Compression.ZipFileExtensions]::CreateEntryFromFile($za, $f.FullName, $rel)
     }
