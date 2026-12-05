@@ -138,15 +138,27 @@ $ergo.Text($gm,150,192,'WINS',$sc*1.1,$YEL,1,$true); $ergo.Text($gm,240,195,'Mis
 # credits
 Write-CenterL $ergo 'CREDITS' 258 20 $YEL
 Draw-Icon $gm $icMoney 205 286 44; $ergo.Text($gm,260,286,'1,250',36/$ergo.pt,$GOLD,1,$true)
-# difficulty + enemies (above the modes)
-foreach($o in @(@{x=30;l='DIFFICULTY';v='<  Jedi  >'},@{x=310;l='ENEMIES';v='<  Sith  >'})){ Draw-Frame $o.x 352 260 62 $btnSmall $BLUE 1 0.9; $ergo.Text($gm,$o.x+14,356,$o.l,14/$ergo.pt,$GREY,1,$true); $ergo.Text($gm,$o.x+14,380,$o.v,22/$ergo.pt,$WHITE,1,$true) }
-# important buttons
-$y=440; foreach($b in 'MISSION','FREE ARENA','DUEL ARENA'){ Draw-Frame 60 $y 480 66 $btnBig $GOLD 2 1; Write-CenterL $hope $b ($y+14) 36 $WHITE; $y+=82 }
-Draw-Frame 140 $y 320 58 $btnBig $GOLD 3 1; Write-CenterL $hope 'SHOP' ($y+11) 34 $GOLD; $y+=84
-# less important buttons, 2 x 2
-$k=0; foreach($b in 'TUTORIAL','CHARACTER','SETTINGS','CREDITS'){ $bx=60+($k%2)*250; $by=$y+[Math]::Floor($k/2)*62; Draw-Frame $bx $by 230 48 $btnSmall $BLUE 1 0.85; $sc2=24/$hope.pt; $hope.Text($gm,$bx+(230-$hope.Width($b,$sc2))/2,$by+10,$b,$sc2,$GREY,1,$true); $k++ }
+# RESET (stats) small button in the stats frame corner, like UT Millenium
+$RED2=[Drawing.Color]::FromArgb(220,90,90)
+function Small-Btn($x,$y,$w,$h,$t,$col){ Draw-Frame $x $y $w $h $btnSmall $col 1 0.95; $sc3=($h*0.5)/$hope.pt; $hope.Text($gm,$x+($w-$hope.Width($t,$sc3))/2,$y+$h*0.2,$t,$sc3,$col,1,$true) }
+Small-Btn 478 212 80 22 'RESET' $RED2
+# difficulty (saber icons, count = level) + enemies (MP team flag)
+$sab=[JM]::Load('gfx/hud/w_icon_lightsaber'); $flag=[JM]::Load('gfx/hud/mpi_rflag')
+Draw-Frame 30 350 260 80 $btnSmall $BLUE 1 0.9; $ergo.Text($gm,44,354,'DIFFICULTY',14/$ergo.pt,$GREY,1,$true); $ergo.Text($gm,44,380,'<  Jedi  >',22/$ergo.pt,$WHITE,1,$true)
+for($i=0;$i -lt 2;$i++){ Draw-Icon $gm $sab (180+$i*26) 362 56 }
+Draw-Frame 310 350 260 80 $btnSmall $BLUE 1 0.9; $ergo.Text($gm,324,354,'ENEMIES',14/$ergo.pt,$GREY,1,$true); $ergo.Text($gm,324,380,'<  Sith  >',22/$ergo.pt,$WHITE,1,$true)
+Draw-Icon $gm $flag 488 356 68
+# shop, then character + settings (gold), then the game modes
+Draw-Frame 140 450 320 58 $btnBig $GOLD 3 1; Write-CenterL $hope 'SHOP' 461 34 $GOLD
+foreach($o in @(@{x=60;t='CHARACTER'},@{x=310;t='SETTINGS'})){ Draw-Frame $o.x 522 230 50 $btnBig $GOLD 2 1; $sc2=26/$hope.pt; $hope.Text($gm,$o.x+(230-$hope.Width($o.t,$sc2))/2,532,$o.t,$sc2,$GOLD,1,$true) }
+$y=596; foreach($b in 'MISSION','FREE ARENA','DUEL ARENA'){ Draw-Frame 60 $y 480 66 $btnBig $GOLD 2 1; Write-CenterL $hope $b ($y+14) 36 $WHITE; $y+=80 }
+# less important: tutorial + credits, then small EXIT
+foreach($o in @(@{x=60;t='TUTORIAL'},@{x=310;t='CREDITS'})){ Draw-Frame $o.x 846 230 46 $btnSmall $BLUE 1 0.85; $sc2=22/$hope.pt; $hope.Text($gm,$o.x+(230-$hope.Width($o.t,$sc2))/2,856,$o.t,$sc2,$GREY,1,$true) }
+Small-Btn 440 930 100 30 'EXIT' $GREY
 $m.Save("$Out\A5_launcher_main_menu.png"); $gm.Dispose()
 'done'
+
+
 
 
 

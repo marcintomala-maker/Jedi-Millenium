@@ -18,6 +18,11 @@ Why things are the way they are. Newest first.
   blue-framed for Tutorial / Character / Settings / Credits); yellow "CREDITS"
   label above the money icon and number; KILLS and WINS rows in a gold frame
   with a trophy-like gold star; textured background with drifting particles.
+- **Main menu v3 order:** stats frame (small RESET button in its corner, asks
+  first, like UT Millenium) -> CREDITS -> Difficulty (lightsaber icons, count =
+  level) and Enemies (MP team flag: red Empire = Sith, blue Republic) -> SHOP ->
+  CHARACTER + SETTINGS side by side, gold -> MISSION / FREE ARENA / DUEL ARENA
+  -> TUTORIAL + CREDITS (small, blue) -> small EXIT at the bottom.
 - **Kill pop-up:** no word "credits". Credits number with "+X" under it; after
   0.75 s "+X" goes and the number updates; it fades out 1 s later.
 
