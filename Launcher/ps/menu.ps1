@@ -51,8 +51,12 @@ public class JFont {
   public void Text(Graphics g,float x,float y,string t,float sc,Color col,float alpha,bool shadow){
     if(shadow) Text(g,x+Math.Max(2,pt*sc*.08f),y+Math.Max(2,pt*sc*.08f),t,sc,Color.FromArgb(20,20,20),alpha,false);
     var cm=new ColorMatrix(new float[][]{ new float[]{col.R/255f,0,0,0,0}, new float[]{0,col.G/255f,0,0,0}, new float[]{0,0,col.B/255f,0,0}, new float[]{0,0,0,alpha,0}, new float[]{0,0,0,0,1}});
-    var ia=new ImageAttributes(); ia.SetColorMatrix(cm); float fy0=y+pt*sc; int W=img.Width,H=img.Height;
-    foreach(char ch in t){ int c=ch&255; if(gw[c]>0&&gh[c]>0){ var src=new Rectangle((int)Math.Round(s1[c]*W),(int)Math.Round(t1[c]*H),(int)Math.Round((s2[c]-s1[c])*W),(int)Math.Round((t2[c]-t1[c])*H)); var dst=new Rectangle((int)Math.Round(x+off[c]*sc),(int)Math.Round(fy0-bl[c]*sc),(int)Math.Round(gw[c]*sc),(int)Math.Round(gh[c]*sc)); g.DrawImage(img,dst,src.X,src.Y,src.Width,src.Height,GraphicsUnit.Pixel,ia);} x+=adv[c]*sc; }
+    // smooth text: exact (not rounded) glyph places and sizes, good scaling, no bleeding from the next glyph in the font picture
+    var ia=new ImageAttributes(); ia.SetColorMatrix(cm); ia.SetWrapMode(System.Drawing.Drawing2D.WrapMode.TileFlipXY); float fy0=y+pt*sc; int W=img.Width,H=img.Height;
+    var im0=g.InterpolationMode; var po0=g.PixelOffsetMode; g.InterpolationMode=System.Drawing.Drawing2D.InterpolationMode.HighQualityBicubic; g.PixelOffsetMode=System.Drawing.Drawing2D.PixelOffsetMode.HighQuality;
+    foreach(char ch in t){ int c=ch&255; if(gw[c]>0&&gh[c]>0){ var src=new RectangleF(s1[c]*W,t1[c]*H,(s2[c]-s1[c])*W,(t2[c]-t1[c])*H); float dx=x+off[c]*sc, dy=fy0-bl[c]*sc, dw=gw[c]*sc, dh=gh[c]*sc;
+        g.DrawImage(img,new PointF[]{ new PointF(dx,dy), new PointF(dx+dw,dy), new PointF(dx,dy+dh) },src,GraphicsUnit.Pixel,ia);} x+=adv[c]*sc; }
+    g.InterpolationMode=im0; g.PixelOffsetMode=po0;
   }
 }
 public class JMForm : Form { public JMForm(){ DoubleBuffered=true; SetStyle(ControlStyles.AllPaintingInWmPaint|ControlStyles.UserPaint|ControlStyles.OptimizedDoubleBuffer,true); } }
@@ -202,7 +206,9 @@ function Build-Shop {
     $g.DrawImage($img.bg, 0, -125, 1000, 1000); [JM]::Draw($g, $img.stars, 0, 0, 2000, 1000, 0.55)
     $g.FillRectangle((New-Object Drawing.SolidBrush ($C::FromArgb(150, 0, 0, 10))), 0, 0, $SW, $SH)
     $sc = 1 / $ergo.pt
-    $hope.Text($g, 30, 22, 'SHOP', 46 / $hope.pt, $GOLD, 1, $true)
+    $hope.Text($g, 30, 22, 'SHOP', 46 / $hope.pt, $GOLD, 1, $true)    # help, at the top (Marcin)
+    $ergo.Text($g, 222, 26, 'Click to buy. Click again to get your money back.', 15 * $sc, $WHITE, 1, $true)
+    $ergo.Text($g, 222, 50, 'Weapons and powers you buy are used in your next match: Mission or Arena.', 15 * $sc, $GREY, 1, $true)
     $txt = [string]::Format([Globalization.CultureInfo]::InvariantCulture, '{0:N0}', $st.credits); $tw = $ergo.Width($txt, 34 * $sc); Draw-Icon $g $img.money (970 - $tw - 54) 26 42; $ergo.Text($g, 970 - $tw, 28, $txt, 34 * $sc, $GOLD, 1, $true)
     # weapons
     Draw-Frame $g 20 92 474 576 $img.small $BLUE 1 0.85; $ergo.Text($g, 34, 102, 'WEAPONS', 18 * $sc, $YEL, 1, $true)
@@ -232,9 +238,8 @@ function Build-Shop {
     $y = 138 + $POWERS.Count * 40 + 6; $g.DrawLine((New-Object Drawing.Pen ($C::FromArgb(110, $GOLD)), 1), 520, $y, 966, $y)
     $x = 518; foreach ($a in $ALWAYS) { Draw-Icon $g $simg[$a] $x ($y + 10) 30; $x += 36 }
     $ergo.Text($g, 668, $y + 10, 'Jump and lightsaber skills:', 13 * $sc, $GREY, 1, $true); $ergo.Text($g, 668, $y + 28, 'always full in the arenas', 13 * $sc, $GREY, 1, $true)
-    # help + back
-    $ergo.Text($g, 24, 682, 'Click to buy. Click again to get your money back.', 15 * $sc, $WHITE, 1, $true)
-    $ergo.Text($g, 24, 706, 'Bought items are used up in your next match: Mission, Free Arena or Duel Arena.', 15 * $sc, $GREY, 1, $true)
+    # back
+
     Draw-Frame $g 800 680 170 46 $img.big $GOLD 2 1; Draw-Label $g $hope 800 690 170 'BACK' 26 $GOLD
     $g.Dispose(); $b
 }
@@ -368,6 +373,41 @@ function Start-JA($exe, $cfgName, $cfgText, $extra) {
     $env:__COMPAT_LAYER = $null
     $p
 }
+# Cutscene swap (Enemies: Republic): the good guys of a mission are shown as Sith side people (Marcin's picks).
+# A private copy of the level (Game\base\maps\<level>.bsp, read before the game's own files) names our
+# look-alike characters instead (same-length names, so the level file keeps its layout); they are the game's
+# own characters with another model, written to Game\base\ext_data\npcs\jm_swap.npc from your install.
+$SWAP_PICK = @{ kyle = 'desann'; luke = 'reborn_twin'; rosh_penin = 'reborn'; jedi = 'cultist'; jedi2 = 'cultist'; prisoner = 'imperial' }
+$SWAP_NAME = @{ kyle = 'jmky'; luke = 'jmlu'; rosh_penin = 'jm_rosh_pn'; jedi = 'jmje'; jedi2 = 'jmje2'; prisoner = 'jm_priso' }
+function Set-CutsceneSwap($map, $on) {
+    $md = Join-Path $GAME 'base\maps'
+    foreach ($m in $MISSIONS) { $p = Join-Path $md "$m.bsp"; if (Test-Path -LiteralPath $p) { Remove-Item -LiteralPath $p -Force } }   # only ever our copies
+    if (-not $on) { return }
+    $l1 = [Text.Encoding]::GetEncoding(28591)   # bytes <-> text one to one
+    $nd = Join-Path $GAME 'base\ext_data\npcs'; $npcFile = Join-Path $nd 'jm_swap.npc'
+    $cd = Join-Path $DATA 'Cache\swap'; New-Item -ItemType Directory -Force -Path $nd, $cd, $md | Out-Null
+    $pks = Get-ChildItem -LiteralPath (Join-Path $JA 'base') -Filter 'assets*.pk3' | Sort-Object Name -Descending
+    if (-not (Test-Path -LiteralPath $npcFile)) {
+        $all = ''; foreach ($pk in $pks) { $z = [IO.Compression.ZipFile]::OpenRead($pk.FullName); try { foreach ($e in $z.Entries | Where-Object { $_.FullName -match '^ext_data/npcs/.*\.npc$' }) { $r = New-Object IO.StreamReader($e.Open()); $all += $r.ReadToEnd() + "`n"; $r.Close() } } finally { $z.Dispose() } }
+        $out = ''
+        foreach ($k in $SWAP_NAME.Keys) {
+            $m = [regex]::Match($all, "(?ims)^\s*$k\s*\{([^{}]*)\}"); if (-not $m.Success) { continue }
+            $body = $m.Groups[1].Value -replace '(?im)^\s*customSkin\s+\S+\s*$', '' -replace '(?im)^(\s*playerModel\s+)\S+', "`${1}$($SWAP_PICK[$k])"
+            $out += "$($SWAP_NAME[$k])`r`n{" + $body + "}`r`n`r`n"
+        }
+        [IO.File]::WriteAllText($npcFile, $out, $l1)
+    }
+    $cached = Join-Path $cd "$map.bsp"
+    if (-not (Test-Path -LiteralPath $cached)) {
+        foreach ($pk in $pks) { $z = [IO.Compression.ZipFile]::OpenRead($pk.FullName); try { $e = $z.GetEntry("maps/$map.bsp"); if ($e) { $ms = New-Object IO.MemoryStream; $s = $e.Open(); $s.CopyTo($ms); $s.Close(); $bytes = $ms.ToArray(); break } } finally { $z.Dispose() } }
+        if (-not $bytes) { return }
+        $txt = $l1.GetString($bytes)
+        foreach ($k in $SWAP_NAME.Keys) { $txt = [regex]::Replace($txt, "(?i)(`"NPC_type`" `")$k(`")", '${1}' + $SWAP_NAME[$k] + '${2}') }
+        [IO.File]::WriteAllBytes($cached, $l1.GetBytes($txt))
+    }
+    Copy-Item -LiteralPath $cached -Destination (Join-Path $md "$map.bsp") -Force
+    Write-Log "cutscene swap: $map uses our look-alike characters"
+}
 function Start-Mode($mode) {
     $music.Pause()
     $diff = $st.diff; $map = $null
@@ -375,6 +415,7 @@ function Start-Mode($mode) {
         $map = $(if ($mode -eq 'tutorial') { 'yavin2' } else { $MISSIONS | Get-Random })
         $char = '+set g_char_model jedi_zf +set g_char_skin_head head_b1 +set g_char_skin_torso torso_b1 +set g_char_skin_legs lower_b1 +set g_saber_color orange +set sex f +set snd jedi_zf'
         if ($env:JM_TESTMAP -and $mode -eq 'mission') { $map = $env:JM_TESTMAP }   # automatic tests only
+        Set-CutsceneSwap $map ($mode -eq 'mission' -and $st.enemy -eq 'Republic')
         # our level scripts (Mod\scripts\*.IBI) into the private copy
         $sd = Join-Path $DATA 'Mod\scripts'; if (Test-Path -LiteralPath $sd) { $gd = Join-Path $GAME 'base\scripts'; New-Item -ItemType Directory -Force -Path $gd | Out-Null; Copy-Item -Path (Join-Path $sd '*.IBI') -Destination $gd -Force }
         $buy = $null; if ($mode -eq 'mission') { $buy = Use-MissionPurchases $map }   # the training keeps the purchases for later
