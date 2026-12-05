@@ -2,6 +2,20 @@
 
 Why things are the way they are. Newest first.
 
+## 2026-12-05 (night, final for today) - HUD
+- New HUD elements move to the **top-left**. Money and frags icons and
+  numbers are **2x** the first mockup; lives stay as they were. The left edges
+  of the money icon, frags icon and first life icon line up (icons trimmed to
+  their visible shape so they align by eye, not by file border).
+- Black backgrounds of all our icons are see-through.
+- **Money gain:** a big "+N" pops up, flies into the money counter, then the
+  counter counts up to the new value with a short pulse. Cosmetic only - the
+  real value is saved at once (crash-safe, as decided earlier).
+- **Wave banner** stays as shown; plays a sound when it appears. Sound picks
+  page sent; if Marcin picks nothing: wave = enemy_saber_on, money landing =
+  interface/menuroam, no count-up tick.
+- Mockups: Tools/hud_mockup.py (PNG + GIF of the money animation).
+
 ## 2026-12-05 (night) - Marcin's picks
 - Everything proposed on 2026-12-05 (later) is **approved** (pool menus,
   secret mission plan, Rosh abilities, kor1/kor2 rule, cliff check, colors,

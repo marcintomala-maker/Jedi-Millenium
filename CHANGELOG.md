@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-05 (night, final)
+- HUD layout v2 decided (top-left stack, 2x, aligned icons, money fly-in animation, wave sound).
+- hud_mockup.py v2 with money animation GIF; sound picks page sent (not in repo: game audio).
+
 ## 2026-12-05 (night)
 - Recorded Marcin's picks (icons, sky, voice lines, briefing picture, pool defaults).
 - Tools/hud_mockup.py: builds widescreen HUD mockups from the player's own game files (output not in repo).

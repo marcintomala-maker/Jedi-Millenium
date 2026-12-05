@@ -81,21 +81,37 @@ def weaponbar(c,X,sx):
 # ---------- our HUD (proposal) ----------
 GOLD=(245,197,66); RED=(255,40,40); GREEN=(60,220,90); TXT=(255,174,0)
 def lumalpha(im):
-    im=im.copy(); l=im.convert('L'); im.putalpha(l.point(lambda v:min(255,v*2))); return im
-ICON={'lives':tint(load('gfx/menus/dp_arrow_ron'),RED),'frags':tint(lumalpha(load('gfx/menus/scrollbar_thumb')),GREEN),'money':tint(load('gfx/menus/mission_loc_but_off'),GOLD)}
-TS=0.55  # text scale in 640x480 units relative to font points
-def row(c,y,icon,text,color,n_icons=0,lost=0):
-    sc=TS*S*12/ergo.pt*1.9
-    tw=ergo.width(text,sc); x=RX(640-14)-tw
-    ergo.draw(c,x,Y(y)-2*S,text,sc,color)
-    isz=16*S
+    # black background -> see-through (keeps any existing transparency)
+    im=im.copy(); l=im.convert('L').point(lambda v:min(255,v*2)); a=im.getchannel('A')
+    from PIL import ImageChops
+    im.putalpha(ImageChops.multiply(a,l)); return im
+ICON={'lives':tint(lumalpha(load('gfx/menus/dp_arrow_ron')),RED),'frags':tint(lumalpha(load('gfx/menus/scrollbar_thumb')),GREEN),'money':tint(lumalpha(load('gfx/menus/mission_loc_but_off')),GOLD)}
+TS=0.55
+def trim(im):
+    bb=im.getchannel('A').point(lambda v:255 if v>24 else 0).getbbox(); return im.crop(bb) if bb else im
+for k in ICON: ICON[k]=trim(ICON[k])
+def iconpic(c,im,x,y,size,alpha=1.0):
+    k=size/max(im.width,im.height); w,h=im.width*k,im.height*k
+    pic(c,im,x,y+(size-h)/2,w,h,alpha=alpha)
+IX=14              # left edge shared by money icon, frags icon, first life icon (640x480 units)
+BIG=32             # money / frags icon size (2x)
+LIFE=16            # life icon size (unchanged)
+ROWY={'money':12,'frags':52,'lives':92}
+def tsc(mult): return TS*S*12/ergo.pt*mult
+def row(c,icon,text,color,n_icons=0,lost=0,textcol=None,scale=1.0):
+    y=ROWY[icon]
     if n_icons:
         for i in range(n_icons):
-            xi=x-(n_icons-i)*(isz+3*S)-4*S
-            pic(c,ICON[icon],xi,Y(y),isz,isz,alpha=(0.25 if i>=n_icons-lost else 1))
-    else: pic(c,ICON[icon],x-isz-6*S,Y(y),isz,isz)
-def popup(c,y,text,color):
-    sc=TS*S*12/ergo.pt*1.7; ergo.draw(c,RX(640-14)-ergo.width(text,sc),Y(y),text,sc,color)
+            iconpic(c,ICON[icon],LX(IX)+i*(LIFE+4)*S,Y(y),LIFE*S,alpha=(0.25 if i>=n_icons-lost else 1))
+        return
+    iconpic(c,ICON[icon],LX(IX),Y(y),BIG*S)
+    sc=tsc(3.8)*scale
+    ergo.draw(c,LX(IX+BIG+8),Y(y+BIG/2)-ergo.pt*sc*0.62,text,sc,textcol or color)
+def popup(c,x,y,text,color,scale=1.0,alpha=1.0):
+    sc=tsc(5.5)*scale
+    lay=Image.new('RGBA',c.size,(0,0,0,0)); ergo.draw(lay,x,y,text,sc,color)
+    if alpha<1: lay.putalpha(lay.getchannel('A').point(lambda v:int(v*alpha)))
+    c.alpha_composite(lay)
 def banner(c,text,sub=None):
     sc=S*30/hope.pt; tw=hope.width(text,sc); hope.draw(c,W/2-tw/2,Y(70),text,sc,TXT)
     if sub: sc2=S*12/ergo.pt*1.3; ergo.draw(c,W/2-ergo.width(sub,sc2)/2,Y(110),sub,sc2,(230,230,230))
@@ -107,21 +123,21 @@ def scene(mode,level,labels):
     c=bg(level)
     og_left(c,LX,S); og_right(c,RX,S,saber=(mode!='free')); crosshair(c,CX,S)
     if mode=='mission':
-        row(c,14,'money','1,250',GOLD); popup(c,34,'+5',GOLD)
+        row(c,'money','1,250',GOLD); popup(c,LX(IX+BIG+90),Y(ROWY['money']+46),'+5',GOLD)
     if mode=='free':
-        row(c,14,'money','1,250',GOLD); row(c,38,'frags','7 / 20',GREEN); row(c,62,'lives','',RED,n_icons=5,lost=1)
+        row(c,'money','1,250',GOLD); row(c,'frags','7 / 20',GREEN); row(c,'lives','',RED,n_icons=5,lost=1)
         weaponbar(c,CX,S)
     if mode=='duel':
-        row(c,14,'money','1,250',GOLD); row(c,38,'frags','4 / 10',GREEN); row(c,62,'lives','',RED,n_icons=3,lost=0)
+        row(c,'money','1,250',GOLD); row(c,'frags','4 / 10',GREEN); row(c,'lives','',RED,n_icons=3,lost=0)
         banner(c,'WAVE 3','2 enemies')
     if labels:
         label(c,LX(8),Y(352),'ORIGINAL: health (red) + shield (green)',OGC)
         label(c,RX(640-8)-560,Y(352),'ORIGINAL: Force (blue) + '+('saber stance' if mode!='free' else 'ammo (yellow)'),OGC)
         label(c,CX(320+16),Y(244),'ORIGINAL: crosshair',OGC)
-        label(c,RX(640-200)-330,Y(16),'NEW: money',MODC)
-        if mode=='mission': label(c,RX(640-200)-330,Y(36),'NEW: "+5" when you earn money (fades)',MODC)
+        label(c,LX(170),Y(20),'NEW: money',MODC)
+        if mode=='mission': label(c,LX(200),Y(70),'NEW: "+5" flies into the counter, counter counts up',MODC)
         if mode!='mission':
-            label(c,RX(640-200)-330,Y(40),'NEW: kills / target',MODC); label(c,RX(640-200)-330,Y(64),'NEW: lives (lost = dim)',MODC)
+            label(c,LX(170),Y(60),'NEW: kills / target',MODC); label(c,LX(170),Y(94),'NEW: lives (lost = dim)',MODC)
         if mode=='free': label(c,CX(140),Y(395),'ORIGINAL: weapon choice - only while switching',OGC)
         if mode=='duel': label(c,CX(200),Y(126),'NEW: wave announcement, 2-3 s at wave start',MODC)
     return c
@@ -135,4 +151,25 @@ for mode,lvl in [('mission','levelshots/t1_fatal'),('free','levelshots/mp/ffa3')
     scene(mode,lvl,True).convert('RGB').save(out+f'HUD_{mode}_labels.png')
     scene(mode,lvl,False).convert('RGB').save(out+f'HUD_{mode}_clean.png')
 stretched('levelshots/t1_fatal').convert('RGB').save(out+'HUD_original_stretched.png')
-print('ok', ergo.pt, hope.pt)
+# ---- money animation (GIF, top-left crop) ----
+base=bg('levelshots/t1_fatal')
+frames=[]; fps=25
+start_val,gain=1245,5
+P0=(LX(IX+BIG+120),Y(ROWY['money']+70))     # where "+5" pops up
+P1=(LX(IX+BIG+40),Y(ROWY['money']+4))       # lands on the counter
+def ease(t): return 1-(1-t)**3
+for f in range(int(fps*2.6)):
+    t=f/fps; c=base.copy()
+    val=start_val; pulse=1.0
+    if t>=1.15:
+        k=min(1,(t-1.15)/0.55); val=start_val+round(gain*k)
+        if t<1.9: pulse=1+0.12*max(0,1-abs(t-1.3)/0.25)
+    row(c,'money',f"{val:,}",GOLD,textcol=(255,236,150) if 1.15<=t<1.9 else GOLD,scale=pulse)
+    if t<0.25:   popup(c,P0[0],P0[1],'+5',GOLD,scale=0.4+0.8*ease(t/0.25)*1.0+ (0.15 if t>0.18 else 0))
+    elif t<0.8:  popup(c,P0[0],P0[1],'+5',GOLD,scale=1.15)
+    elif t<1.15:
+        k=ease((t-0.8)/0.35); x=P0[0]+(P1[0]-P0[0])*k; y=P0[1]+(P1[1]-P0[1])*k
+        popup(c,x,y,'+5',GOLD,scale=1.15-0.6*k,alpha=1-0.7*k)
+    frames.append(c.crop((0,0,960,330)).convert('RGB').resize((768,264),Image.LANCZOS))
+frames[0].save(out+'HUD_money_animation.gif',save_all=True,append_images=frames[1:],duration=int(1000/fps),loop=0)
+print('ok', len(frames))
