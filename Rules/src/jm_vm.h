@@ -46,5 +46,6 @@ int isspace( int c );
 extern int errno;
 #define ERANGE   34
 #define HUGE_VAL 3.4e38
+#define isnan(x) ((x) != (x))
 
 #endif
