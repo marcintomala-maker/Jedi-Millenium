@@ -193,6 +193,20 @@ Tags: **tested** = tried on Marcin's PC. **untested** = idea only.
 - Rosh with **both** Kyle's grab and Tavion's scepter (one style only).
 - Prettier, animated loading screen beyond new pictures.
 
+## Findings while making the HUD mockup (2026-12-05, tested on the PC)
+- **Display scaling fix works:** started with `__COMPAT_LAYER=HighDpiAware`
+  (an environment variable the launcher sets; no registry change), the
+  1920x1080 window renders fully. Without it, Windows scaling (125%) cut
+  the picture off.
+- **The original SP HUD is not stretched on 16:9** in these screenshots
+  (the round gauges stay round). The planned "widescreen HUD fix" may not
+  be needed - to confirm on Marcin's screen.
+- **Auto-skip via the `skippingCinematic` setting did not work** (the game
+  reset it to 0). Auto-skip stays on the "skip script in the map copy" idea.
+- **Risk:** level scripts must be compiled to the game's `.IBI` format.
+  Raven's compiler is a Windows exe (would be blocked here); we need our own
+  compiler script or to build the files in the cloud. To check.
+
 ## First tests to run
 1. Level script basics on one map copy: slow motion, camera circling, an
    attack animation, a text pop-up.

@@ -2,6 +2,15 @@
 
 Why things are the way they are. Newest first.
 
+## 2026-12-05 (Rosh style, death and respawn)
+- **Sith Rosh = Tavion's fighting style** (Tavion's character type with
+  Rosh's looks), **red lightsaber**. Kyle's grab dropped.
+- **Death in single player arenas (lives left):** fade out to black ->
+  1-second black screen with the number of lives left and "Respawning..."
+  -> fade back in. Respawn in a **safe spot**: a few rooms back, away from
+  any active enemies (no spawn kills). Last life: the normal YOU DIED end.
+- HUD mockup for Route A requested before building.
+
 ## 2026-12-05 (Route A chosen)
 - **Route A, the free path** (Marcin: "The only way for us the free route
   but we must find some ways to get this work"). No new program files;

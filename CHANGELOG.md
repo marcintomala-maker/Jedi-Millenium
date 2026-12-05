@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-05 (HUD mockup, Route A)
+- Decisions: Sith Rosh = Tavion style + red saber; SP death -> fade, 1 s "N lives left / Respawning...", fade in at a safe spot.
+- `Tools/hud_mockup_routeA.ps1`: mockups from real 1920x1080 screenshots and the player's own game art (outputs not in repo).
+- Tested: display-scaling fix via `__COMPAT_LAYER=HighDpiAware`; `skippingCinematic` does not auto-skip.
+
 ## 2026-12-05 (Route A chosen)
 - `docs/ROUTE-A-WORKAROUNDS.md`: every feature with a safe workaround or the reason it's cut (5 small items left cut).
 
