@@ -2,6 +2,20 @@
 
 Why things are the way they are. Newest first.
 
+## 2026-12-05 (night, last) - sounds and SAC question
+- Sounds: wave banner = `sound/weapons/saber/enemy_saber_on`; money lands in
+  counter = `sound/interface/menuroam`; no count-up tick.
+- **Modify the player's install in place instead of a private copy? No.**
+  Smart App Control judges each program file (.exe/.dll) by what it is -
+  its signature and cloud reputation (Microsoft docs) - not by which folder
+  it sits in. An unchanged original file stays the same file when copied;
+  a new/changed one of ours is unknown in either place. So in-place changes
+  would not help, and would break our rule of never touching the install
+  (and Steam's file check would undo them). Data files (pk3, menus, scripts)
+  are not program files, so they work either way. Private copy stays.
+  Added to the test list: confirm the original game started from our private
+  copy runs under SAC (expected yes, untested).
+
 ## 2026-12-05 (night, final for today) - HUD
 - New HUD elements move to the **top-left**. Money and frags icons and
   numbers are **2x** the first mockup; lives stay as they were. The left edges

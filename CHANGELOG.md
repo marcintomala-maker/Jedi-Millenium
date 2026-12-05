@@ -1,5 +1,8 @@
 # Changelog
 
+## 2026-12-05 (night, last)
+- Sound picks recorded; in-place vs private copy question answered (no difference for SAC); copy-run check added to the start-here list.
+
 ## 2026-12-05 (night, final)
 - README: "Start here" list for the next session (SAC test first).
 - HUD layout v2 decided (top-left stack, 2x, aligned icons, money fly-in animation, wave sound).

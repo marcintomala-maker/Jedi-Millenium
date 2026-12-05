@@ -28,6 +28,8 @@ feature, in this order:
    individual to be checked); (b) a reduced "data-only" version (menus,
    scripts, map entity changes - no engine/DLL changes) - scope to be
    worked out; (c) players turn SAC off (not wanted).
+   Also confirm the **original, unchanged** game started from our private
+   copy folder runs with SAC ON (expected yes - same files - but untested).
 2. Frame-rate vs jump physics check (high priority).
 3. Navigation check: SP NPCs on MP maps (arenas).
 4. Space check of the Rosh fight area in yavin1b.
