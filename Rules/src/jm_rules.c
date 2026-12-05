@@ -13,7 +13,7 @@ static void JM_InitArena( void );
 
 static vmCvar_t jm_weapons;
 static vmCvar_t jm_force;
-static vmCvar_t jm_mode, jm_target, jm_lives, jm_pool, jm_skill;
+static vmCvar_t jm_mode, jm_target, jm_lives, jm_pool, jm_skill, jm_money;
 static int jmKicked[MAX_CLIENTS];
 
 void JM_Init( void ) {
@@ -64,7 +64,13 @@ void JM_GiveLoadout( gentity_t *ent ) {
    The player is the one human. Free Arena counts only the player's kills;
    Duel Arena counts every enemy death (there are no allies). The launcher
    reads JM_Kill / JM_End lines from games.log. */
-static int jmKills, jmLives, jmWave, jmNextWave, jmGraceUntil, jmEnded, jmExitAt;
+static int jmKills, jmLives, jmWave, jmNextWave, jmGraceUntil, jmEnded, jmExitAt, jmEarned;
+
+/* numbers for our HUD (cgame reads this cvar; the player and the server are the same game) */
+static void JM_Hud( void ) {
+	if ( !jm_mode.integer ) { trap_Cvar_Set( "jm_hud", "" ); return; }
+	trap_Cvar_Set( "jm_hud", va( "%i %i %i %i %i %i", jmKills, jm_target.integer, jmLives, jm_lives.integer, jmWave, jm_money.integer + jmEarned ) );
+}
 static char jmPool[16][40]; static int jmPoolCount;
 
 static void JM_InitArena( void ) {
@@ -74,7 +80,8 @@ static void JM_InitArena( void ) {
 	trap_Cvar_Register( &jm_lives, "jm_lives", "5", 0 );
 	trap_Cvar_Register( &jm_pool, "jm_pool", "Reborn", 0 );
 	trap_Cvar_Register( &jm_skill, "jm_skill", "3", 0 );
-	jmKills = 0; jmLives = jm_lives.integer; jmWave = 0; jmNextWave = 0; jmGraceUntil = 0; jmEnded = 0; jmExitAt = 0;
+	trap_Cvar_Register( &jm_money, "jm_money", "0", 0 );
+	jmKills = 0; jmLives = jm_lives.integer; jmWave = 0; jmNextWave = 0; jmGraceUntil = 0; jmEnded = 0; jmExitAt = 0; jmEarned = 0;
 	Q_strncpyz( buf, jm_pool.string, sizeof( buf ) );
 	jmPoolCount = 0; s = buf;
 	while ( *s && jmPoolCount < 16 ) {
@@ -83,6 +90,7 @@ static void JM_InitArena( void ) {
 		if ( !p ) break;
 		s = p + 1;
 	}
+	JM_Hud();
 	if ( jm_mode.integer ) G_Printf( "Jedi Millenium arena: mode %i, %i kills, %i lives, %i enemy types\n", jm_mode.integer, jm_target.integer, jmLives, jmPoolCount );
 }
 
@@ -102,7 +110,9 @@ static void JM_Say( const char *msg ) {
 
 static void JM_End( qboolean won ) {
 	jmEnded = 1; jmExitAt = level.time + 4000;
-	G_LogPrintf( "JM_End: %s kills %i lives %i\n", won ? "won" : "lost", jmKills, jmLives );
+	if ( won ) jmEarned += jm_mode.integer == 1 ? 30 : 20;   /* arena bonus: Free 30, Duel 20 */
+	JM_Hud();
+	G_LogPrintf( "JM_End: %s kills %i lives %i earned %i\n", won ? "won" : "lost", jmKills, jmLives, jmEarned );
 	JM_Say( won ? "^3ARENA CLEARED" : "^1YOU DIED" );
 }
 
@@ -112,14 +122,16 @@ void JM_PlayerDie( gentity_t *self, gentity_t *attacker ) {
 		jmLives--;
 		G_LogPrintf( "JM_Death: lives %i\n", jmLives );
 		if ( jmLives <= 0 ) { JM_End( qfalse ); return; }
-		JM_Say( jmLives == 1 ? "^1Last life!" : va( "^1%i lives left", jmLives ) );
+		JM_Hud();
+		if ( jmLives == 1 ) JM_Say( "^1Last life!" );
 		return;
 	}
 	if ( jm_mode.integer == 1 && !( attacker && attacker->client && attacker != self && !( attacker->r.svFlags & SVF_BOT ) ) ) return;
 	jmKills++;
-	G_LogPrintf( "JM_Kill: %i of %i\n", jmKills, jm_target.integer );
+	jmEarned += Q_irand( 10, 15 );   /* every enemy here is a Force user: 10-15 credits */
+	G_LogPrintf( "JM_Kill: %i of %i earned %i\n", jmKills, jm_target.integer, jmEarned );
 	if ( jmKills >= jm_target.integer ) { JM_End( qtrue ); return; }
-	JM_Say( va( "^2Kills %i / %i", jmKills, jm_target.integer ) );
+	JM_Hud();
 }
 
 /* 1 = stay dead, 2 = leave a body and stay dead (the bot is removed), 0 = normal respawn */
@@ -156,5 +168,5 @@ void JM_RunFrame( void ) {
 	}
 	jmWave++; jmNextWave = 0; jmGraceUntil = level.time + 4000;
 	G_LogPrintf( "JM_Wave: %i size %i\n", jmWave, size );
-	JM_Say( va( "^3WAVE %i", jmWave ) );
+	JM_Hud();
 }

@@ -24,3 +24,5 @@ jobs:
           gh release upload rules-latest build.log build-commit.txt --clobber
           if [ -f out/jampgame.map ]; then gh release upload rules-latest out/jampgame.map --clobber; fi
           if [ -f out/vm/jampgame.qvm ]; then gh release upload rules-latest out/vm/jampgame.qvm --clobber; fi
+          if [ -f out/cgame.map ]; then gh release upload rules-latest out/cgame.map --clobber; fi
+          if [ -f out/vm/cgame.qvm ]; then gh release upload rules-latest out/vm/cgame.qvm --clobber; fi

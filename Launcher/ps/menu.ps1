@@ -334,7 +334,9 @@ function Start-Mode($mode) {
         if ($useRules) {
             Copy-Item -LiteralPath $pk -Destination (Join-Path $GAME 'base\jm_rules.pk3') -Force
             $lo = Use-Purchases   # what is always yours + what was bought; the shop is emptied
-            $rules = "+set vm_game 1 +set sv_pure 0 +set jm_weapons $($lo[0]) +set jm_force $($lo[1]) +set jm_skill $skill +set jm_pool `"$($BOTS[$st.enemy] -join '|')`""   # weapon bits; 18 digits, one level 0-3 per force power
+            # our HUD (vm/cgame.qvm) only if this rules file has one
+            $z = [IO.Compression.ZipFile]::OpenRead($pk); $hasHud = [bool]($z.Entries | Where-Object { $_.FullName -eq 'vm/cgame.qvm' }); $z.Dispose()
+            $rules = "+set vm_game 1 +set vm_cgame $([int]$hasHud) +set sv_pure 0 +set jm_weapons $($lo[0]) +set jm_force $($lo[1]) +set jm_skill $skill +set jm_money $($st.credits) +set jm_pool `"$($BOTS[$st.enemy] -join '|')`""   # weapon bits; 18 digits, one level 0-3 per force power
             if ($mode -eq 'ffa') {
                 # Free Arena: 5 to 7 bots fight everyone; the player needs 15-30 kills and has 5 lives
                 $gt = 0; $team = 'free'; $n = Get-Random -Minimum 5 -Maximum 8
@@ -355,7 +357,7 @@ function Start-Mode($mode) {
         $cfg = "set logfile 2`r`nset g_log games.log`r`nset g_logSync 1`r`nmap $map`r`nwait 200`r`n$botCmds`r`nset r_mode -1`r`nset r_customwidth $($sz[0])`r`nset r_customheight $($sz[1])`r`nset r_fullscreen 1`r`nvid_restart`r`nwait 100`r`nteam $team`r`n"
         if ($env:JM_TESTCFG) { $cfg += $env:JM_TESTCFG.Replace(';', "`r`n") + "`r`n" }   # automatic tests only: extra game commands
         $p = Start-JA 'jamp.exe' 'jm_start.cfg' $cfg "+set fs_homepath `"$GAME`" +set g_gametype $gt +set timelimit 0 +set g_doWarmup 0 +set g_weaponDisable 524279 +set g_duelWeaponDisable 524279 +set g_spskill $skill +set g_forcerespawn 3 +set name Player $rules"   # back in 3 s after a death
-    }    $script:run = @{ p = $p; mode = $mode; map = $map; seen = 0; done = $false; kills = 0; won = $false; endAt = $null; rules = ($mode -in 'ffa', 'duel' -and $useRules) }
+    }    $script:run = @{ p = $p; mode = $mode; map = $map; seen = 0; done = $false; kills = 0; earned = 0; won = $false; endAt = $null; rules = ($mode -in 'ffa', 'duel' -and $useRules) }
     $form.Hide()
 }
 function Read-New($file) { if (-not (Test-Path -LiteralPath $file)) { return '' }; $fs = [IO.File]::Open($file, 'Open', 'Read', 'ReadWrite'); try { if ($fs.Length -le $script:run.seen) { return '' }; $fs.Position = $script:run.seen; $sr = New-Object IO.StreamReader($fs); $t = $sr.ReadToEnd(); $script:run.seen = $fs.Length; $t } finally { $fs.Close() } }
@@ -363,7 +365,7 @@ function Watch-Game {
     $gm = $script:run; if (-not $gm) { return }
     if ($gm.mode -in 'ffa', 'duel') {
         $t = Read-New (Join-Path $GAME 'base\games.log')
-        if ($gm.rules) { $gm.kills += [regex]::Matches($t, 'JM_Kill: ').Count; if ($t -match 'JM_End: (won|lost)') { $gm.won = ($Matches[1] -eq 'won') } }   # our rules count the kills that pay
+        if ($gm.rules) { $gm.kills += [regex]::Matches($t, 'JM_Kill: ').Count; foreach ($em in [regex]::Matches($t, 'JM_(?:Kill|End): .*earned (\d+)')) { $gm.earned = [int]$em.Groups[1].Value }; if ($t -match 'JM_End: (won|lost)') { $gm.won = ($Matches[1] -eq 'won') } }   # our rules count the kills that pay
         else { foreach ($m in [regex]::Matches($t, 'Kill: (\d+) (\d+) \d+:')) { if ($m.Groups[1].Value -eq '0' -and $m.Groups[2].Value -ne '0') { $gm.kills++ } } }
         if (-not $gm.endAt -and $t -match 'Exit: ') {
             $gm.endAt = [datetime]::Now.AddSeconds(5)
@@ -381,9 +383,10 @@ function End-Game {
     $gm = $script:run; $script:run = $null
     $earn = 0; $lines = @()
     if ($gm.mode -in 'ffa', 'duel') {
-        $per = 0; for ($i = 0; $i -lt $gm.kills; $i++) { $per += $rnd.Next(10, 16) }
-        $earn += $per; $st.k_force += $gm.kills
-        if ($gm.won) { $earn += $(if ($gm.mode -eq 'ffa') { 30 } else { 20 }); $st.w_arena++; $lines += Line 'ARENA CLEARED' 40 $GOLD } else { $lines += Line 'MATCH OVER' 40 $WHITE }
+        if ($gm.rules) { $earn += $gm.earned }   # our rules rolled the money (it was shown in the game)
+        else { for ($i = 0; $i -lt $gm.kills; $i++) { $earn += $rnd.Next(10, 16) }; if ($gm.won) { $earn += $(if ($gm.mode -eq 'ffa') { 30 } else { 20 }) } }
+        $st.k_force += $gm.kills
+        if ($gm.won) { $st.w_arena++; $lines += Line 'ARENA CLEARED' 40 $GOLD } else { $lines += Line 'MATCH OVER' 40 $WHITE }
         $lines += Line ("Kills: {0}" -f $gm.kills) 24 $WHITE $ergo
     } elseif ($gm.mode -eq 'mission') {
         if ($gm.won) { $earn += 30; $st.w_mission++; $lines += Line 'MISSION CLEARED' 40 $GOLD } else { $lines += Line 'MISSION OVER' 40 $WHITE }

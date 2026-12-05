@@ -80,6 +80,12 @@ float cosf( float x ) { return (float)cos( x ); }
 int stricmp( const char *a, const char *b ) { return Q_stricmp( a, b ); }
 
 /* only used by an unused helper; game memory instead of the C heap */
+#ifdef QAGAME
 void *G_Alloc( int size );
 void *malloc( size_t size ) { return G_Alloc( (int)size ); }
+#else
+/* cgame: a fixed pool (nothing is ever freed) */
+static char jmPool[262144]; static int jmPoolUsed;
+void *malloc( size_t size ) { char *p; size = ( size + 15 ) & ~15; if ( jmPoolUsed + (int)size > (int)sizeof( jmPool ) ) return NULL; p = jmPool + jmPoolUsed; jmPoolUsed += (int)size; return p; }
+#endif
 void free( void *p ) { }

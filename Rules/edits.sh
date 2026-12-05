@@ -54,3 +54,12 @@ grep -q 'JM_BlockRespawn( ent )' "$G/g_client.c"
 # (the same comment is also in CalculateRanks: anchor on CheckTournament, which only G_RunFrame has before it)
 perl -0pi -e 's/(\tCheckTournament\(\);\n\n\t\/\/ see if it is time to end the level\n\tCheckExitRules\(\);\n)/\tJM_RunFrame();\n$1/' "$G/g_main.c"
 grep -q 'JM_RunFrame();' "$G/g_main.c"
+
+# --- cgame (our HUD) ---
+CG="$M/cgame"
+# the QVM starts at its first function: our jm_cgentry.c holds vmMain and calls this one
+sed -i 's/^Q_EXPORT intptr_t vmMain( int command,/intptr_t CG_vmMain( int command,/' "$CG/cg_main.c"
+grep -q '^intptr_t CG_vmMain( int command,' "$CG/cg_main.c"
+printf '\nvoid JM_DrawHud( void );\n' >> "$CG/cg_local.h"
+perl -0pi -e 's/(\n\t\/\/ always draw chat\n\tCG_ChatBox_DrawStrings\(\);\n\})/\n\tJM_DrawHud();\n$1/' "$CG/cg_draw.c"
+grep -q 'JM_DrawHud();' "$CG/cg_draw.c"

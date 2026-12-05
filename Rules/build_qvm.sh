@@ -49,6 +49,7 @@ find "$M" -type f \( -name "*.c" -o -name "*.h" -o -name "*.asm" \) -exec sed -i
 find "$M" -type f \( -name "*.c" -o -name "*.h" \) -exec sh -c 'tail -c1 "$1" | read -r _ || echo >> "$1"' _ {} \;   # lcc wants a final newline
 bash "$HERE/edits.sh" "$G"
 if [ -d "$HERE/src" ]; then cp -r "$HERE/src/." "$G/"; fi
+if [ -d "$HERE/src_cgame" ]; then cp -r "$HERE/src_cgame/." "$M/cgame/"; fi
 
 # OpenJK's game file list (g_main first, bg_lib added, g_syscalls.c replaced by the asm)
 FILES="game/g_main game/bg_lib game/jm_vmlib game/jm_rules game/ai_main game/ai_util game/ai_wpnav game/AnimalNPC game/bg_g2_utils game/bg_misc
@@ -80,3 +81,32 @@ mkdir -p "$OUT/vm"
 "$Q3ASM" -vq3 -v -m -f game || { cp jampgame.map "$OUT/" 2>/dev/null || true; exit 1; }
 cp jampgame.qvm "$OUT/vm/"; cp jampgame.map "$OUT/" 2>/dev/null || true
 echo "built $OUT/vm/jampgame.qvm ($(stat -c%s jampgame.qvm) bytes)"
+
+# ---------------------------------------------------------------- cgame (the game's screen code: our HUD)
+# Built after the rules; if it fails the rules above are still published.
+build_cgame() {
+  local C="$M/cgame"; local F
+  F="cgame/jm_cgentry cgame/cg_main game/bg_lib game/jm_vmlib cgame/jm_hud game/AnimalNPC game/bg_g2_utils game/bg_misc game/bg_panimate
+ game/bg_pmove game/bg_saber game/bg_saberLoad game/bg_saga game/bg_slidemove game/bg_vehicleLoad game/bg_weapons
+ game/FighterNPC game/SpeederNPC game/WalkerNPC cgame/cg_consolecmds cgame/cg_draw cgame/cg_drawtools cgame/cg_effects
+ cgame/cg_ents cgame/cg_event cgame/cg_info cgame/cg_light cgame/cg_localents cgame/cg_marks cgame/cg_newDraw
+ cgame/cg_players cgame/cg_playerstate cgame/cg_predict cgame/cg_saga cgame/cg_scoreboard cgame/cg_servercmds
+ cgame/cg_snapshot cgame/cg_spawn cgame/cg_strap cgame/cg_turret cgame/cg_view cgame/cg_weaponinit cgame/cg_weapons
+ cgame/fx_blaster cgame/fx_bowcaster cgame/fx_bryarpistol cgame/fx_demp2 cgame/fx_disruptor cgame/fx_flechette
+ cgame/fx_force cgame/fx_heavyrepeater cgame/fx_rocketlauncher qcommon/q_math qcommon/q_shared ui/ui_shared"
+  mkdir -p "$C/vm"; cd "$C/vm"; local FAILEDC=""
+  : > cgame.q3asm; echo "-o cgame" >> cgame.q3asm
+  for p in $F; do
+    local f; f="cg_$(basename "$p")"; rm -f "$f.asm"   # prefix: bg_ files also exist in the game build
+    "$BIN/q3lcc" -DQ3_VM -DCGAME -D_JK2 -D__NO_JK2 -DMISSIONPACK -DFINAL_BUILD -S -Wf-target=bytecode -Wf-g -Wf-e2000 -I.. -I../.. "$M/$p.c" -o "$f.asm" 2>&1 | grep -v "No newline at end of file" || true
+    [ -s "$f.asm" ] || FAILEDC="$FAILEDC $f"
+    echo "$f" >> cgame.q3asm
+  done
+  if [ -n "$FAILEDC" ]; then echo "CGAME FAILED FILES:$FAILEDC"; return 1; fi
+  awk '/^proc /{p=$2} /^ASGNB /{if ($2 % 4) {print "UNALIGNED COPY: " FILENAME " " p " " $2; bad=1}} END{exit bad}' *.asm || { echo "CGAME FAILED: unaligned block copies"; return 1; }
+  cp ../cg_syscalls.asm . ; echo "cg_syscalls" >> cgame.q3asm
+  "$Q3ASM" -vq3 -v -m -f cgame || { cp cgame.map "$OUT/" 2>/dev/null || true; echo "CGAME FAILED: assembler"; return 1; }
+  cp cgame.qvm "$OUT/vm/"; cp cgame.map "$OUT/" 2>/dev/null || true
+  echo "built $OUT/vm/cgame.qvm ($(stat -c%s cgame.qvm) bytes)"
+}
+build_cgame || echo "cgame not built (the rules above are fine)"
