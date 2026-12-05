@@ -1,6 +1,7 @@
 # Changelog
 
 ## 2026-12-05 (night, final)
+- README: "Start here" list for the next session (SAC test first).
 - HUD layout v2 decided (top-left stack, 2x, aligned icons, money fly-in animation, wave sound).
 - hud_mockup.py v2 with money animation GIF; sound picks page sent (not in repo: game audio).
 
