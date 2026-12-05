@@ -11,7 +11,8 @@ Why things are the way they are. Newest first.
 - **Cutscene faction swap (asked):** Enemy = Sith -> cutscenes unchanged;
   Enemy = Republic -> cutscene characters swapped for Sith side people of the
   same gender (e.g. cultists). Way: private map copy / cutscene-only character
-  files. Untested; check each map for tied voice lines and moves.
+  files. Untested; check each map for tied moves. Wrong voice lines on the
+  swapped Sith characters are fine (Marcin: ignore).
 - **Main menu v2:** Difficulty and Enemies above the mode buttons; two button
   styles (big gold-framed for Mission / Free Arena / Duel Arena / Shop, small
   blue-framed for Tutorial / Character / Settings / Credits); yellow "CREDITS"
