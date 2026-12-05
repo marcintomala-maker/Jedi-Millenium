@@ -39,5 +39,12 @@ typedef unsigned char  uint8_t;
 int vsnprintf( char *str, size_t size, const char *format, va_list args );
 int strncmp( const char *s1, const char *s2, size_t n );
 char *strrchr( const char *s, int c );
+double strtod( const char *s, char **end );
+int isalpha( int c );
+int isdigit( int c );
+int isspace( int c );
+extern int errno;
+#define ERANGE   34
+#define HUGE_VAL 1e300
 
 #endif

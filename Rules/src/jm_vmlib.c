@@ -26,3 +26,21 @@ char *strrchr( const char *s, int c ) {
 	do { if ( *s == (char)c ) last = s; } while ( *s++ );
 	return (char *)last;
 }
+int errno;
+
+double strtod( const char *s, char **end ) {
+	const char *p = s;
+	double v = _atof( &p );
+	if ( end ) *end = (char *)p;
+	return v;
+}
+
+int isalpha( int c ) { return ( c >= 'a' && c <= 'z' ) || ( c >= 'A' && c <= 'Z' ); }
+int isdigit( int c ) { return c >= '0' && c <= '9'; }
+int isspace( int c ) { return c == ' ' || ( c >= 9 && c <= 13 ); }
+
+/* engine calls the newer code uses, mapped to what the original game has */
+void trap_Printf( const char *fmt );
+void trap_Print( const char *fmt ) { trap_Printf( fmt ); }
+/* the original game has no such call: nothing to clean */
+void trap_G2API_CleanEntAttachments( void ) { }
