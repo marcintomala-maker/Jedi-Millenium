@@ -96,7 +96,12 @@ Tags: **tested** = tried on Marcin's PC. **untested** = idea only.
   QVM (multiplayer HUD code). Untested.
 - **Money pop-up when you earn money:** QVM. Untested.
 
-## Duel Arena (single player, campaign enemies)
+## Duel Arena
+**Changed 2026-12-05: Duel Arena runs in multiplayer with bots** (Marcin's
+call). Waves, kill target and lives move to our QVM rules, like Free Arena.
+The single player notes below are kept only as a fallback.
+
+### Old plan (single player, campaign enemies)
 - **Duel/Power Duel maps load with campaign enemies:** **tested** (ffa1,
   ffa3; enemies spawned and fought).
 - **Enemies find their way:** launcher adds waypoints to the map copy.
