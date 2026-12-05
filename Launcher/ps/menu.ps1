@@ -16,6 +16,7 @@ public static class JM {
   public static void Open(string baseDir){ foreach(var f in Directory.GetFiles(baseDir,"assets*.pk3")){ var z=ZipFile.OpenRead(f); foreach(var e in z.Entries) idx[e.FullName.ToLower()]=e; } }
   public static byte[] Raw(string p){ var e=idx[p.ToLower()]; using(var s=e.Open()) using(var m=new MemoryStream()){ s.CopyTo(m); return m.ToArray(); } }
   public static bool Has(string p){ return idx.ContainsKey(p.ToLower()); }
+  public static string[] Entries(string prefix){ var l=new List<string>(); foreach(var k in idx.Keys) if(k.StartsWith(prefix)) l.Add(k); l.Sort(); return l.ToArray(); }
   public static Bitmap Load(string p){
     foreach(var ext in new[]{"",".tga",".jpg",".png"}){ if(Has(p+ext)){ var d=Raw(p+ext); if((p+ext).ToLower().EndsWith(".tga")) return Tga(d); return new Bitmap(new MemoryStream(d)); } }
     throw new Exception("missing "+p);
@@ -517,49 +518,130 @@ function Start-JA($exe, $cfgName, $cfgText, $extra) {
     $env:__COMPAT_LAYER = $null
     $p
 }
+# ---------------------------------------------------------------- mission levels
+# The menu writes a private copy of the mission's level file (Game\base\maps\<level>.bsp, read before the
+# game's own files) with a new list of who is where. Everything a mission needs (names, scripts, keys,
+# bosses, allies) stays as it was; only the enemy types change, and every enemy reports its death.
 # Cutscene swap (Enemies: Republic): the good guys of a mission are shown as Sith side people (Marcin's picks).
-# A private copy of the level (Game\base\maps\<level>.bsp, read before the game's own files) names our
-# look-alike characters instead (same-length names, so the level file keeps its layout); they are the game's
-# own characters with another model, written to Game\base\ext_data\npcs\jm_swap.npc from your install.
 $SWAP_PICK = @{ kyle = 'desann'; luke = 'reborn_twin'; rosh_penin = 'reborn'; jedi = 'cultist'; jedi2 = 'cultist'; prisoner = 'imperial' }
 $SWAP_NAME = @{ kyle = 'jmky'; luke = 'jmlu'; rosh_penin = 'jm_rosh_pn'; jedi = 'jmje'; jedi2 = 'jmje2'; prisoner = 'jm_priso' }
-function Set-CutsceneSwap($map, $on) {
-    $md = Join-Path $GAME 'base\maps'
-    foreach ($m in $MISSIONS) { $p = Join-Path $md "$m.bsp"; if (Test-Path -LiteralPath $p) { Remove-Item -LiteralPath $p -Force } }   # only ever our copies
-    if (-not $on) { return }
-    $l1 = [Text.Encoding]::GetEncoding(28591)   # bytes <-> text one to one
-    $nd = Join-Path $GAME 'base\ext_data\npcs'; $npcFile = Join-Path $nd 'jm_swap.npc'
-    $cd = Join-Path $DATA 'Cache\swap'; New-Item -ItemType Directory -Force -Path $nd, $cd, $md | Out-Null
-    $pks = Get-ChildItem -LiteralPath (Join-Path $JA 'base') -Filter 'assets*.pk3' | Sort-Object Name -Descending
-    if (-not (Test-Path -LiteralPath $npcFile)) {
-        $all = ''; foreach ($pk in $pks) { $z = [IO.Compression.ZipFile]::OpenRead($pk.FullName); try { foreach ($e in $z.Entries | Where-Object { $_.FullName -match '^ext_data/npcs/.*\.npc$' }) { $r = New-Object IO.StreamReader($e.Open()); $all += $r.ReadToEnd() + "`n"; $r.Close() } } finally { $z.Dispose() } }
-        $out = ''
-        foreach ($k in $SWAP_NAME.Keys) {
-            $m = [regex]::Match($all, "(?ims)^\s*$k\s*\{([^{}]*)\}"); if (-not $m.Success) { continue }
-            $body = $m.Groups[1].Value -replace '(?im)^\s*customSkin\s+\S+\s*$', '' -replace '(?im)^(\s*playerModel\s+)\S+', "`${1}$($SWAP_PICK[$k])"
-            $out += "$($SWAP_NAME[$k])`r`n{" + $body + "}`r`n`r`n"
-        }
-        [IO.File]::WriteAllText($npcFile, $out, $l1)
-    }
-    $cached = Join-Path $cd "$map.bsp"
-    if (-not (Test-Path -LiteralPath $cached)) {
-        foreach ($pk in $pks) { $z = [IO.Compression.ZipFile]::OpenRead($pk.FullName); try { $e = $z.GetEntry("maps/$map.bsp"); if ($e) { $ms = New-Object IO.MemoryStream; $s = $e.Open(); $s.CopyTo($ms); $s.Close(); $bytes = $ms.ToArray(); break } } finally { $z.Dispose() } }
-        if (-not $bytes) { return }
-        $txt = $l1.GetString($bytes)
-        foreach ($k in $SWAP_NAME.Keys) { $txt = [regex]::Replace($txt, "(?i)(`"NPC_type`" `")$k(`")", '${1}' + $SWAP_NAME[$k] + '${2}') }
-        [IO.File]::WriteAllBytes($cached, $l1.GetBytes($txt))
-    }
-    Copy-Item -LiteralPath $cached -Destination (Join-Path $md "$map.bsp") -Force
-    Write-Log "cutscene swap: $map uses our look-alike characters"
+# Random enemies (DECISIONS 2026-12-05): every swappable enemy becomes a soldier of the chosen side, then
+# 10-20% of them (rounded up) become Force users, never more than 2 in one group. In kor1/kor2 all of them are Force users.
+$RAND = @{
+    Sith     = @{ soldier = @('StormTrooper', 'StormTrooper', 'StormTrooper', 'StormTrooper2', 'StormTrooper2', 'StormTrooper2', 'STOfficer', 'STCommander', 'ImpOfficer')
+                  force = @('Reborn', 'RebornAcrobat', 'RebornFencer', 'RebornForceUser', 'RebornChiss', 'RebornRodian', 'RebornTrandoshan', 'RebornWeequay', 'reborn_new2', 'reborn_dual2', 'reborn_staff2', 'cultist_saber', 'cultist_saber_med', 'cultist_saber_strong', 'cultist_grip', 'cultist_lightning', 'cultist_drain')
+                  elite = @('RebornMaster', 'ShadowTrooper') }
+    Republic = @{ soldier = @('human_merc', 'human_merc', 'human_merc', 'human_merc_bow', 'human_merc_rep', 'human_merc_flc', 'human_merc_cnc', 'Rodian', 'Rodian2', 'Weequay', 'Trandoshan', 'GranShooter', 'Gran')
+                  force = @('jmr_Jedi', 'jmr_Jedi2', 'jmr_JediF', 'jmr_jedi_hf1', 'jmr_jedi_hf2', 'jmr_jedi_hm1', 'jmr_jedi_hm2', 'jmr_jedi_kdm1', 'jmr_jedi_kdm2', 'jmr_jedi_rm1', 'jmr_jedi_rm2', 'jmr_jedi_tf1', 'jmr_jedi_tf2', 'jmr_jedi_zf1', 'jmr_jedi_zf2')
+                  elite = @('jmr_JediMaster') }
 }
-function Start-Mode($mode) {
+$ALL_FORCE = @('kor1', 'kor2')
+# never randomized: bosses, key carriers, flying rocket troopers, Tusken
+$KEEP_TYPES = @('alora', 'alora2', 'tavion', 'tavion_new', 'tavion_scepter', 'tavion_sith_sword', 'dkothos', 'vkothos', 'rosh_dark', 'ragnos', 'rax', 'galak', 'galak_mech', 'lannik_racto', 'desann', 'boba_fett', 'cultist_destroyer', 'human_merc_key', 'rockettrooper', 'rockettrooper2', 'rockettrooper2officer', 'tusken', 'tuskensniper', 'reelo', 'noghri')
+# entities that name their type by class (the type when NPC_type is empty)
+$CLASS_TYPE = @{ NPC_Stormtrooper = 'StormTrooper'; NPC_StormtrooperOfficer = 'STOfficer'; NPC_Snowtrooper = 'SnowTrooper'; NPC_Tie_Pilot = 'StormPilot'; NPC_Imperial = 'Imperial'; NPC_ImpWorker = 'ImpWorker'
+    NPC_Human_Merc = 'human_merc'; NPC_Rodian = 'Rodian'; NPC_Weequay = 'Weequay'; NPC_Trandoshan = 'Trandoshan'; NPC_Gran = 'Gran'; NPC_SwampTrooper = 'SwampTrooper'; NPC_Saboteur = 'saboteur'
+    NPC_Reborn = 'Reborn'; NPC_Reborn_New = 'reborn_new'; NPC_Cultist = 'cultist'; NPC_Cultist_Saber = 'cultist_saber'; NPC_Cultist_Saber_Powers = 'cultist_saber_throw'; NPC_Cultist_Commando = 'cultistcommando'; NPC_ShadowTrooper = 'ShadowTrooper'
+    NPC_HazardTrooper = 'hazardtrooper'; NPC_RocketTrooper = 'RocketTrooper2'; NPC_Noghri = 'Noghri'; NPC_Tusken = 'tuskensniper'; NPC_Cultist_Destroyer = 'cultist_destroyer'
+    NPC_Tavion = 'tavion'; NPC_Tavion_New = 'tavion_new'; NPC_Alora = 'alora'; NPC_Desann = 'desann'; NPC_Galak = 'galak'; NPC_Rax = 'rax'; NPC_BobaFett = 'boba_fett'; NPC_Ragnos = 'ragnos'; NPC_Lannik_Racto = 'lannik_racto'; NPC_Kothos = 'vkothos'; NPC_Reelo = 'reelo' }
+$FORCE_CLASSES = @('REBORN', 'SHADOWTROOPER', 'JEDI', 'TAVION', 'ALORA', 'DESANN', 'KYLE', 'LUKE')
+$DROID_CLASSES = @('PROBE', 'MARK1', 'MARK2', 'INTERROGATOR', 'SENTRY', 'REMOTE', 'SEEKER', 'ATST', 'ASSASSIN_DROID', 'SABER_DROID', 'GALAKMECH')
+function Get-NpcTable {
+    if ($script:npcText) { return }
+    $all = ''; foreach ($e in [JM]::Entries('ext_data/npcs/')) { $all += [Text.Encoding]::GetEncoding(28591).GetString([JM]::Raw($e)) + "`n" }
+    $script:npcText = $all; $clean = [regex]::Replace($all, '//[^\n]*', ''); $script:npc = @{}
+    foreach ($m in [regex]::Matches($clean, '(?ms)^\s*(\w+)\s*\{([^{}]*)\}')) {
+        $b = $m.Groups[2].Value; $g = { param($k) $x = [regex]::Match($b, "(?im)^\s*$k\s+(\S+)"); if ($x.Success) { $x.Groups[1].Value.ToUpper() -replace '^(CLASS|TEAM)_', '' } }
+        $script:npc[$m.Groups[1].Value.ToLower()] = @{ cls = (& $g 'class'); team = (& $g 'playerTeam') }
+    }
+}
+# our extra characters: the cutscene look-alikes and the Jedi that fight you (Enemies: Republic)
+function Write-OurNpcs {
+    $nd = Join-Path $GAME 'base\ext_data\npcs'; New-Item -ItemType Directory -Force -Path $nd | Out-Null
+    $p = Join-Path $nd 'jm_swap.npc'; $ver = '// Jedi Millenium characters v2'
+    if ((Test-Path -LiteralPath $p) -and ((Get-Content -LiteralPath $p -TotalCount 1) -eq $ver)) { return }
+    Get-NpcTable; $out = "$ver`r`n"
+    $block = { param($name) $m = [regex]::Match($script:npcText, "(?ims)^\s*$name\s*\{([^{}]*)\}"); if ($m.Success) { $m.Groups[1].Value } }
+    foreach ($k in $SWAP_NAME.Keys) { $b = & $block $k; if (-not $b) { continue }; $b = $b -replace '(?im)^\s*customSkin\s+\S+\s*$', '' -replace '(?im)^(\s*playerModel\s+)\S+', "`${1}$($SWAP_PICK[$k])"; $out += "$($SWAP_NAME[$k])`r`n{" + $b + "}`r`n`r`n" }
+    foreach ($j in $RAND.Republic.force + $RAND.Republic.elite) {
+        $b = & $block ($j.Substring(4)); if (-not $b) { continue }
+        $b = $b -replace '(?im)^(\s*playerTeam\s+)\S+', '${1}TEAM_ENEMY' -replace '(?im)^(\s*enemyTeam\s+)\S+', '${1}TEAM_PLAYER'
+        if ($b -notmatch '(?im)^\s*playerTeam') { $b += "`r`n`tplayerTeam`tTEAM_ENEMY`r`n`tenemyTeam`tTEAM_PLAYER`r`n" }
+        $out += "$j`r`n{" + $b + "}`r`n`r`n"
+    }
+    [IO.File]::WriteAllText($p, $out, [Text.Encoding]::GetEncoding(28591))
+}
+# what an entity is: $null (not a fighting enemy) or @{ type; cat = force/soldier/droid; swap = can be randomized }
+function Get-EnemyKind($e) {
+    $c = $e['classname']; if (-not $c -or -not $c.StartsWith('NPC_')) { return $null }
+    $type = $e['NPC_type']
+    if (-not $type) {
+        if ($c -like 'NPC_Monster_*' -or $c -eq 'NPC_MineMonster') { return @{ type = $c; cat = 'soldier'; swap = $false } }
+        if ($c -like 'NPC_Droid_*') { if ($c -in 'NPC_Droid_Gonk', 'NPC_Droid_Mouse', 'NPC_Droid_R2D2', 'NPC_Droid_R5D2', 'NPC_Droid_Protocol') { return $null }; return @{ type = $c; cat = 'droid'; swap = $false } }
+        $type = $CLASS_TYPE[$c]; if (-not $type) { return $null }
+        if ($c -eq 'NPC_Stormtrooper' -and ([int]$e['spawnflags'] -band 8)) { $type = 'RocketTrooper' }
+    }
+    $n = $script:npc[$type.ToLower()]; if (-not $n -or $n.team -ne 'ENEMY') { return $null }
+    $cat = $(if ($n.cls -in $FORCE_CLASSES) { 'force' } elseif ($n.cls -in $DROID_CLASSES) { 'droid' } else { 'soldier' })
+    $swap = ($type.ToLower() -notin $KEEP_TYPES) -and ($n.cls -in 'STORMTROOPER', 'SWAMPTROOPER', 'IMPERIAL', 'IMPWORKER', 'RODIAN', 'WEEQUAY', 'TRANDOSHAN', 'GRAN', 'SABOTEUR', 'REBORN', 'SHADOWTROOPER', 'HAZARD_TROOPER') -and -not ([int]$e['spawnflags'] -band 32)   # 32 = cutscene-only character
+    @{ type = $type; cat = $cat; swap = $swap }
+}
+function Read-Ents($txt) {
+    $l = New-Object Collections.ArrayList
+    foreach ($m in [regex]::Matches($txt, '\{([^{}]*)\}')) { $e = New-Object Collections.Specialized.OrderedDictionary ([StringComparer]::OrdinalIgnoreCase); foreach ($p in [regex]::Matches($m.Groups[1].Value, '"([^"]*)"\s+"([^"]*)"')) { $e[$p.Groups[1].Value] = $p.Groups[2].Value }; [void]$l.Add($e) }
+    , $l
+}
+function Write-Ents($l) { $sb = New-Object Text.StringBuilder; foreach ($e in $l) { [void]$sb.Append("{`n"); foreach ($k in $e.Keys) { [void]$sb.Append("`"$k`" `"$($e[$k])`"`n") }; [void]$sb.Append("}`n") }; [void]$sb.Append([char]0); $sb.ToString() }
+function Build-MissionLevel($map, $side, $swapCutscenes) {
+    $md = Join-Path $GAME 'base\maps'; New-Item -ItemType Directory -Force -Path $md | Out-Null
+    foreach ($m in $MISSIONS + @('yavin2')) { $p = Join-Path $md "$m.bsp"; if (Test-Path -LiteralPath $p) { Remove-Item -LiteralPath $p -Force } }   # only ever our copies
+    Get-NpcTable; Write-OurNpcs
+    $bytes = [JM]::Raw("maps/$map.bsp"); $l1 = [Text.Encoding]::GetEncoding(28591)
+    $ofs = [BitConverter]::ToInt32($bytes, 8); $len = [BitConverter]::ToInt32($bytes, 12)
+    $ents = Read-Ents ($l1.GetString($bytes, $ofs, $len))
+    if ($swapCutscenes) { foreach ($e in $ents) { $ty = $e['NPC_type']; if ($ty -and $SWAP_NAME[$ty.ToLower()]) { $e['NPC_type'] = $SWAP_NAME[$ty.ToLower()] } } }
+    # who can be randomized, and their groups (spawned together = same name; else close together)
+    $cand = @(); $hooked = @{ force = 0; soldier = 0; droid = 0; none = 0 }
+    foreach ($e in $ents) {
+        $k = Get-EnemyKind $e; if (-not $k) { continue }
+        $e['jm_cat'] = $k.cat
+        if ($k.swap) {
+            $grp = $e['targetname']; if (-not $grp) { $o = @(($e['origin'] -split '\s+') | ForEach-Object { [double]$_ }); if ($o.Count -ge 3) { $grp = 'at ' + [Math]::Floor($o[0] / 1024) + ' ' + [Math]::Floor($o[1] / 1024) + ' ' + [Math]::Floor($o[2] / 512) } }
+            $cand += @{ e = $e; g = $grp }
+        }
+    }
+    $r = $RAND[$side]; if (-not $r) { $cand = @() }; $allForce = $map -in $ALL_FORCE
+    $nF = $(if ($allForce) { $cand.Count } else { [Math]::Ceiling($cand.Count * (Get-Random -Minimum 10 -Maximum 21) / 100.0) })
+    $inGrp = @{}; $made = @{ force = 0; soldier = 0 }
+    foreach ($c in ($cand | Get-Random -Count $cand.Count)) {
+        $e = $c.e; $g = [string]$c.g
+        if ($made.force -lt $nF -and ($allForce -or [int]$inGrp[$g] -lt 2)) { $ty = $(if ((Get-Random -Maximum 10) -eq 0) { $r.elite | Get-Random } else { $r.force | Get-Random }); $inGrp[$g] = [int]$inGrp[$g] + 1; $made.force++; $e['jm_cat'] = 'force' }
+        else { $ty = $r.soldier | Get-Random; $made.soldier++; $e['jm_cat'] = 'soldier' }
+        $e['classname'] = 'NPC_spawner'; $e['NPC_type'] = $ty; $e['spawnflags'] = [string]([int]$e['spawnflags'] -band -bnot 15)   # low flags only chose the type
+    }
+    # every enemy reports its death (a script prints an invisible line the menu reads): its death script, or else the thing it fires when it dies
+    $runners = @{}
+    foreach ($e in $ents) {
+        $cat = $e['jm_cat']; if (-not $cat) { continue }; $e.Remove('jm_cat')
+        if (-not $e['deathscript']) { $e['deathscript'] = "jm_k$cat"; $hooked[$cat]++ }
+        elseif (-not $e['NPC_target']) { $e['NPC_target'] = "jm_k$cat"; $runners[$cat] = 1; $hooked[$cat]++ }
+        else { $hooked.none++ }
+    }
+    foreach ($cat in $runners.Keys) { $x = New-Object Collections.Specialized.OrderedDictionary; $x['classname'] = 'target_scriptrunner'; $x['targetname'] = "jm_k$cat"; $x['usescript'] = "jm_k$cat"; $x['count'] = '-1'; $x['origin'] = '0 0 0'; [void]$ents.Add($x) }
+    # the new list goes at the end of the file; the header points to it
+    $nb = $l1.GetBytes((Write-Ents $ents)); $pad = (4 - $bytes.Length % 4) % 4
+    $out = New-Object byte[] ($bytes.Length + $pad + $nb.Length); [Array]::Copy($bytes, $out, $bytes.Length); [Array]::Copy($nb, 0, $out, $bytes.Length + $pad, $nb.Length)
+    [Array]::Copy([BitConverter]::GetBytes([int]($bytes.Length + $pad)), 0, $out, 8, 4); [Array]::Copy([BitConverter]::GetBytes([int]$nb.Length), 0, $out, 12, 4)
+    [IO.File]::WriteAllBytes((Join-Path $md "$map.bsp"), $out)
+    Write-Log ("mission level {0} ({1}): {2} enemies changed ({3} soldiers, {4} Force users); death reports: {5} Force, {6} soldiers, {7} droids, {8} not counted{9}" -f $map, $side, $cand.Count, $made.soldier, $made.force, $hooked.force, $hooked.soldier, $hooked.droid, $hooked.none, $(if ($swapCutscenes) { '; cutscene swap on' }))
+}function Start-Mode($mode) {
     $music.Pause()
     $diff = $st.diff; $map = $null
     if ($mode -in 'mission', 'tutorial') {
         $map = $(if ($mode -eq 'tutorial') { 'yavin2' } else { Get-Pool $MISSIONS 'off_m' | Get-Random })
         $char = Get-CharArgs
         if ($env:JM_TESTMAP -and $mode -eq 'mission') { $map = $env:JM_TESTMAP }   # automatic tests only
-        Set-CutsceneSwap $map ($mode -eq 'mission' -and $st.enemy -eq 'Republic')
+        if ($mode -eq 'mission') { Build-MissionLevel $map $st.enemy ($st.enemy -eq 'Republic') } else { Build-MissionLevel $map 'none' $false }
         # our level scripts (Mod\scripts\*.IBI) into the private copy
         $sd = Join-Path $DATA 'Mod\scripts'; if (Test-Path -LiteralPath $sd) { $gd = Join-Path $GAME 'base\scripts'; New-Item -ItemType Directory -Force -Path $gd | Out-Null; Copy-Item -Path (Join-Path $sd '*.IBI') -Destination $gd -Force }
         $buy = $null; if ($mode -eq 'mission') { $buy = Use-MissionPurchases $map }   # the training keeps the purchases for later
@@ -602,8 +684,16 @@ function Start-Mode($mode) {
         $cfg = "set logfile 2`r`nset g_log games.log`r`nset g_logSync 1`r`nmap $map`r`nwait 200`r`n$botCmds`r`nset r_mode -1`r`nset r_customwidth $($sz[0])`r`nset r_customheight $($sz[1])`r`nset r_fullscreen $(1 - $st.windowed)`r`nvid_restart`r`nwait 100`r`nteam $team`r`n"
         if ($env:JM_TESTCFG) { $cfg += $env:JM_TESTCFG.Replace(';', "`r`n") + "`r`n" }   # automatic tests only: extra game commands
         $p = Start-JA 'jamp.exe' 'jm_start.cfg' $cfg "+set fs_homepath `"$GAME`" +set g_gametype $gt +set timelimit 0 +set g_doWarmup 0 +set g_weaponDisable 524279 +set g_duelWeaponDisable 524279 +set g_spskill $skill +set g_forcerespawn 3 +set name Player +set model $($st.ch_model) +set char_color_red $($st.ch_r) +set char_color_green $($st.ch_g) +set char_color_blue $($st.ch_b) +set saber1 $($st.saber) +set color1 $([array]::IndexOf(@($SABER_COLORS | ForEach-Object { $_.n }), $st.saber_color)) $rules"   # back in 3 s after a death
-    }    $script:run = @{ p = $p; mode = $mode; map = $map; seen = 0; done = $false; kills = 0; earned = 0; won = $false; died = $false; started = (Get-Date); endAt = $null; rules = ($mode -in 'ffa', 'duel' -and $useRules); buy = $buy; lvSeen = @{}; gave = $false }
+    }    $script:run = @{ p = $p; mode = $mode; map = $map; seen = 0; done = $false; kills = 0; earned = 0; won = $false; died = $false; started = (Get-Date); endAt = $null; rules = ($mode -in 'ffa', 'duel' -and $useRules); buy = $buy; lvSeen = @{}; gave = $false; kf = 0; ks = 0; kd = 0 }
     $form.Hide()
+}
+# the last picture of a mission for the end screen (the game can't be asked for one from outside, so the screen is copied)
+function Save-ScreenShot {
+    if (-not $st.windowed) { return }   # a full screen game can't be copied (tested: the copy shows an old picture)
+    try {
+        $b = [Windows.Forms.Screen]::PrimaryScreen.Bounds; $bm = New-Object Drawing.Bitmap $b.Width, $b.Height; $g = [Drawing.Graphics]::FromImage($bm); $g.CopyFromScreen($b.X, $b.Y, 0, 0, $bm.Size); $g.Dispose()
+        $d = Join-Path $GAME 'base\screenshots'; New-Item -ItemType Directory -Force -Path $d | Out-Null; $bm.Save((Join-Path $d 'jm_end.jpg'), [Drawing.Imaging.ImageFormat]::Jpeg); $bm.Dispose()
+    } catch { Write-Log "no end picture: $_" }
 }
 function Read-New($file) { if (-not (Test-Path -LiteralPath $file)) { return '' }; $fs = [IO.File]::Open($file, 'Open', 'Read', 'ReadWrite'); try { if ($fs.Length -le $script:run.seen) { return '' }; $fs.Position = $script:run.seen; $sr = New-Object IO.StreamReader($fs); $t = $sr.ReadToEnd(); $script:run.seen = $fs.Length; $t } finally { $fs.Close() } }
 function Watch-Game {
@@ -620,12 +710,17 @@ function Watch-Game {
     } else {
         $t = Read-New (Join-Path $GAME 'base\qconsole.log')
         if (-not $gm.endAt -and $gm.mode -eq 'mission' -and $t -match '(?m)(mapname|Server:)\s*academy') { $gm.won = $true; $gm.endAt = [datetime]::Now.AddSeconds(1) }
+        if ($gm.mode -eq 'mission') {
+            # deaths our level copy reports (invisible center lines), and the player's own death (the game switches to its "death" music)
+            foreach ($m in [regex]::Matches($t, 'cp "\^(\d)\^(\d)\^\d"')) { switch ($m.Groups[1].Value + $m.Groups[2].Value) { '12' { $gm.kf++ } '23' { $gm.ks++ } '34' { $gm.kd++ } } }
+            if (-not $gm.endAt -and -not $gm.won -and $t -match 'cs \d+ "death"') { $gm.died = $true; $gm.endAt = [datetime]::Now.AddSeconds(3); Write-Log 'player died (one life)' }
+        }
         if ($gm.buy -and $gm.buy.ask) {
             foreach ($m in [regex]::Matches($t, 'Current (\w+) level is (\d+)')) { $k = $SP_DESC[$m.Groups[1].Value]; if ($k) { $gm.lvSeen[$k] = [int]$m.Groups[2].Value } }
             if ($gm.lvSeen.Count -ge $gm.buy.ask.Count -and -not $gm.gave) { $gm.gave = $true; $c = Write-GiveCfg $gm.buy $gm.lvSeen; Write-Log ("mission levels before: {0}; giving: {1}" -f (($gm.lvSeen.Keys | ForEach-Object { "$_ $($gm.lvSeen[$_])" }) -join ', '), ($c -join '; ')) }
         }
     }
-    if ($gm.endAt -and [datetime]::Now -gt $gm.endAt -and -not $gm.p.HasExited) { $gm.p.Kill() }
+    if ($gm.endAt -and [datetime]::Now -gt $gm.endAt -and -not $gm.p.HasExited) { if ($gm.mode -eq 'mission') { Save-ScreenShot }; $gm.p.Kill() }
     if ($gm.p.HasExited) { End-Game }
 }
 function End-Game {
@@ -638,7 +733,11 @@ function End-Game {
         if ($gm.won) { $st.w_arena++; $title = 'ARENA CLEARED'; $tc = $GOLD } elseif ($gm.died) { $title = 'YOU DIED'; $tc = $RED2 } else { $title = 'MATCH OVER'; $tc = $WHITE }
         $rows += @{ t = ("Kills: {0}" -f $gm.kills); c = $WHITE }
     } elseif ($gm.mode -eq 'mission') {
-        if ($gm.won) { $earn += 300; $st.w_mission++; $title = 'MISSION CLEARED'; $tc = $GOLD } else { $title = 'MISSION OVER'; $tc = $WHITE }
+        # money for kills (DESIGN: Force users 10-15, soldiers 3-6, droids 2-4) and 300 for the mission
+        for ($i = 0; $i -lt $gm.kf; $i++) { $earn += $rnd.Next(10, 16) }; for ($i = 0; $i -lt $gm.ks; $i++) { $earn += $rnd.Next(3, 7) }; for ($i = 0; $i -lt $gm.kd; $i++) { $earn += $rnd.Next(2, 5) }
+        $st.k_force += $gm.kf; $st.k_soldier += $gm.ks; $st.k_droid += $gm.kd; $gm.kills = $gm.kf + $gm.ks + $gm.kd
+        if ($gm.won) { $earn += 300; $st.w_mission++; $title = 'MISSION CLEARED'; $tc = $GOLD } elseif ($gm.died) { $title = 'YOU DIED'; $tc = $RED2 } else { $title = 'MISSION OVER'; $tc = $WHITE }
+        $rows += @{ t = ("Force users {0}   Soldiers {1}   Droids {2}" -f $gm.kf, $gm.ks, $gm.kd); c = $WHITE }
     }
     $st.credits += $earn
     $rows += @{ t = ("+{0}" -f $earn); c = $YEL; money = $true }

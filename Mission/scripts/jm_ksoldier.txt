@@ -1,0 +1,2 @@
+# Jedi Millenium: a soldier died (the menu reads this line; it shows nothing on screen)
+print "!^2^3^2"
