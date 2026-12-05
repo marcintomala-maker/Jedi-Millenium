@@ -43,6 +43,11 @@ sed -i 's|^#include "q_shared.h"|#include "qcommon/q_shared.h"|' "$G/bg_lib.c"
 perl -0pi -e 's/(\t\targ\+\+;)(\n\t\}\n\n\treturn count;)/$1 count++;$2/' "$G/bg_lib.c"
 grep -q 'arg++; count++;' "$G/bg_lib.c"
 
+# the QVM assembler allows at most 32 KB of local variables in one function: this 80 KB buffer becomes static,
+# one per include level (the function reads "include" files by calling itself)
+perl -0pi -e 's/(int BG_ParseAnimationEvtFile\( const char \*as_filename, int animFileIndex, int eventFileIndex \)\s*\n\{.*?)\tchar\t\ttext\[80000\];/$1\tstatic char\tjmEvtText[3][80000];\n\tchar\t\t*text = jmEvtText[bg_animParseIncluding < 2 ? bg_animParseIncluding : 2];/s' "$G/bg_panimate.c"
+sed -i 's/if ( len >= sizeof( text ) - 1 )/if ( len >= 80000 - 1 )/' "$G/bg_panimate.c"
+grep -q 'jmEvtText\[3\]\[80000\]' "$G/bg_panimate.c"
 # the 2003 game's VM can only copy blocks whose size is a multiple of 4
 sed -i 's/guid\[33\] = {0};/guid[36] = {0};/' "$G/g_client.c"
 
