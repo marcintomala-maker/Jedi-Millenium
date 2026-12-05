@@ -261,6 +261,30 @@ function Use-Purchases {
     @($w, $f)
 }
 
+# ---------------------------------------------------------------- end screen (4:3, after every match)
+# The match's last screenshot, blurred and darkened, behind the result (DECISIONS: dark background with the map's screenshot blurred).
+function Build-End($r) {
+    $b = New-Object Drawing.Bitmap $SW, $SH; $g = [Drawing.Graphics]::FromImage($b); $g.InterpolationMode = 'HighQualityBilinear'; $g.SmoothingMode = 'AntiAlias'
+    $shot = $null; if ($r.shot) { try { $shot = [Drawing.Image]::FromFile($r.shot) } catch { Write-Log "no end picture: $_" } }
+    if ($shot) {
+        # blur: shrink to 1/12, then draw it big again (smooth scaling makes it soft)
+        $sm = New-Object Drawing.Bitmap ([int]($SW / 12)), ([int]($SH / 12)); $gs = [Drawing.Graphics]::FromImage($sm); $gs.InterpolationMode = 'HighQualityBilinear'
+        $k = [Math]::Max($sm.Width / $shot.Width, $sm.Height / $shot.Height); $gs.DrawImage($shot, ($sm.Width - $shot.Width * $k) / 2, ($sm.Height - $shot.Height * $k) / 2, $shot.Width * $k, $shot.Height * $k); $gs.Dispose(); $shot.Dispose()
+        $g.DrawImage($sm, -20, -20, $SW + 40, $SH + 40); $sm.Dispose()
+    } else { $g.DrawImage($img.bg, 0, -125, 1000, 1000); [JM]::Draw($g, $img.stars, 0, 0, 2000, 1000, 0.55) }
+    $g.FillRectangle((New-Object Drawing.SolidBrush ($C::FromArgb(165, 0, 0, 8))), 0, 0, $SW, $SH)
+    $g.DrawLine((New-Object Drawing.Pen ($C::FromArgb(150, $r.color)), 2), 120, 250, 880, 250)
+    Draw-Label $g $hope 0 120 $SW $r.title 72 $r.color
+    $y = 290; $sc = 30 / $ergo.pt
+    foreach ($row in $r.rows) {
+        $tw = $ergo.Width($row.t, $sc); $x = ($SW - $tw - $(if ($row.money) { 48 } else { 0 })) / 2
+        if ($row.money) { Draw-Icon $g $img.money $x ($y + 2) 38; $x += 48 }
+        $ergo.Text($g, $x, $y, $row.t, $sc, $row.c, 1, $true); $y += 58
+    }
+    Draw-Frame $g 400 640 200 56 $img.big $GOLD 2 1; Draw-Label $g $hope 400 652 200 'CONTINUE' 30 $GOLD
+    $g.Dispose(); $b
+}
+
 # drifting particles (drawn by code)
 $rnd = New-Object Random
 $parts = for ($i = 0; $i -lt 60; $i++) { @{ x = $rnd.NextDouble() * $LW; y = $rnd.NextDouble() * $LH; v = 0.15 + $rnd.NextDouble() * 0.45; r = 1 + $rnd.NextDouble() * 2.5; p = $rnd.NextDouble() * 6.28; gold = ($rnd.Next(3) -eq 0) } }
@@ -272,7 +296,8 @@ $script:view = 'menu'; $script:btns = $buttons; $script:VW = $LW; $script:VH = $
 # the main menu is portrait; the shop switches the window to 4:3
 function Set-View($v) {
     $script:view = $v; $script:hover = $null; $script:note = $null
-    if ($v -eq 'shop') { $script:VW = $SW; $script:VH = $SH; $script:btns = Get-ShopButtons; $script:shopBmp = Build-Shop; $script:Z = [Math]::Min(1.0, [Math]::Min(($wa.Height - 60) / $SH, ($wa.Width - 40) / $SW)) }
+    if ($v -eq 'end') { $script:VW = $SW; $script:VH = $SH; $script:btns = @(@{ id = 'continue'; r = @(400, 640, 200, 56) }); $script:endBmp = Build-End $script:result; $script:Z = [Math]::Min(1.0, [Math]::Min(($wa.Height - 60) / $SH, ($wa.Width - 40) / $SW)) }
+    elseif ($v -eq 'shop') { $script:VW = $SW; $script:VH = $SH; $script:btns = Get-ShopButtons; $script:shopBmp = Build-Shop; $script:Z = [Math]::Min(1.0, [Math]::Min(($wa.Height - 60) / $SH, ($wa.Width - 40) / $SW)) }
     else { $script:VW = $LW; $script:VH = $LH; $script:btns = $buttons; $script:menuBmp = Build-Menu; $script:Z = [Math]::Min(1.0, ($wa.Height - 60) / $LH) }
     $form.ClientSize = New-Object Drawing.Size ([int]($script:VW * $script:Z)), ([int]($script:VH * $script:Z))
     $form.Location = New-Object Drawing.Point ([int]($wa.X + ($wa.Width - $form.Width) / 2)), ([int]($wa.Y + ($wa.Height - $form.Height) / 2))
@@ -286,7 +311,7 @@ $form.Add_Shown({ [void][JM]::ShowWindow($form.Handle, 5); $form.Activate() })
 try { $form.Icon = [Drawing.Icon]::ExtractAssociatedIcon((Join-Path $GAME 'jasp.exe')) } catch {}
 $form.Add_Paint({
         $g = $_.Graphics; $g.ScaleTransform($script:Z, $script:Z); $g.InterpolationMode = 'Bilinear'
-        $g.DrawImageUnscaled($(if ($script:view -eq 'shop') { $script:shopBmp } else { $script:menuBmp }), 0, 0)
+        $g.DrawImageUnscaled($(switch ($script:view) { 'shop' { $script:shopBmp } 'end' { $script:endBmp } default { $script:menuBmp } }), 0, 0)
         $kx = $script:VW / $LW; $ky = $script:VH / $LH
         $t = [Environment]::TickCount / 1000.0
         foreach ($p in $parts) {
@@ -357,7 +382,7 @@ function Start-Mode($mode) {
         $cfg = "set logfile 2`r`nset g_log games.log`r`nset g_logSync 1`r`nmap $map`r`nwait 200`r`n$botCmds`r`nset r_mode -1`r`nset r_customwidth $($sz[0])`r`nset r_customheight $($sz[1])`r`nset r_fullscreen 1`r`nvid_restart`r`nwait 100`r`nteam $team`r`n"
         if ($env:JM_TESTCFG) { $cfg += $env:JM_TESTCFG.Replace(';', "`r`n") + "`r`n" }   # automatic tests only: extra game commands
         $p = Start-JA 'jamp.exe' 'jm_start.cfg' $cfg "+set fs_homepath `"$GAME`" +set g_gametype $gt +set timelimit 0 +set g_doWarmup 0 +set g_weaponDisable 524279 +set g_duelWeaponDisable 524279 +set g_spskill $skill +set g_forcerespawn 3 +set name Player $rules"   # back in 3 s after a death
-    }    $script:run = @{ p = $p; mode = $mode; map = $map; seen = 0; done = $false; kills = 0; earned = 0; won = $false; endAt = $null; rules = ($mode -in 'ffa', 'duel' -and $useRules) }
+    }    $script:run = @{ p = $p; mode = $mode; map = $map; seen = 0; done = $false; kills = 0; earned = 0; won = $false; died = $false; started = (Get-Date); endAt = $null; rules = ($mode -in 'ffa', 'duel' -and $useRules) }
     $form.Hide()
 }
 function Read-New($file) { if (-not (Test-Path -LiteralPath $file)) { return '' }; $fs = [IO.File]::Open($file, 'Open', 'Read', 'ReadWrite'); try { if ($fs.Length -le $script:run.seen) { return '' }; $fs.Position = $script:run.seen; $sr = New-Object IO.StreamReader($fs); $t = $sr.ReadToEnd(); $script:run.seen = $fs.Length; $t } finally { $fs.Close() } }
@@ -365,7 +390,7 @@ function Watch-Game {
     $gm = $script:run; if (-not $gm) { return }
     if ($gm.mode -in 'ffa', 'duel') {
         $t = Read-New (Join-Path $GAME 'base\games.log')
-        if ($gm.rules) { $gm.kills += [regex]::Matches($t, 'JM_Kill: ').Count; foreach ($em in [regex]::Matches($t, 'JM_(?:Kill|End): .*earned (\d+)')) { $gm.earned = [int]$em.Groups[1].Value }; if ($t -match 'JM_End: (won|lost)') { $gm.won = ($Matches[1] -eq 'won') } }   # our rules count the kills that pay
+        if ($gm.rules) { $gm.kills += [regex]::Matches($t, 'JM_Kill: ').Count; foreach ($em in [regex]::Matches($t, 'JM_(?:Kill|End): .*earned (\d+)')) { $gm.earned = [int]$em.Groups[1].Value }; if ($t -match 'JM_End: (won|lost)') { $gm.won = ($Matches[1] -eq 'won'); $gm.died = -not $gm.won } }   # our rules count the kills that pay
         else { foreach ($m in [regex]::Matches($t, 'Kill: (\d+) (\d+) \d+:')) { if ($m.Groups[1].Value -eq '0' -and $m.Groups[2].Value -ne '0') { $gm.kills++ } } }
         if (-not $gm.endAt -and $t -match 'Exit: ') {
             $gm.endAt = [datetime]::Now.AddSeconds(5)
@@ -381,25 +406,31 @@ function Watch-Game {
 }
 function End-Game {
     $gm = $script:run; $script:run = $null
-    $earn = 0; $lines = @()
+    $earn = 0; $rows = @(); $title = 'GAME OVER'; $tc = $WHITE
     if ($gm.mode -in 'ffa', 'duel') {
         if ($gm.rules) { $earn += $gm.earned }   # our rules rolled the money (it was shown in the game)
-        else { for ($i = 0; $i -lt $gm.kills; $i++) { $earn += $rnd.Next(10, 16) }; if ($gm.won) { $earn += $(if ($gm.mode -eq 'ffa') { 30 } else { 20 }) } }
+        else { for ($i = 0; $i -lt $gm.kills; $i++) { $earn += $rnd.Next(10, 16) }; if ($gm.won) { $earn += $(if ($gm.mode -eq 'ffa') { 300 } else { 200 }) } }
         $st.k_force += $gm.kills
-        if ($gm.won) { $st.w_arena++; $lines += Line 'ARENA CLEARED' 40 $GOLD } else { $lines += Line 'MATCH OVER' 40 $WHITE }
-        $lines += Line ("Kills: {0}" -f $gm.kills) 24 $WHITE $ergo
+        if ($gm.won) { $st.w_arena++; $title = 'ARENA CLEARED'; $tc = $GOLD } elseif ($gm.died) { $title = 'YOU DIED'; $tc = $RED2 } else { $title = 'MATCH OVER'; $tc = $WHITE }
+        $rows += @{ t = ("Kills: {0}" -f $gm.kills); c = $WHITE }
     } elseif ($gm.mode -eq 'mission') {
-        if ($gm.won) { $earn += 30; $st.w_mission++; $lines += Line 'MISSION CLEARED' 40 $GOLD } else { $lines += Line 'MISSION OVER' 40 $WHITE }
+        if ($gm.won) { $earn += 300; $st.w_mission++; $title = 'MISSION CLEARED'; $tc = $GOLD } else { $title = 'MISSION OVER'; $tc = $WHITE }
     }
-    if ($earn -gt 0) { $st.credits += $earn; $lines += Line ("+{0} credits" -f $earn) 28 $YEL $ergo }
+    $st.credits += $earn
+    $rows += @{ t = ("+{0}" -f $earn); c = $YEL; money = $true }
+    $rows += @{ t = [string]::Format([Globalization.CultureInfo]::InvariantCulture, 'Total {0:N0}', $st.credits); c = $GOLD; money = $true }
+    # the match's last screenshot (our rules take one when the arena ends)
+    $shot = Get-ChildItem -LiteralPath (Join-Path $GAME 'base\screenshots') -Filter *.jpg -ErrorAction SilentlyContinue | Where-Object { $_.LastWriteTime -gt $gm.started } | Sort-Object LastWriteTime | Select-Object -Last 1
+    $script:result = @{ title = $title; color = $tc; rows = $rows; shot = $(if ($shot) { $shot.FullName }) }
     Save-Stats; Write-Log ("game over mode={0} map={1} kills={2} won={3} earned={4}" -f $gm.mode, $gm.map, $gm.kills, $gm.won, $earn)
     $script:menuBmp = Build-Menu
-    if ($lines) { Show-Note $lines 5 }
+    Set-View 'end'
     $form.Show(); [void][JM]::ShowWindow($form.Handle, 5); $form.Activate(); $music.Play()
 }
 
 $form.Add_MouseClick({
         $ev = $_; $b = Find-Button $ev; if (-not $b) { return }; $sndClick.Fire()
+        if ($script:view -eq 'end') { Set-View 'menu'; return }
         if ($script:view -eq 'shop') { if ($b.id -eq 'back') { Set-View 'menu' } else { Invoke-ShopClick $b.id }; return }
         switch ($b.id) {
             'diff' { $d = $(if ($ev.X / $script:Z -lt 160) { -1 } else { 1 }); $st.diff = [Math]::Max(0, [Math]::Min(3, $st.diff + $d)); Save-Stats; $script:menuBmp = Build-Menu }
@@ -416,7 +447,7 @@ $form.Add_MouseClick({
         }
     })
 $form.KeyPreview = $true
-$form.Add_KeyDown({ if ($_.KeyCode -eq 'Escape' -and $script:view -eq 'shop') { $sndClick.Fire(); Set-View 'menu' } })
+$form.Add_KeyDown({ if ($_.KeyCode -in 'Escape', 'Return', 'Space' -and $script:view -eq 'end') { $sndClick.Fire(); Set-View 'menu'; return }; if ($_.KeyCode -eq 'Escape' -and $script:view -eq 'shop') { $sndClick.Fire(); Set-View 'menu' } })
 $timer = New-Object Windows.Forms.Timer; $timer.Interval = 50
 $timer.Add_Tick({
         if ($script:run) { Watch-Game; return }

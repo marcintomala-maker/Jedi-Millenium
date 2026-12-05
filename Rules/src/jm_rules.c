@@ -73,6 +73,31 @@ static void JM_Hud( void ) {
 }
 static char jmPool[16][40]; static int jmPoolCount;
 
+/* Duel Arena waves, planned at the start (Marcin): 1 enemy 70%, 2 enemies 20%, 3 enemies 10%;
+   at least one wave of 2; a wave of 3 at most once and never first. The sizes add up to the kill target. */
+static int jmPlan[64], jmPlanCount;
+static void JM_PlanWaves( int target ) {
+	int left = target, s, three = 0, i, j, has2 = 0, r;
+	jmPlanCount = 0;
+	while ( left > 0 && jmPlanCount < 64 ) {
+		r = Q_irand( 0, 99 ); s = r < 70 ? 1 : ( r < 90 ? 2 : 3 );
+		if ( s == 3 && ( jmPlanCount == 0 || three ) ) s = Q_irand( 0, 89 ) < 70 ? 1 : 2;   /* 3 not allowed here: 1 or 2 in the same 70:20 ratio */
+		if ( s > left ) s = left;
+		if ( s == 3 ) three = 1;
+		if ( s == 2 ) has2 = 1;
+		jmPlan[jmPlanCount++] = s; left -= s;
+	}
+	if ( !has2 ) {	/* merge two waves of 1 into one wave of 2 */
+		for ( i = 0; i < jmPlanCount && jmPlan[i] != 1; i++ );
+		for ( j = i + 1; j < jmPlanCount && jmPlan[j] != 1; j++ );
+		if ( j < jmPlanCount ) {
+			jmPlan[i] = 2;
+			for ( ; j < jmPlanCount - 1; j++ ) jmPlan[j] = jmPlan[j + 1];
+			jmPlanCount--;
+		}
+	}
+}
+
 static void JM_InitArena( void ) {
 	char buf[MAX_CVAR_VALUE_STRING]; char *p, *s;
 	trap_Cvar_Register( &jm_mode, "jm_mode", "0", 0 );
@@ -83,6 +108,7 @@ static void JM_InitArena( void ) {
 	trap_Cvar_Register( &jm_money, "jm_money", "0", 0 );
 	jmKills = 0; jmLives = jm_lives.integer; jmWave = 0; jmNextWave = 0; jmGraceUntil = 0; jmEnded = 0; jmExitAt = 0; jmEarned = 0;
 	Q_strncpyz( buf, jm_pool.string, sizeof( buf ) );
+	if ( jm_mode.integer == 2 ) JM_PlanWaves( jm_target.integer );
 	jmPoolCount = 0; s = buf;
 	while ( *s && jmPoolCount < 16 ) {
 		p = strchr( s, '|' ); if ( p ) *p = 0;
@@ -110,9 +136,11 @@ static void JM_Say( const char *msg ) {
 
 static void JM_End( qboolean won ) {
 	jmEnded = 1; jmExitAt = level.time + 4000;
-	if ( won ) jmEarned += jm_mode.integer == 1 ? 30 : 20;   /* arena bonus: Free 30, Duel 20 */
+	if ( won ) jmEarned += jm_mode.integer == 1 ? 300 : 200;   /* clear reward (Marcin): Free Arena 300, Duel Arena 200 */
 	JM_Hud();
 	G_LogPrintf( "JM_End: %s kills %i lives %i earned %i\n", won ? "won" : "lost", jmKills, jmLives, jmEarned );
+	/* a picture of this moment for the end screen (the menu blurs it); the player and the server are one game */
+	trap_SendConsoleCommand( EXEC_APPEND, "screenshot\n" );
 	JM_Say( won ? "^3ARENA CLEARED" : "^1YOU DIED" );
 }
 
@@ -163,7 +191,7 @@ void JM_RunFrame( void ) {
 	if ( !jmNextWave ) { jmNextWave = level.time + ( jmWave ? 3000 : 1500 ); return; }
 	if ( level.time < jmNextWave ) return;
 	/* wave size 1-3; a 3 is rare (about 1 match in 3 sees one) */
-	r = Q_irand( 0, 99 ); size = r < 6 ? 3 : ( r < 50 ? 2 : 1 );
+	size = jmWave < jmPlanCount ? jmPlan[jmWave] : 1;
 	if ( size > jm_target.integer - jmKills ) size = jm_target.integer - jmKills;
 	for ( i = 0; i < size && jmPoolCount; i++ ) {
 		trap_SendConsoleCommand( EXEC_APPEND, va( "addbot \"%s\" %i red\n", jmPool[Q_irand( 0, jmPoolCount - 1 )], jm_skill.integer ) );
