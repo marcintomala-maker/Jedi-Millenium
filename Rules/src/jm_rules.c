@@ -27,4 +27,5 @@ void JM_GiveLoadout( gentity_t *ent ) {
 			client->ps.ammo[weaponData[m].ammoIndex] = ammoData[weaponData[m].ammoIndex].max;
 		}
 	}
+	G_LogPrintf( "JM_Loadout: %i weapons %i\n", (int)( ent - g_entities ), client->ps.stats[STAT_WEAPONS] );
 }

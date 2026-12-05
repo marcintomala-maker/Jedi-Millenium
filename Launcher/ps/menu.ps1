@@ -1,4 +1,4 @@
-﻿# Jedi Millenium main menu (portrait window). Runs as "Jedi Millenium Data\Mod\menu.txt"
+# Jedi Millenium main menu (portrait window). Runs as "Jedi Millenium Data\Mod\menu.txt"
 # through iex, so no new program file is needed (Smart App Control friendly).
 # Pictures, fonts and sounds are read from the player's own Jedi Academy install.
 # Env: JM_DATA (data folder), JM_GAME (private game folder), JM_JA (Jedi Academy GameData).
@@ -63,9 +63,9 @@ public class JMForm : Form { public JMForm(){ DoubleBuffered=true; SetStyle(Cont
 
 # ---------------------------------------------------------------- stats
 $STATS = Join-Path $DATA 'stats.txt'
-$st = @{ credits = 0; k_force = 0; k_soldier = 0; k_droid = 0; w_mission = 0; w_arena = 0; diff = 1; enemy = 'Sith' }
+$st = @{ credits = 0; k_force = 0; k_soldier = 0; k_droid = 0; w_mission = 0; w_arena = 0; diff = 1; enemy = 'Sith'; weapons = 0; force = '' }
 if (Test-Path -LiteralPath $STATS) { foreach ($l in Get-Content -LiteralPath $STATS) { $kv = $l.Split('=', 2); if ($kv.Count -eq 2) { $st[$kv[0]] = $kv[1] } } }
-foreach ($k in 'credits', 'k_force', 'k_soldier', 'k_droid', 'w_mission', 'w_arena', 'diff') { $st[$k] = [int]$st[$k] }
+foreach ($k in 'credits', 'k_force', 'k_soldier', 'k_droid', 'w_mission', 'w_arena', 'diff', 'weapons') { $st[$k] = [int]$st[$k] }
 function Save-Stats { Set-Content -LiteralPath $STATS -Value ($st.Keys | Sort-Object | ForEach-Object { "$_=$($st[$_])" }) -Encoding ASCII }
 
 # ---------------------------------------------------------------- art and sounds (from the player's install)
@@ -218,7 +218,15 @@ function Start-Mode($mode) {
         # multiplayer crashes if it starts in a custom (widescreen) mode, so it starts small and switches after the map is up (tested)
         $cfg = "set logfile 2`r`nset g_log games.log`r`nset g_logSync 1`r`nmap $map`r`nwait 200`r`n$bots`r`nset r_mode -1`r`nset r_customwidth $($sz[0])`r`nset r_customheight $($sz[1])`r`nset r_fullscreen 1`r`nvid_restart`r`nwait 100`r`nteam free`r`n"
         $lim = $(if ($mode -eq 'ffa') { '+set fraglimit 20' } else { '+set fraglimit 1 +set duel_fraglimit 10' })
-        $p = Start-JA 'jamp.exe' 'jm_start.cfg' $cfg "+set fs_homepath `"$GAME`" +set g_gametype $gt $lim +set timelimit 0 +set g_doWarmup 0 +set g_weaponDisable 524279 +set g_duelWeaponDisable 524279 +set g_spskill $skill +set name Player"
+        # our multiplayer rules (Mod\jm_rules.pk3, built from Rules/): the player keeps owned weapons and powers, bots stay saber-only
+        $rules = ''
+        $pk = Join-Path $DATA 'Mod\jm_rules.pk3'
+        if (Test-Path -LiteralPath $pk) {
+            Copy-Item -LiteralPath $pk -Destination (Join-Path $GAME 'base\jm_rules.pk3') -Force
+            $rules = "+set vm_game 1 +set sv_pure 0 +set jm_weapons $($st.weapons)"
+            if ($st.force) { $rules += " +set forcepowers `"$($st.force)`" +set g_maxForceRank 7" }
+        }
+        $p = Start-JA 'jamp.exe' 'jm_start.cfg' $cfg "+set fs_homepath `"$GAME`" +set g_gametype $gt $lim +set timelimit 0 +set g_doWarmup 0 +set g_weaponDisable 524279 +set g_duelWeaponDisable 524279 +set g_spskill $skill +set name Player $rules"
     }
     $script:run = @{ p = $p; mode = $mode; map = $map; seen = 0; done = $false; kills = 0; won = $false; endAt = $null }
     $form.Hide()
@@ -266,7 +274,7 @@ $form.Add_MouseClick({
             'enemy' { $st.enemy = $(if ($st.enemy -eq 'Sith') { 'Republic' } else { 'Sith' }); Save-Stats; $script:menuBmp = Build-Menu }
             'reset' {
                 $a = [Windows.Forms.MessageBox]::Show("Erase all your stats (kills, wins and credits)? This can't be undone.", 'Reset Stats', 'YesNo', 'Warning')
-                if ($a -eq 'Yes') { foreach ($k in 'credits', 'k_force', 'k_soldier', 'k_droid', 'w_mission', 'w_arena') { $st[$k] = 0 }; Save-Stats; $script:menuBmp = Build-Menu }
+                if ($a -eq 'Yes') { foreach ($k in 'credits', 'k_force', 'k_soldier', 'k_droid', 'w_mission', 'w_arena', 'weapons') { $st[$k] = 0 }; $st.force = ''; Save-Stats; $script:menuBmp = Build-Menu }
             }
             { $_ -in 'mission', 'ffa', 'duel', 'tutorial' } { Start-Mode $b.id }
             { $_ -in 'shop', 'character', 'settings' } { Show-Note @((Line 'COMING SOON' 36 $GOLD), (Line 'This part is not built yet.' 22 $WHITE $ergo)) 3 }

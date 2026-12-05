@@ -1,4 +1,4 @@
-﻿# Builds the player folder "Jedi Millenium" (and a zip next to it).
+# Builds the player folder "Jedi Millenium" (and a zip next to it).
 # Usage: make_dist.ps1 -Out <folder>   (default: your Desktop)
 # The folder holds only our own files; the game files come from the
 # player's install at setup.
@@ -16,6 +16,17 @@ foreach ($f in Get-ChildItem -LiteralPath (Join-Path $repo 'Launcher\ps') -Filte
     $t = (Get-Content -LiteralPath $f.FullName -Raw) -replace "`r?`n", "`r`n"
     [IO.File]::WriteAllText((Join-Path $mod ($f.BaseName + '.txt')), $t, (New-Object Text.UTF8Encoding $false))
 }
+# our multiplayer rules: the QVM GitHub builds from Rules/ (release "rules-latest"), packed as Mod\jm_rules.pk3
+# The release must be built from the current commit, so the zip never ships an old rules file.
+$rel = 'https://github.com/marcintomala-maker/Jedi-Millenium/releases/download/rules-latest'
+$sha = (Invoke-WebRequest "$rel/build-commit.txt?t=$([DateTime]::Now.Ticks)" -UseBasicParsing).Content; if ($sha -is [byte[]]) { $sha = [Text.Encoding]::ASCII.GetString($sha) }
+$head = (& git -C $repo rev-parse HEAD 2>$null); if (-not $head) { $g = Get-ChildItem "$env:LOCALAPPDATA\GitHubDesktop\app-*\resources\app\git\cmd\git.exe" -ErrorAction SilentlyContinue | Select-Object -Last 1; if ($g) { $head = & $g.FullName -C $repo rev-parse HEAD } }
+if ($head -and $sha.Trim() -ne $head) { Write-Warning "rules-latest was built from $($sha.Trim()), not from HEAD $head" }
+$tmp = Join-Path ([IO.Path]::GetTempPath()) ('jmrules_' + [guid]::NewGuid()); New-Item -ItemType Directory -Force -Path (Join-Path $tmp 'vm') | Out-Null
+Invoke-WebRequest "$rel/jampgame.qvm?t=$([DateTime]::Now.Ticks)" -OutFile (Join-Path $tmp 'vm\jampgame.qvm') -UseBasicParsing
+$pk = Join-Path $mod 'jm_rules.pk3'; if (Test-Path -LiteralPath $pk) { Remove-Item -LiteralPath $pk }
+Add-Type -AssemblyName System.IO.Compression.FileSystem
+[IO.Compression.ZipFile]::CreateFromDirectory($tmp, $pk); Remove-Item -Recurse -Force $tmp
 if ($Zip) {
     $z = Join-Path $Out 'Jedi-Millenium.zip'; if (Test-Path -LiteralPath $z) { Remove-Item -LiteralPath $z }
     Add-Type -AssemblyName System.IO.Compression.FileSystem
