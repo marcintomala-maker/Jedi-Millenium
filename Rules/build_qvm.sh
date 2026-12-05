@@ -23,7 +23,7 @@ fetch ernie/q3asm $ASM "$W/q3asm"
 fetch grayj/Jedi-Academy $JA_SRC "$W/ja" codemp
 
 # old C code: build as C11 (newer gcc treats "constexpr" as a keyword)
-make -s -C "$W/q3lcc" PLATFORM=linux ARCH=x86_64 LCC_CFLAGS="-O2 -std=gnu11 -fno-strict-aliasing -MMD" all >/dev/null
+make -s -C "$W/q3lcc" PLATFORM=linux ARCH=x86_64 LCC_CFLAGS="-O2 -std=gnu11 -fno-strict-aliasing -MMD -Wno-implicit-function-declaration -Wno-error=implicit-int -Wno-error=int-conversion -Wno-error=incompatible-pointer-types" all >/dev/null
 make -s -C "$W/q3asm" Q3ASM_CFLAGS="-O2 -std=gnu11 -fno-strict-aliasing" >/dev/null
 BIN="$W/q3lcc/build-linux-x86_64"
 Q3ASM="$W/q3asm/q3asm"
