@@ -680,7 +680,7 @@ function Start-Mode($mode) {
                 $rules += " +set jm_mode 1 +set jm_target $(Get-Random -Minimum 15 -Maximum 31) +set jm_lives 5 +set fraglimit 0"
             } else {
                 # Duel Arena: the rules send waves of 1-3 enemies (all on the red team, so they don't fight each other); 10 or 15 kills, 3 lives
-                $gt = 6; $team = 'blue'; $n = 0; $target = @(10, 15) | Get-Random
+                $gt = 6; $team = 'blue'; $n = 0; $target = @(10, 15) | Get-Random; if ($env:JM_TESTTARGET) { $target = [int]$env:JM_TESTTARGET }   # automatic tests only
                 # secret duel (DECISIONS): after 10 won Duel Arenas, sometimes Sith Rosh comes alone as the last wave, on an Empire map
                 if ($st.w_duel -ge 10 -and ((Get-Random -Maximum 4) -eq 0 -or $env:JM_TESTSECRET)) { $secret = $true; $map = $SECRET_DUEL_MAPS | Get-Random; $target++; $rules += ' +set jm_boss "Sith Rosh"'; Write-Log 'secret duel' }
                 $rules += " +set jm_mode 2 +set jm_target $target +set jm_lives 3 +set fraglimit 0 +set g_teamForceBalance 0"

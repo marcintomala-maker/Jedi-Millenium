@@ -112,7 +112,7 @@ static void JM_InitArena( void ) {
 	jmKills = 0; jmLives = jm_lives.integer; jmWave = 0; jmNextWave = 0; jmGraceUntil = 0; jmEnded = 0; jmExitAt = 0; jmEarned = 0;
 	Q_strncpyz( buf, jm_pool.string, sizeof( buf ) );
 	if ( jm_mode.integer == 2 ) {
-		if ( jm_boss.string[0] && jm_target.integer > 1 ) { JM_PlanWaves( jm_target.integer - 1 ); jmPlan[jmPlanCount++] = 1; }   /* the secret boss is the last wave, alone */
+		if ( jm_boss.string[0] && jm_target.integer >= 1 ) { JM_PlanWaves( jm_target.integer - 1 ); jmPlan[jmPlanCount++] = 1; }   /* the secret boss is the last wave, alone */
 		else JM_PlanWaves( jm_target.integer );
 	}
 	jmPoolCount = 0; s = buf;

@@ -1,5 +1,15 @@
-# Changelog
+﻿# Changelog
 
+## 2026-12-06 (Settings, Character, missions with random enemies, secret duel)
+- Shop: the help text is at the top; the font is drawn smoother (exact glyph places, good scaling, no bleeding from the next glyph). Bought guns and Force levels already go to the next match of any kind, missions included (the higher level wins).
+- Character screen: species (6 of the game's own), face, torso, legs, colour, saber colour and hilt; used in missions and arenas. Checked: the choices are saved and a red saber was seen in hoth3. The species was not checked on screen.
+- Settings screen (new): tick which missions, Free Arena maps and Duel Arena maps can come up (All / None, one always stays on), menu music on/off, play in a window (80% of the screen). Tested on screen: the lists, "ONE MUST STAY ON", only Bakura left ticked -> the mission started on t1_fatal, windowed start in a 1536x864 window.
+- Missions: the menu writes a private copy of the level with a new list of who is where (appended to the level file; the game's own files are not touched). Enemies are randomized by the rules in DECISIONS: all swappable enemies become soldiers of the chosen side, 10-20% Force users (max 2 per group), all Force users in kor1/kor2. Never changed: bosses, allies, key carriers, rocket / hazard troopers, Tusken, cutscene-only characters, names and scripts. Enemies: Republic uses mercenaries and Jedi that fight you (our copies of the game's Jedi with the team switched, in `ext_data/npcs/jm_swap.npc`).
+- Missions pay for kills now: every enemy reports its death through a tiny script of ours (`Mission/scripts/jm_k*.txt`) that sends an invisible centre-print line, which the menu reads from qconsole.log. Force users 10-15, soldiers 3-6, droids 2-4, +300 for the mission. The end screen shows the three counts.
+- One life in missions: when the game switches to its death music the menu ends the mission after 3 s with YOU DIED (a failed objective kills the player in this game, so it shows YOU DIED too).
+- Secret duel: after 10 won Duel Arenas, 1 match in 4 ends with Sith Rosh alone as the last wave (top bot skill, Rosh's looks in red, red saber, Tavion's fighting style) on an Empire map (Imperial Shaft, Imperial Control Room, Vjun Fuel Processing, Generator Room). Winning: SECRET SITH LORD DEFEATED, +1000. The bot entry is added to a private copy of the game's bot list.
+- Tested (Windows 11, SAC on): t1_sour, t1_fatal, t2_wedge Sith and Republic levels load; the game lists our types (StormTrooper, STOfficer, cultist_grip, human_merc_cnc, Trandoshan, jmr_jedimaster...); kill lines read and paid (+4 for a soldier); a player death gave YOU DIED. Not tested: playing a whole randomized mission, enemy Jedi actually attacking, the secret duel in play.
+- A full screen game can't be copied for the end picture (the copy shows an old frame), so missions use it only when playing in a window.
 ## 2026-12-05 (missions keep the higher level, saber in Dark Predicament)
 - Missions: a bought Force level is only used when it is higher than the mission's own. The game is asked for its levels after loading (it writes them to qconsole.log), the menu reads them and writes `jm_give.cfg`, which the game runs a moment later. Tested in t2_dpred: the game reported Push 0 / Grip 0, the menu gave Push 2 / Grip 2.
 - t2_dpred (you start with no weapons): you get your lightsaber anyway, through our own level script `Mission\scripts\jm_saber.txt` (compiled by `Tools/ibi_compile.ps1` into `Mod\scripts`, run with `runscript`). Picking up the saber item instead crashed the original game (tested twice). Tested: no crash; not seen on screen yet (the intro was still playing after 2 minutes in both the test and a run without our script).
@@ -113,3 +123,4 @@
 - Repository created. Planning docs: design draft, feasibility notes from the
   first look at the Steam install, lessons from UT Millenium, delivery
   checklist, instructions for Claude (CLAUDE.md).
+

@@ -1,7 +1,15 @@
-# Decisions
+﻿# Decisions
 
 Why things are the way they are. Newest first.
 
+
+## 2026-12-06 (Marcin, cutscenes, arenas, settings)
+- **Cutscene swap picks (Enemies: Republic):** Kyle -> Desann, Luke -> Reborn Master (reborn_twin), Rosh -> Reborn, Jedi students -> Cultist, prisoners -> Imperial officer.
+- **Story Clothes dropped** ("if impossible or way too difficult, then just ignore this request").
+- **Shop help at the top; powers bought in the Shop work in missions too** (already the case; the higher level wins).
+- **Arena bots use the original game's AI.** Bot skill = difficulty + 2. Found: at Normal (skill 3) Free Arena bots mostly fight each other and leave an idle player alone; at Hardest (skill 5) they killed an idle player twice in a minute. Kept as is unless Marcin wants harder bots.
+- **Secret duel chance:** 1 match in 4 once unlocked (Claude's pick; DECISIONS only said "can appear").
+- **Mission end on a failed objective shows YOU DIED** (the game kills the player then; we can't tell the two apart from outside).
 ## 2026-12-05 (Marcin, missions)
 - **Higher level wins:** in a mission, a bought Force level is used only if it is higher than the mission's own; weapons are only ever added.
 - **Keep the lightsaber** in missions that take it away (t2_dpred starts you with nothing); the story may look odd, that's fine.
@@ -326,3 +334,4 @@ Why things are the way they are. Newest first.
   changes to it must be published anyway.
 - **No changes to the game yet** (Marcin, 2026-12-04): analysis and setup only
   until the design doc is written.
+
