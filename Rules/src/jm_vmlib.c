@@ -44,3 +44,7 @@ void trap_Printf( const char *fmt );
 void trap_Print( const char *fmt ) { trap_Printf( fmt ); }
 /* the original game has no such call: nothing to clean */
 void trap_G2API_CleanEntAttachments( void ) { }
+void trap_G2API_AttachInstanceToEntNum( void *ghoul2, int entityNum, qboolean server ) { }
+void trap_G2API_ClearAttachedInstance( int entityNum ) { }
+qboolean trap_G2API_OverrideServer( void *serverInstance ) { return qfalse; }
+qboolean trap_G2API_RemoveBone( void *ghoul2, const char *boneName, int modelIndex ) { return qfalse; }

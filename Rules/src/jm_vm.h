@@ -45,6 +45,6 @@ int isdigit( int c );
 int isspace( int c );
 extern int errno;
 #define ERANGE   34
-#define HUGE_VAL 1e300
+#define HUGE_VAL 3.4e38
 
 #endif

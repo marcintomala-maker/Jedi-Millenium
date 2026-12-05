@@ -18,6 +18,9 @@ grep -q 'game/jm_vm.h' "$Q"
 # Q_ftol is a function in the header: in a QVM it would become the first function (the entry point must be vmMain)
 perl -0pi -e 's/(#if defined\(_MSC_VER\)\nstatic __inline long Q_ftol.*?#endif\n)/#ifdef Q3_VM\n#define Q_ftol(f) ((long)(f))\n#else\n$1#endif\n/s' "$Q"
 grep -q 'define Q_ftol(f)' "$Q"
+# same for VMP in g_main.c (a one-line helper before vmMain)
+sed -i 's/^intptr_t VMP ( int n ) { return (intptr_t)n; }/#define VMP(n) ((intptr_t)(n))/' "$G/g_main.c"
+grep -q 'define VMP(n)' "$G/g_main.c"
 sed -i 's|^#include <math.h>|#ifndef Q3_VM\n&\n#endif|' "$G/tri_coll_test.c"
 sed -i 's/^#ifdef __GNUC__$/#if defined(__GNUC__) || defined(Q3_VM)/' "$G/bg_vehicles.h"
 # security log time stamp: the QVM has no C time functions, ask the engine instead
