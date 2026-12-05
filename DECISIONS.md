@@ -2,6 +2,12 @@
 
 Why things are the way they are. Newest first.
 
+## 2026-12-05 (Route A chosen)
+- **Route A, the free path** (Marcin: "The only way for us the free route
+  but we must find some ways to get this work"). No new program files;
+  every feature gets a safe workaround where one exists:
+  `docs/ROUTE-A-WORKAROUNDS.md`.
+
 ## 2026-12-05 (SAC check on the PC)
 - No new decision. Open for Marcin: **Route A** (original exes + data +
   MP QVM, cut list in `docs/SCOPE-SAC.md`) or **Route B** (signed OpenJK).

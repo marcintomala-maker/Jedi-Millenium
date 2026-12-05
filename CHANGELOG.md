@@ -1,5 +1,8 @@
 # Changelog
 
+## 2026-12-05 (Route A chosen)
+- `docs/ROUTE-A-WORKAROUNDS.md`: every feature with a safe workaround or the reason it's cut (5 small items left cut).
+
 ## 2026-12-05 (Route A details)
 - Tested on Marcin's PC: MP maps ffa1/ffa3 load in the original SP game; SP enemies spawned there move and fight (short test, open area).
 - `docs/ROUTE-A.md`: feature-by-feature breakdown of the free path.
