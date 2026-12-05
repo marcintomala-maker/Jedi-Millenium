@@ -89,3 +89,28 @@ static char jmPool[262144]; static int jmPoolUsed;
 void *malloc( size_t size ) { char *p; size = ( size + 15 ) & ~15; if ( jmPoolUsed + (int)size > (int)sizeof( jmPool ) ) return NULL; p = jmPool + jmPoolUsed; jmPoolUsed += (int)size; return p; }
 #endif
 void free( void *p ) { }
+
+/* atan and powf (the camera code uses them; the engine only gives atan2) */
+double atan2( double y, double x );
+double atan( double x ) { return atan2( x, 1.0 ); }
+static float JM_Ln( float x ) {	/* natural log, x > 0 */
+	int k = 0; float y, y2, s = 0, t; int n;
+	while ( x > 2.0f ) { x *= 0.5f; k++; }
+	while ( x < 0.5f ) { x *= 2.0f; k--; }
+	y = ( x - 1 ) / ( x + 1 ); y2 = y * y; t = y;
+	for ( n = 1; n < 30; n += 2 ) { s += t / n; t *= y2; }
+	return 2 * s + k * 0.69314718f;
+}
+static float JM_Exp( float x ) {
+	int k = 0; float s = 1, t = 1; int n;
+	while ( x > 0.5f ) { x *= 0.5f; k++; }
+	while ( x < -0.5f ) { x *= 0.5f; k++; }
+	for ( n = 1; n < 20; n++ ) { t *= x / n; s += t; }
+	while ( k-- > 0 ) s *= s;
+	return s;
+}
+float powf( float x, float y ) {
+	if ( y == 0 ) return 1;
+	if ( x <= 0 ) return 0;
+	return JM_Exp( y * JM_Ln( x ) );
+}
