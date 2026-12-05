@@ -20,7 +20,7 @@ foreach ($f in Get-ChildItem -LiteralPath (Join-Path $repo 'Launcher\ps') -Filte
 # The release must be built from the current commit, so the zip never ships an old rules file.
 $rel = 'https://github.com/marcintomala-maker/Jedi-Millenium/releases/download/rules-latest'
 $sha = (Invoke-WebRequest "$rel/build-commit.txt?t=$([DateTime]::Now.Ticks)" -UseBasicParsing).Content; if ($sha -is [byte[]]) { $sha = [Text.Encoding]::ASCII.GetString($sha) }
-$head = (& git -C $repo rev-parse HEAD 2>$null); if (-not $head) { $g = Get-ChildItem "$env:LOCALAPPDATA\GitHubDesktop\app-*\resources\app\git\cmd\git.exe" -ErrorAction SilentlyContinue | Select-Object -Last 1; if ($g) { $head = & $g.FullName -C $repo rev-parse HEAD } }
+$head = $null; if (Get-Command git -ErrorAction SilentlyContinue) { $head = & git -C $repo rev-parse HEAD }; if (-not $head) { $g = Get-ChildItem "$env:LOCALAPPDATA\GitHubDesktop\app-*\resources\app\git\cmd\git.exe" -ErrorAction SilentlyContinue | Select-Object -Last 1; if ($g) { $head = & $g.FullName -C $repo rev-parse HEAD } }
 if ($head -and $sha.Trim() -ne $head) { Write-Warning "rules-latest was built from $($sha.Trim()), not from HEAD $head" }
 $tmp = Join-Path ([IO.Path]::GetTempPath()) ('jmrules_' + [guid]::NewGuid()); New-Item -ItemType Directory -Force -Path (Join-Path $tmp 'vm') | Out-Null
 Invoke-WebRequest "$rel/jampgame.qvm?t=$([DateTime]::Now.Ticks)" -OutFile (Join-Path $tmp 'vm\jampgame.qvm') -UseBasicParsing

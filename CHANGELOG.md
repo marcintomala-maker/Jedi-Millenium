@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-05 (arenas use our rules)
+- Free Arena and Duel Arena now load our rules file (`Mod\jm_rules.pk3`, copied into the private copy; `make_dist.ps1` downloads the latest build and packs it).
+- New rules: the player spawns with owned weapons and full ammo (`jm_weapons` bit mask) and owned force powers (`jm_force`, 18 digits); bots keep saber-only and their own powers. Saved in `stats.txt` as `weapons=` and `force=` (the Shop will fill them; Reset clears them).
+- Tested on Windows 11 with SAC on (0 blocks), started from the real menu: Free Arena (7 bots) and Duel Arena (3 bots) both loaded our rules; the game log showed the player with saber + blaster + rocket launcher and grip + lightning, also after a respawn. Not seen on screen yet (the test checks the game log).
+
 ## 2026-12-05 (our own multiplayer rules file)
 - `Rules/`: the multiplayer game code built as a QVM (bytecode the original `jamp.exe` runs itself, not a Windows program) by GitHub Actions (`.github/workflows/rules.yml`); download from the `rules-latest` release.
 - Source: OpenJK's July 2013 game code (plain C, GPLv2) + Raven's `bg_lib.c`; our edits in `Rules/edits.sh` and `Rules/src` (QVM settings, small C library, engine call table generated from OpenJK and checked against the retail game DLL: all 149 calls it uses match). Compiler q3lcc patched for 4-byte aligned variables (the 2003 VM needs it).
