@@ -354,7 +354,7 @@ function Start-Mode($mode) {
         # multiplayer crashes if it starts in a custom (widescreen) mode, so it starts small and switches after the map is up (tested)
         $cfg = "set logfile 2`r`nset g_log games.log`r`nset g_logSync 1`r`nmap $map`r`nwait 200`r`n$bots`r`nset r_mode -1`r`nset r_customwidth $($sz[0])`r`nset r_customheight $($sz[1])`r`nset r_fullscreen 1`r`nvid_restart`r`nwait 100`r`nteam $team`r`n"
         if ($env:JM_TESTCFG) { $cfg += $env:JM_TESTCFG.Replace(';', "`r`n") + "`r`n" }   # automatic tests only: extra game commands
-        $p = Start-JA 'jamp.exe' 'jm_start.cfg' $cfg "+set fs_homepath `"$GAME`" +set g_gametype $gt +set timelimit 0 +set g_doWarmup 0 +set g_weaponDisable 524279 +set g_duelWeaponDisable 524279 +set g_spskill $skill +set name Player $rules"
+        $p = Start-JA 'jamp.exe' 'jm_start.cfg' $cfg "+set fs_homepath `"$GAME`" +set g_gametype $gt +set timelimit 0 +set g_doWarmup 0 +set g_weaponDisable 524279 +set g_duelWeaponDisable 524279 +set g_spskill $skill +set g_forcerespawn 3 +set name Player $rules"   # back in 3 s after a death
     }    $script:run = @{ p = $p; mode = $mode; map = $map; seen = 0; done = $false; kills = 0; won = $false; endAt = $null; rules = ($mode -in 'ffa', 'duel' -and $useRules) }
     $form.Hide()
 }

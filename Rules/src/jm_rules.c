@@ -142,8 +142,8 @@ void JM_RunFrame( void ) {
 	h = JM_Human();
 	if ( h < 0 || g_entities[h].client->sess.sessionTeam == TEAM_SPECTATOR ) return;
 	for ( i = 0; i < level.maxclients; i++ ) {
-		gentity_t *e = &g_entities[i];
-		if ( e->inuse && e->client && e->client->pers.connected != CON_DISCONNECTED && ( e->r.svFlags & SVF_BOT ) && !jmKicked[i] ) alive++;
+		/* a bot counts from the moment it connects: it may wait a moment before it enters (not "in use" yet) */
+		if ( level.clients[i].pers.connected != CON_DISCONNECTED && ( g_entities[i].r.svFlags & SVF_BOT ) && !jmKicked[i] ) alive++;
 	}
 	if ( alive || level.time < jmGraceUntil ) { jmNextWave = 0; return; }
 	if ( !jmNextWave ) { jmNextWave = level.time + ( jmWave ? 3000 : 1500 ); return; }
