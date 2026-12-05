@@ -32,6 +32,7 @@ fetch grayj/Jedi-Academy $JA_SRC "$W/ja" codemp/game
 make -s -C "$W/q3lcc" PLATFORM=linux ARCH=x86_64 LCC_CFLAGS="-O2 -std=gnu11 -fno-strict-aliasing -MMD -Wno-implicit-function-declaration -Wno-error=implicit-int -Wno-error=int-conversion -Wno-error=incompatible-pointer-types" all >/dev/null
 # write the symbol map even when the final check fails (to find the cause)
 perl -0pi -e 's/(VM_CheckInstructions: %s\\n", errMsg \);\s*)exit\(1\);/$1return;/' "$W/q3asm/q3asm.c"
+sed -i 's/"call target %i has bad opcode %i", v, n/"call target %i has bad opcode %i (called at %i)", v, n, i/' "$W/q3asm/q3vm.c"
 make -s -C "$W/q3asm" Q3ASM_CFLAGS="-O2 -std=gnu11 -fno-strict-aliasing" >/dev/null
 BIN="$W/q3lcc/build-linux-x86_64"
 Q3ASM="$W/q3asm/q3asm"
