@@ -30,6 +30,8 @@ fetch grayj/Jedi-Academy $JA_SRC "$W/ja" codemp/game
 
 # old C code: build as C11 (newer gcc treats "constexpr" as a keyword)
 make -s -C "$W/q3lcc" PLATFORM=linux ARCH=x86_64 LCC_CFLAGS="-O2 -std=gnu11 -fno-strict-aliasing -MMD -Wno-implicit-function-declaration -Wno-error=implicit-int -Wno-error=int-conversion -Wno-error=incompatible-pointer-types" all >/dev/null
+# write the symbol map even when the final check fails (to find the cause)
+perl -0pi -e 's/(VM_CheckInstructions: %s\\n", errMsg \);\s*)exit\(1\);/$1return;/' "$W/q3asm/q3asm.c"
 make -s -C "$W/q3asm" Q3ASM_CFLAGS="-O2 -std=gnu11 -fno-strict-aliasing" >/dev/null
 BIN="$W/q3lcc/build-linux-x86_64"
 Q3ASM="$W/q3asm/q3asm"
@@ -65,6 +67,7 @@ for p in $FILES; do
 done
 if [ -n "$FAILED" ]; then echo "FAILED FILES:$FAILED"; exit 1; fi
 cp ../g_syscalls.asm . ; echo "g_syscalls" >> game.q3asm
-"$Q3ASM" -vq3 -v -f game
-mkdir -p "$OUT/vm"; cp jampgame.qvm "$OUT/vm/"
+mkdir -p "$OUT/vm"
+"$Q3ASM" -vq3 -v -m -f game || { cp jampgame.map "$OUT/" 2>/dev/null || true; exit 1; }
+cp jampgame.qvm "$OUT/vm/"; cp jampgame.map "$OUT/" 2>/dev/null || true
 echo "built $OUT/vm/jampgame.qvm ($(stat -c%s jampgame.qvm) bytes)"

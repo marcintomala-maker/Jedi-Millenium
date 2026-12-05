@@ -22,4 +22,5 @@ jobs:
           gh release view rules-latest >/dev/null 2>&1 || gh release create rules-latest --title "Multiplayer rules (latest build)" --notes "Built automatically from Rules/ (GPLv2, Raven's Jedi Academy code + our changes)." --prerelease
           echo "${{ github.sha }}" > build-commit.txt
           gh release upload rules-latest build.log build-commit.txt --clobber
+          if [ -f out/jampgame.map ]; then gh release upload rules-latest out/jampgame.map --clobber; fi
           if [ -f out/vm/jampgame.qvm ]; then gh release upload rules-latest out/vm/jampgame.qvm --clobber; fi
