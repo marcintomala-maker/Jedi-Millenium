@@ -68,9 +68,9 @@ public class JMForm : Form { public JMForm(){ DoubleBuffered=true; SetStyle(Cont
 
 # ---------------------------------------------------------------- stats
 $STATS = Join-Path $DATA 'stats.txt'
-$st = @{ credits = 0; k_force = 0; k_soldier = 0; k_droid = 0; w_mission = 0; w_arena = 0; diff = 1; enemy = 'Sith'; buy_w = 0; buy_f = ''; ch_model = 'jedi_zf'; ch_head = 'head_b1'; ch_torso = 'torso_b1'; ch_lower = 'lower_b1'; ch_r = 255; ch_g = 255; ch_b = 255; saber_color = 'orange'; saber = 'single_1'; off_m = ''; off_f = ''; off_d = ''; music = 1; windowed = 0 }
+$st = @{ credits = 0; k_force = 0; k_soldier = 0; k_droid = 0; w_mission = 0; w_arena = 0; w_duel = 0; diff = 1; enemy = 'Sith'; buy_w = 0; buy_f = ''; ch_model = 'jedi_zf'; ch_head = 'head_b1'; ch_torso = 'torso_b1'; ch_lower = 'lower_b1'; ch_r = 255; ch_g = 255; ch_b = 255; saber_color = 'orange'; saber = 'single_1'; off_m = ''; off_f = ''; off_d = ''; music = 1; windowed = 0 }
 if (Test-Path -LiteralPath $STATS) { foreach ($l in Get-Content -LiteralPath $STATS) { $kv = $l.Split('=', 2); if ($kv.Count -eq 2) { $st[$kv[0]] = $kv[1] } } }
-foreach ($k in 'credits', 'k_force', 'k_soldier', 'k_droid', 'w_mission', 'w_arena', 'diff', 'buy_w', 'ch_r', 'ch_g', 'ch_b', 'music', 'windowed') { $st[$k] = [int]$st[$k] }
+foreach ($k in 'credits', 'k_force', 'k_soldier', 'k_droid', 'w_mission', 'w_arena', 'w_duel', 'diff', 'buy_w', 'ch_r', 'ch_g', 'ch_b', 'music', 'windowed') { $st[$k] = [int]$st[$k] }
 $st.Remove('weapons'); $st.Remove('force')   # old test keys, replaced by the Shop's buy_w / buy_f
 function Save-Stats { Set-Content -LiteralPath $STATS -Value ($st.Keys | Sort-Object | ForEach-Object { "$_=$($st[$_])" }) -Encoding ASCII }
 
@@ -446,7 +446,8 @@ function Build-End($r) {
     } else { $g.DrawImage($img.bg, 0, -125, 1000, 1000); [JM]::Draw($g, $img.stars, 0, 0, 2000, 1000, 0.55) }
     $g.FillRectangle((New-Object Drawing.SolidBrush ($C::FromArgb(165, 0, 0, 8))), 0, 0, $SW, $SH)
     $g.DrawLine((New-Object Drawing.Pen ($C::FromArgb(150, $r.color)), 2), 120, 250, 880, 250)
-    Draw-Label $g $hope 0 120 $SW $r.title 72 $r.color
+    $px = 72; while ($px -gt 30 -and $hope.Width($r.title, $px / $hope.pt) -gt 940) { $px -= 4 }   # long titles get smaller
+    Draw-Label $g $hope 0 (156 - $px / 2) $SW $r.title $px $r.color
     $y = 290; $sc = 30 / $ergo.pt
     foreach ($row in $r.rows) {
         $tw = $ergo.Width($row.t, $sc); $x = ($SW - $tw - $(if ($row.money) { 48 } else { 0 })) / 2
@@ -583,7 +584,7 @@ function Get-EnemyKind($e) {
     }
     $n = $script:npc[$type.ToLower()]; if (-not $n -or $n.team -ne 'ENEMY') { return $null }
     $cat = $(if ($n.cls -in $FORCE_CLASSES) { 'force' } elseif ($n.cls -in $DROID_CLASSES) { 'droid' } else { 'soldier' })
-    $swap = ($type.ToLower() -notin $KEEP_TYPES) -and ($n.cls -in 'STORMTROOPER', 'SWAMPTROOPER', 'IMPERIAL', 'IMPWORKER', 'RODIAN', 'WEEQUAY', 'TRANDOSHAN', 'GRAN', 'SABOTEUR', 'REBORN', 'SHADOWTROOPER', 'HAZARD_TROOPER') -and -not ([int]$e['spawnflags'] -band 32)   # 32 = cutscene-only character
+    $swap = ($type.ToLower() -notin $KEEP_TYPES) -and ($n.cls -in 'STORMTROOPER', 'SWAMPTROOPER', 'IMPERIAL', 'IMPWORKER', 'RODIAN', 'WEEQUAY', 'TRANDOSHAN', 'GRAN', 'SABOTEUR', 'REBORN', 'SHADOWTROOPER')   # heavy troopers stay where the level is built for them -and -not ([int]$e['spawnflags'] -band 32)   # 32 = cutscene-only character
     @{ type = $type; cat = $cat; swap = $swap }
 }
 function Read-Ents($txt) {
@@ -634,7 +635,16 @@ function Build-MissionLevel($map, $side, $swapCutscenes) {
     [Array]::Copy([BitConverter]::GetBytes([int]($bytes.Length + $pad)), 0, $out, 8, 4); [Array]::Copy([BitConverter]::GetBytes([int]$nb.Length), 0, $out, 12, 4)
     [IO.File]::WriteAllBytes((Join-Path $md "$map.bsp"), $out)
     Write-Log ("mission level {0} ({1}): {2} enemies changed ({3} soldiers, {4} Force users); death reports: {5} Force, {6} soldiers, {7} droids, {8} not counted{9}" -f $map, $side, $cand.Count, $made.soldier, $made.force, $hooked.force, $hooked.soldier, $hooked.droid, $hooked.none, $(if ($swapCutscenes) { '; cutscene swap on' }))
-}function Start-Mode($mode) {
+}# the secret duel's Sith Rosh: the game's bot list (from your install) plus our one entry, as a private copy
+$SECRET_DUEL_MAPS = @('mp/duel3', 'mp/duel4', 'mp/duel10', 'mp/duel2')   # Imperial Shaft, Imperial Control Room, Vjun Fuel Processing, Generator Room
+function Write-BotList {
+    $d = Join-Path $GAME 'base\botfiles'; New-Item -ItemType Directory -Force -Path $d | Out-Null
+    $l1 = [Text.Encoding]::GetEncoding(28591); $txt = $l1.GetString([JM]::Raw('botfiles/bots.txt'))
+    $txt += "`r`n{`r`nname`t`t`"Sith Rosh`"`r`nmodel`t`trosh_penin/red`r`ncolor1`t`t0`r`ncolor2`t`t0`r`nsaber1`t`t`"single_9`"`r`nsaber2`t`t`"none`"`r`npersonality`t/botfiles/Tavion.jkb`r`n}`r`n"   # Rosh's looks, red saber, Tavion's fighting style
+    [IO.File]::WriteAllText((Join-Path $d 'bots.txt'), $txt, $l1)
+}
+function Start-Mode($mode) {
+    $secret = $false
     $music.Pause()
     $diff = $st.diff; $map = $null
     if ($mode -in 'mission', 'tutorial') {
@@ -670,21 +680,24 @@ function Build-MissionLevel($map, $side, $swapCutscenes) {
                 $rules += " +set jm_mode 1 +set jm_target $(Get-Random -Minimum 15 -Maximum 31) +set jm_lives 5 +set fraglimit 0"
             } else {
                 # Duel Arena: the rules send waves of 1-3 enemies (all on the red team, so they don't fight each other); 10 or 15 kills, 3 lives
-                $gt = 6; $team = 'blue'; $n = 0
-                $rules += " +set jm_mode 2 +set jm_target $(@(10, 15) | Get-Random) +set jm_lives 3 +set fraglimit 0 +set g_teamForceBalance 0"
+                $gt = 6; $team = 'blue'; $n = 0; $target = @(10, 15) | Get-Random
+                # secret duel (DECISIONS): after 10 won Duel Arenas, sometimes Sith Rosh comes alone as the last wave, on an Empire map
+                if ($st.w_duel -ge 10 -and ((Get-Random -Maximum 4) -eq 0 -or $env:JM_TESTSECRET)) { $secret = $true; $map = $SECRET_DUEL_MAPS | Get-Random; $target++; $rules += ' +set jm_boss "Sith Rosh"'; Write-Log 'secret duel' }
+                $rules += " +set jm_mode 2 +set jm_target $target +set jm_lives 3 +set fraglimit 0 +set g_teamForceBalance 0"
             }
         } else {
             # without our rules file: plain Free For All / Duel
             $gt = $(if ($mode -eq 'ffa') { 0 } else { 3 }); $team = 'free'; $n = $(if ($mode -eq 'ffa') { Get-Random -Minimum 5 -Maximum 8 } else { 3 })
             $rules = $(if ($mode -eq 'ffa') { '+set fraglimit 20' } else { '+set fraglimit 1 +set duel_fraglimit 10' })
         }
+        Write-BotList
         $botCmds = ''
         if ($n) { $pool = @($BOTS[$st.enemy] | Get-Random -Count 99); while ($pool.Count -lt $n) { $pool += $BOTS[$st.enemy] | Get-Random }; $botCmds = ($pool[0..($n - 1)] | ForEach-Object { "addbot `"$_`" $skill" }) -join "`r`n" }
         # multiplayer crashes if it starts in a custom (widescreen) mode, so it starts small and switches after the map is up (tested)
         $cfg = "set logfile 2`r`nset g_log games.log`r`nset g_logSync 1`r`nmap $map`r`nwait 200`r`n$botCmds`r`nset r_mode -1`r`nset r_customwidth $($sz[0])`r`nset r_customheight $($sz[1])`r`nset r_fullscreen $(1 - $st.windowed)`r`nvid_restart`r`nwait 100`r`nteam $team`r`n"
         if ($env:JM_TESTCFG) { $cfg += $env:JM_TESTCFG.Replace(';', "`r`n") + "`r`n" }   # automatic tests only: extra game commands
         $p = Start-JA 'jamp.exe' 'jm_start.cfg' $cfg "+set fs_homepath `"$GAME`" +set g_gametype $gt +set timelimit 0 +set g_doWarmup 0 +set g_weaponDisable 524279 +set g_duelWeaponDisable 524279 +set g_spskill $skill +set g_forcerespawn 3 +set name Player +set model $($st.ch_model) +set char_color_red $($st.ch_r) +set char_color_green $($st.ch_g) +set char_color_blue $($st.ch_b) +set saber1 $($st.saber) +set color1 $([array]::IndexOf(@($SABER_COLORS | ForEach-Object { $_.n }), $st.saber_color)) $rules"   # back in 3 s after a death
-    }    $script:run = @{ p = $p; mode = $mode; map = $map; seen = 0; done = $false; kills = 0; earned = 0; won = $false; died = $false; started = (Get-Date); endAt = $null; rules = ($mode -in 'ffa', 'duel' -and $useRules); buy = $buy; lvSeen = @{}; gave = $false; kf = 0; ks = 0; kd = 0 }
+    }    $script:run = @{ p = $p; mode = $mode; map = $map; seen = 0; done = $false; kills = 0; earned = 0; won = $false; died = $false; started = (Get-Date); endAt = $null; rules = ($mode -in 'ffa', 'duel' -and $useRules); secret = [bool]$secret; buy = $buy; lvSeen = @{}; gave = $false; kf = 0; ks = 0; kd = 0 }
     $form.Hide()
 }
 # the last picture of a mission for the end screen (the game can't be asked for one from outside, so the screen is copied)
@@ -700,7 +713,7 @@ function Watch-Game {
     $gm = $script:run; if (-not $gm) { return }
     if ($gm.mode -in 'ffa', 'duel') {
         $t = Read-New (Join-Path $GAME 'base\games.log')
-        if ($gm.rules) { $gm.kills += [regex]::Matches($t, 'JM_Kill: ').Count; foreach ($em in [regex]::Matches($t, 'JM_(?:Kill|End): .*earned (\d+)')) { $gm.earned = [int]$em.Groups[1].Value }; if ($t -match 'JM_End: (won|lost)') { $gm.won = ($Matches[1] -eq 'won'); $gm.died = -not $gm.won } }   # our rules count the kills that pay
+        if ($gm.rules) { $gm.kills += [regex]::Matches($t, 'JM_Kill: ').Count; foreach ($em in [regex]::Matches($t, 'JM_(?:Kill|End): .*earned (\d+)')) { $gm.earned = [int]$em.Groups[1].Value }; if ($t -match 'JM_End: (won|lost)') { $gm.won = ($Matches[1] -eq 'won'); $gm.died = -not $gm.won }; if ($t -match 'JM_End: won.* secret') { $gm.secretWon = $true } }   # our rules count the kills that pay
         else { foreach ($m in [regex]::Matches($t, 'Kill: (\d+) (\d+) \d+:')) { if ($m.Groups[1].Value -eq '0' -and $m.Groups[2].Value -ne '0') { $gm.kills++ } } }
         if (-not $gm.endAt -and $t -match 'Exit: ') {
             $gm.endAt = [datetime]::Now.AddSeconds(5)
@@ -730,7 +743,7 @@ function End-Game {
         if ($gm.rules) { $earn += $gm.earned }   # our rules rolled the money (it was shown in the game)
         else { for ($i = 0; $i -lt $gm.kills; $i++) { $earn += $rnd.Next(10, 16) }; if ($gm.won) { $earn += $(if ($gm.mode -eq 'ffa') { 300 } else { 200 }) } }
         $st.k_force += $gm.kills
-        if ($gm.won) { $st.w_arena++; $title = 'ARENA CLEARED'; $tc = $GOLD } elseif ($gm.died) { $title = 'YOU DIED'; $tc = $RED2 } else { $title = 'MATCH OVER'; $tc = $WHITE }
+        if ($gm.won) { $st.w_arena++; if ($gm.mode -eq 'duel') { $st.w_duel++ }; $title = $(if ($gm.secretWon) { 'SECRET SITH LORD DEFEATED' } else { 'ARENA CLEARED' }); $tc = $GOLD } elseif ($gm.died) { $title = 'YOU DIED'; $tc = $RED2 } else { $title = 'MATCH OVER'; $tc = $WHITE }
         $rows += @{ t = ("Kills: {0}" -f $gm.kills); c = $WHITE }
     } elseif ($gm.mode -eq 'mission') {
         # money for kills (DESIGN: Force users 10-15, soldiers 3-6, droids 2-4) and 300 for the mission
@@ -762,7 +775,7 @@ $form.Add_MouseClick({
             'enemy' { $st.enemy = $(if ($st.enemy -eq 'Sith') { 'Republic' } else { 'Sith' }); Save-Stats; $script:menuBmp = Build-Menu }
             'reset' {
                 $a = [Windows.Forms.MessageBox]::Show("Erase all your stats (kills, wins and credits)? This can't be undone.", 'Reset Stats', 'YesNo', 'Warning')
-                if ($a -eq 'Yes') { foreach ($k in 'credits', 'k_force', 'k_soldier', 'k_droid', 'w_mission', 'w_arena', 'buy_w') { $st[$k] = 0 }; $st.buy_f = ''; Save-Stats; $script:menuBmp = Build-Menu }
+                if ($a -eq 'Yes') { foreach ($k in 'credits', 'k_force', 'k_soldier', 'k_droid', 'w_mission', 'w_arena', 'w_duel', 'buy_w') { $st[$k] = 0 }; $st.buy_f = ''; Save-Stats; $script:menuBmp = Build-Menu }
             }
             { $_ -in 'mission', 'ffa', 'duel', 'tutorial' } { try { Start-Mode $b.id } catch { Write-Log ("start failed: $_ at " + $_.InvocationInfo.PositionMessage); $form.Show(); if ($st.music) { $music.Play() }; Show-Note @((Line 'COULD NOT START' 34 $RED2), (Line 'Details are in launcher.log.' 20 $WHITE $ergo)) 4 } }
             'shop' { Set-View 'shop' }

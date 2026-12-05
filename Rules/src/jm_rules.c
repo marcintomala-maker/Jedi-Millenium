@@ -13,7 +13,7 @@ static void JM_InitArena( void );
 
 static vmCvar_t jm_weapons;
 static vmCvar_t jm_force;
-static vmCvar_t jm_mode, jm_target, jm_lives, jm_pool, jm_skill, jm_money;
+static vmCvar_t jm_mode, jm_target, jm_lives, jm_pool, jm_skill, jm_money, jm_boss;
 static int jmKicked[MAX_CLIENTS];
 
 void JM_Init( void ) {
@@ -61,6 +61,8 @@ void JM_GiveLoadout( gentity_t *ent ) {
    jm_lives   player lives (every death costs one)
    jm_pool    enemy bot names for the waves, separated by |
    jm_skill   bot skill for the waves
+   jm_boss    secret duel: this bot comes alone as the last wave, at the top skill (5);
+              beating it pays 1000 instead of 200 (DECISIONS: secret duel)
    The player is the one human. Free Arena counts only the player's kills;
    Duel Arena counts every enemy death (there are no allies). The launcher
    reads JM_Kill / JM_End lines from games.log. */
@@ -87,7 +89,7 @@ static void JM_PlanWaves( int target ) {
 		if ( s == 2 ) has2 = 1;
 		jmPlan[jmPlanCount++] = s; left -= s;
 	}
-	if ( !has2 ) {	/* merge two waves of 1 into one wave of 2 */
+	if ( !has2 && jmPlanCount > 1 ) {	/* merge two waves of 1 into one wave of 2 */
 		for ( i = 0; i < jmPlanCount && jmPlan[i] != 1; i++ );
 		for ( j = i + 1; j < jmPlanCount && jmPlan[j] != 1; j++ );
 		if ( j < jmPlanCount ) {
@@ -106,9 +108,13 @@ static void JM_InitArena( void ) {
 	trap_Cvar_Register( &jm_pool, "jm_pool", "Reborn", 0 );
 	trap_Cvar_Register( &jm_skill, "jm_skill", "3", 0 );
 	trap_Cvar_Register( &jm_money, "jm_money", "0", 0 );
+	trap_Cvar_Register( &jm_boss, "jm_boss", "", 0 );
 	jmKills = 0; jmLives = jm_lives.integer; jmWave = 0; jmNextWave = 0; jmGraceUntil = 0; jmEnded = 0; jmExitAt = 0; jmEarned = 0;
 	Q_strncpyz( buf, jm_pool.string, sizeof( buf ) );
-	if ( jm_mode.integer == 2 ) JM_PlanWaves( jm_target.integer );
+	if ( jm_mode.integer == 2 ) {
+		if ( jm_boss.string[0] && jm_target.integer > 1 ) { JM_PlanWaves( jm_target.integer - 1 ); jmPlan[jmPlanCount++] = 1; }   /* the secret boss is the last wave, alone */
+		else JM_PlanWaves( jm_target.integer );
+	}
 	jmPoolCount = 0; s = buf;
 	while ( *s && jmPoolCount < 16 ) {
 		p = strchr( s, '|' ); if ( p ) *p = 0;
@@ -136,12 +142,12 @@ static void JM_Say( const char *msg ) {
 
 static void JM_End( qboolean won ) {
 	jmEnded = 1; jmExitAt = level.time + 4000;
-	if ( won ) jmEarned += jm_mode.integer == 1 ? 300 : 200;   /* clear reward (Marcin): Free Arena 300, Duel Arena 200 */
+	if ( won ) jmEarned += jm_mode.integer == 1 ? 300 : ( jm_boss.string[0] ? 1000 : 200 );   /* clear reward (Marcin): Free Arena 300, Duel Arena 200, secret duel 1000 */
 	JM_Hud();
-	G_LogPrintf( "JM_End: %s kills %i lives %i earned %i\n", won ? "won" : "lost", jmKills, jmLives, jmEarned );
+	G_LogPrintf( "JM_End: %s kills %i lives %i earned %i%s\n", won ? "won" : "lost", jmKills, jmLives, jmEarned, jm_boss.string[0] ? " secret" : "" );
 	/* a picture of this moment for the end screen (the menu blurs it); the player and the server are one game */
 	trap_SendConsoleCommand( EXEC_APPEND, "screenshot\n" );
-	JM_Say( won ? "^3ARENA CLEARED" : "^1YOU DIED" );
+	JM_Say( won ? ( jm_boss.string[0] ? "^3SECRET SITH LORD DEFEATED" : "^3ARENA CLEARED" ) : "^1YOU DIED" );
 }
 
 void JM_PlayerDie( gentity_t *self, gentity_t *attacker ) {
@@ -193,7 +199,10 @@ void JM_RunFrame( void ) {
 	/* wave size 1-3; a 3 is rare (about 1 match in 3 sees one) */
 	size = jmWave < jmPlanCount ? jmPlan[jmWave] : 1;
 	if ( size > jm_target.integer - jmKills ) size = jm_target.integer - jmKills;
-	for ( i = 0; i < size && jmPoolCount; i++ ) {
+	if ( jm_boss.string[0] && jmWave == jmPlanCount - 1 ) {
+		trap_SendConsoleCommand( EXEC_APPEND, va( "addbot \"%s\" 5 red\n", jm_boss.string ) );
+		JM_Say( "^1A SITH LORD APPEARS" );
+	} else for ( i = 0; i < size && jmPoolCount; i++ ) {
 		trap_SendConsoleCommand( EXEC_APPEND, va( "addbot \"%s\" %i red\n", jmPool[Q_irand( 0, jmPoolCount - 1 )], jm_skill.integer ) );
 	}
 	jmWave++; jmNextWave = 0; jmGraceUntil = level.time + 4000; jmWaveSeen = 0;
