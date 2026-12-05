@@ -30,6 +30,12 @@ feature, in this order:
    worked out; (c) players turn SAC off (not wanted).
    Also confirm the **original, unchanged** game started from our private
    copy folder runs with SAC ON (expected yes - same files - but untested).
+   **Update 2026-12-05:** the original SP and MP games run from a private
+   copy with SAC ON (tested on Marcin's PC; the Steam exes need a
+   `steam_appid.txt` with `6020` next to them). Keep/cut list for a version
+   without new program files, and the open tests: `docs/SCOPE-SAC.md`.
+   Waiting for Marcin to pick Route A (no new program files) or Route B
+   (signed OpenJK).
 2. Frame-rate vs jump physics check (high priority).
 3. Navigation check: SP NPCs on MP maps (arenas).
 4. Space check of the Rosh fight area in yavin1b.

@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-05 (SAC check on the PC)
+- Checked on Marcin's PC: SAC is on; original SP and MP run from a private copy (needs `steam_appid.txt`); our own unsigned exe/DLLs were blocked before (event log).
+- `docs/SCOPE-SAC.md`: keep / redesign / cut list for a version without new program files; `docs/SAC-RESEARCH.md`: web research on SAC and code signing.
+
 ## 2026-12-05 (night, last)
 - Sound picks recorded; in-place vs private copy question answered (no difference for SAC); copy-run check added to the start-here list.
 

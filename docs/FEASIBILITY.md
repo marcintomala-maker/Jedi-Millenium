@@ -15,6 +15,12 @@ exactly that.
   and Windows (Smart App Control on) let both run (his report). So the
   original unsigned 2003 programs are allowed; our own OpenJK builds are
   still unknown.
+- **Private copy checked (2026-12-05, on Marcin's PC, SAC on):** SP
+  (`+devmap yavin1b`, level loaded) and MP (`+devmap mp/ffa1`) run from a
+  copied `GameData`, no Code Integrity events. The Steam `jasp.exe`/`jamp.exe`
+  show "Steam Error - Application load error 5:0000065434" outside the Steam
+  folder; a `steam_appid.txt` containing `6020` next to them fixes it
+  (tested with Steam running). Details: `docs/SCOPE-SAC.md`.
 - Game data (`GameData\base`):
   - `assets0.pk3` 562 MB, 15,346 files: sounds, 1,168 ICARUS scripts, music,
     strings, videos, 34 SP maps + 23 MP maps, level shots.

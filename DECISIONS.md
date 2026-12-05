@@ -2,6 +2,12 @@
 
 Why things are the way they are. Newest first.
 
+## 2026-12-05 (SAC check on the PC)
+- No new decision. Open for Marcin: **Route A** (original exes + data +
+  MP QVM, cut list in `docs/SCOPE-SAC.md`) or **Route B** (signed OpenJK).
+- Fact for the launcher: the private copy needs `steam_appid.txt` (`6020`)
+  for the Steam version (tested).
+
 ## 2026-12-05 (night, last) - sounds and SAC question
 - Sounds: wave banner = `sound/weapons/saber/enemy_saber_on`; money lands in
   counter = `sound/interface/menuroam`; no count-up tick.
