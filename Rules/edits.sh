@@ -51,5 +51,6 @@ perl -0pi -e 's/(\tif \( !attacker \)\n\t\treturn;\n)/$1\n\tJM_PlayerDie( self, 
 grep -q 'JM_PlayerDie( self, attacker );' "$G/g_combat.c"
 perl -0pi -e 's/(void respawn\( gentity_t \*ent \) \{\n)/$1\t{ int jmb = JM_BlockRespawn( ent ); if ( jmb ) { if ( jmb == 2 ) MaintainBodyQueue( ent ); return; } }\n/' "$G/g_client.c"
 grep -q 'JM_BlockRespawn( ent )' "$G/g_client.c"
-perl -0pi -e 's/(\t\/\/ see if it is time to end the level\n\tCheckExitRules\(\);\n)/\tJM_RunFrame();\n\n$1/' "$G/g_main.c"
+# (the same comment is also in CalculateRanks: anchor on CheckTournament, which only G_RunFrame has before it)
+perl -0pi -e 's/(\tCheckTournament\(\);\n\n\t\/\/ see if it is time to end the level\n\tCheckExitRules\(\);\n)/\tJM_RunFrame();\n$1/' "$G/g_main.c"
 grep -q 'JM_RunFrame();' "$G/g_main.c"
