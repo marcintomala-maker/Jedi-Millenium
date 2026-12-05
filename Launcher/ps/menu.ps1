@@ -224,7 +224,7 @@ function Start-Mode($mode) {
         if (Test-Path -LiteralPath $pk) {
             Copy-Item -LiteralPath $pk -Destination (Join-Path $GAME 'base\jm_rules.pk3') -Force
             $rules = "+set vm_game 1 +set sv_pure 0 +set jm_weapons $($st.weapons)"
-            if ($st.force) { $rules += " +set forcepowers `"$($st.force)`" +set g_maxForceRank 7" }
+            if ($st.force) { $rules += " +set jm_force $($st.force)" }   # 18 digits, one level 0-3 per force power
         }
         $p = Start-JA 'jamp.exe' 'jm_start.cfg' $cfg "+set fs_homepath `"$GAME`" +set g_gametype $gt $lim +set timelimit 0 +set g_doWarmup 0 +set g_weaponDisable 524279 +set g_duelWeaponDisable 524279 +set g_spskill $skill +set name Player $rules"
     }
