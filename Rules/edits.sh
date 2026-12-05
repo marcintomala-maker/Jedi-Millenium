@@ -48,6 +48,9 @@ grep -q 'arg++; count++;' "$G/bg_lib.c"
 perl -0pi -e 's/(int BG_ParseAnimationEvtFile\( const char \*as_filename, int animFileIndex, int eventFileIndex \)\s*\n\{.*?)\tchar\t\ttext\[80000\];/$1\tstatic char\tjmEvtText[3][80000];\n\tchar\t\t*text = jmEvtText[bg_animParseIncluding < 2 ? bg_animParseIncluding : 2];/s' "$G/bg_panimate.c"
 sed -i 's/if ( len >= sizeof( text ) - 1 )/if ( len >= 80000 - 1 )/' "$G/bg_panimate.c"
 grep -q 'jmEvtText\[3\]\[80000\]' "$G/bg_panimate.c"
+# the QVM assembler can't store initialized 16-bit values: vehDamageData's two shorts become ints
+perl -0pi -e 's/(\tconst char\t\*itemName;\n)\tshort\theavyDamage;\n\tshort\tlightDamage;/$1\tint\theavyDamage;\n\tint\tlightDamage;/' "$M/cgame/cg_draw.c"
+grep -q 'int	heavyDamage;' "$M/cgame/cg_draw.c"
 # the 2003 game's VM can only copy blocks whose size is a multiple of 4
 sed -i 's/guid\[33\] = {0};/guid[36] = {0};/' "$G/g_client.c"
 
