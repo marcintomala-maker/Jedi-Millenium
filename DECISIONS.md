@@ -1,6 +1,18 @@
-﻿# Decisions
+# Decisions
 
 Why things are the way they are. Newest first.
+
+## 2026-12-05 (multiplayer rules)
+- **Our multiplayer rules are a QVM built from OpenJK's 2013 game code.**
+  Raven's own GPL release turned out to be partly C++ (Xbox era), which the
+  QVM compiler can't build; OpenJK had made the same code plain C by July
+  2013, before its engine changes. We use only that game code (GPLv2, stays
+  public), never the OpenJK engine: the player runs the original `jamp.exe`.
+- **Engine call numbers come from the retail game itself**: Raven's old
+  `g_syscalls.asm` was out of date; ours is generated and matches the
+  retail `jampgamex86.dll`.
+- **Bought weapons and powers in the arenas need these rules** (answered
+  2026-12-05); Difficulty sets bot skill 2-5.
 
 ## 2026-12-05 (first build)
 - **Build started** (Marcin: "lets try to build that thing"). Player folder

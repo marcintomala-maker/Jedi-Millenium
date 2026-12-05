@@ -1,4 +1,9 @@
-﻿# Changelog
+# Changelog
+
+## 2026-12-05 (our own multiplayer rules file)
+- `Rules/`: the multiplayer game code built as a QVM (bytecode the original `jamp.exe` runs itself, not a Windows program) by GitHub Actions (`.github/workflows/rules.yml`); download from the `rules-latest` release.
+- Source: OpenJK's July 2013 game code (plain C, GPLv2) + Raven's `bg_lib.c`; our edits in `Rules/edits.sh` and `Rules/src` (QVM settings, small C library, engine call table generated from OpenJK and checked against the retail game DLL: all 149 calls it uses match). Compiler q3lcc patched for 4-byte aligned variables (the 2003 VM needs it).
+- Tested on Windows 11 with SAC on (0 blocks): original `jamp.exe` loads it with `+set vm_game 1` and prints `Jedi Millenium rules loaded`; Free For All on mp/ffa1 ran 150 s with 4 bots, the player joined, bots fought (2 saber kills logged). Not yet tested: Duel, long matches, the menu using it.
 
 ## 2026-12-05 (shareable zip, bots)
 - Free Arena: 5-7 bots (random), exact bot names from the game's bot list (fixed: some Republic names were wrong). Tested: 7 bots joined.

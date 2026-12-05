@@ -25,7 +25,7 @@ also GOG), by Marcin Tomala. Free to share with friends.
   our own data: a `.cmd` launcher, PowerShell text files (run through `iex`,
   as in UT Millenium), game data packs, level scripts compiled by
   `Tools/ibi_compile.ps1`, and later multiplayer rules as QVM bytecode.
-  No OpenJK, no rebuilt engine.
+  No OpenJK engine, no rebuilt engine. (The multiplayer rules QVM is built from OpenJK's 2013 *game code*, see Rules/ and DECISIONS.md.)
 - Never redistribute original game files (no `assets*.pk3`, no game exes/DLLs,
   no extracted art or sounds in the repo or zip). The launcher reads the
   player's own install, untouched, and makes a small private copy of the
