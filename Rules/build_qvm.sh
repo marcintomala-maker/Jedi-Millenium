@@ -51,7 +51,7 @@ bash "$HERE/edits.sh" "$G"
 if [ -d "$HERE/src" ]; then cp -r "$HERE/src/." "$G/"; fi
 
 # OpenJK's game file list (g_main first, bg_lib added, g_syscalls.c replaced by the asm)
-FILES="game/g_main game/bg_lib game/jm_vmlib game/ai_main game/ai_util game/ai_wpnav game/AnimalNPC game/bg_g2_utils game/bg_misc
+FILES="game/g_main game/bg_lib game/jm_vmlib game/jm_rules game/ai_main game/ai_util game/ai_wpnav game/AnimalNPC game/bg_g2_utils game/bg_misc
  game/bg_panimate game/bg_pmove game/bg_saber game/bg_saberLoad game/bg_saga game/bg_slidemove game/bg_vehicleLoad
  game/bg_weapons game/FighterNPC game/g_active game/g_bot game/g_client game/g_cmds game/g_combat game/g_cvar
  game/g_exphysics game/g_ICARUScb game/g_items game/g_log game/g_mem game/g_misc game/g_missile game/g_mover

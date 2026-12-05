@@ -41,3 +41,8 @@ sed -i 's/guid\[33\] = {0};/guid[36] = {0};/' "$G/g_client.c"
 # proof that our rules are running: a line in the console when the game starts
 sed -i '/------- Game Initialization -------/a G_Printf ("Jedi Millenium rules loaded\\n");' "$G/g_main.c"
 grep -q 'Jedi Millenium rules loaded' "$G/g_main.c"
+sed -i '/Jedi Millenium rules loaded/a JM_Init();' "$G/g_main.c"
+printf '\nvoid JM_Init( void );\nvoid JM_GiveLoadout( gentity_t *ent );\n' >> "$G/g_local.h"
+# owned weapons: given right after the normal spawn weapons
+perl -0pi -e 's/(\n\tif \( client->sess.sessionTeam == TEAM_SPECTATOR \)\s*\n\t\{\n\t\tclient->ps.stats\[STAT_WEAPONS\] = 0;)/\n\tJM_GiveLoadout( ent );$1/' "$G/g_client.c"
+grep -q 'JM_GiveLoadout( ent );' "$G/g_client.c"
