@@ -67,9 +67,9 @@ public class JMForm : Form { public JMForm(){ DoubleBuffered=true; SetStyle(Cont
 
 # ---------------------------------------------------------------- stats
 $STATS = Join-Path $DATA 'stats.txt'
-$st = @{ credits = 0; k_force = 0; k_soldier = 0; k_droid = 0; w_mission = 0; w_arena = 0; diff = 1; enemy = 'Sith'; buy_w = 0; buy_f = ''; ch_model = 'jedi_zf'; ch_head = 'head_b1'; ch_torso = 'torso_b1'; ch_lower = 'lower_b1'; ch_r = 255; ch_g = 255; ch_b = 255; saber_color = 'orange'; saber = 'single_1' }
+$st = @{ credits = 0; k_force = 0; k_soldier = 0; k_droid = 0; w_mission = 0; w_arena = 0; diff = 1; enemy = 'Sith'; buy_w = 0; buy_f = ''; ch_model = 'jedi_zf'; ch_head = 'head_b1'; ch_torso = 'torso_b1'; ch_lower = 'lower_b1'; ch_r = 255; ch_g = 255; ch_b = 255; saber_color = 'orange'; saber = 'single_1'; off_m = ''; off_f = ''; off_d = ''; music = 1; windowed = 0 }
 if (Test-Path -LiteralPath $STATS) { foreach ($l in Get-Content -LiteralPath $STATS) { $kv = $l.Split('=', 2); if ($kv.Count -eq 2) { $st[$kv[0]] = $kv[1] } } }
-foreach ($k in 'credits', 'k_force', 'k_soldier', 'k_droid', 'w_mission', 'w_arena', 'diff', 'buy_w', 'ch_r', 'ch_g', 'ch_b') { $st[$k] = [int]$st[$k] }
+foreach ($k in 'credits', 'k_force', 'k_soldier', 'k_droid', 'w_mission', 'w_arena', 'diff', 'buy_w', 'ch_r', 'ch_g', 'ch_b', 'music', 'windowed') { $st[$k] = [int]$st[$k] }
 $st.Remove('weapons'); $st.Remove('force')   # old test keys, replaced by the Shop's buy_w / buy_f
 function Save-Stats { Set-Content -LiteralPath $STATS -Value ($st.Keys | Sort-Object | ForEach-Object { "$_=$($st[$_])" }) -Encoding ASCII }
 
@@ -92,7 +92,7 @@ function New-Sound($p, $vol) { $m = New-Object System.Windows.Media.MediaPlayer;
 $sndClick = New-Sound 'sound/interface/button1.mp3' 0.8
 $sndHover = New-Sound 'sound/interface/menuroam.mp3' 0.5
 $music = New-Object System.Windows.Media.MediaPlayer
-try { $music.Open([Uri](Get-Cached 'music/t2_dpred/impbaseb_action.mp3')); $music.Volume = 0.35; $music.Play() } catch { Write-Log "no music: $_" }
+try { $music.Open([Uri](Get-Cached 'music/t2_dpred/impbaseb_action.mp3')); $music.Volume = 0.35; if ($st.music) { $music.Play() } } catch { Write-Log "no music: $_" }
 
 # ---------------------------------------------------------------- layout (600 x 1000 design units)
 $LW = 600; $LH = 1000
@@ -375,6 +375,63 @@ function Get-CharArgs {
     $sp = $SPECIES | Where-Object { $_.m -eq $st.ch_model } | Select-Object -First 1
     "+set g_char_model $($st.ch_model) +set g_char_skin_head $($st.ch_head) +set g_char_skin_torso $($st.ch_torso) +set g_char_skin_legs $($st.ch_lower) +set g_char_color_red $($st.ch_r) +set g_char_color_green $($st.ch_g) +set g_char_color_blue $($st.ch_b) +set g_saber $($st.saber) +set g_saber_color $($st.saber_color) +set sex $($sp.sex) +set snd $($st.ch_model)"
 }
+# ---------------------------------------------------------------- settings (4:3)
+$MISSION_NAMES = @{ t1_fatal = 'Bakura - Emergency Assistance'; t1_inter = 'Academy - Kyle''s Lesson'; t1_rail = 'Corellia - Cult Investigation'; t1_sour = 'Tatooine - Mercenary Activity'; t1_surprise = 'Tatooine - Droid Recovery'
+    t2_dpred = 'Dosuun - Cult Investigation'; t2_rancor = 'Nar Kreeta - Rescue Mission'; t2_rogue = 'Coruscant - Capture Crime Lord'; t2_wedge = 'Kril''dor - Covert Operation'
+    t3_byss = 'Byss - Force Theft'; t3_hevil = 'Yalara - Dismantle Device'; t3_rift = 'Chandrila - Cult Sighting'; t3_stamp = 'Tanaab - Cult Investigation'
+    hoth2 = 'Hoth - Base Under Attack'; hoth3 = 'Hoth - Escape'; vjun1 = 'Vjun - Approach'; vjun2 = 'Vjun - Inside the Base'; vjun3 = 'Vjun - Rosh'; taspir1 = 'Taspir - The Way In'; kor1 = 'Korriban - Valley'; kor2 = 'Korriban - Tomb' }
+function Get-Pool($all, $key) { $off = @($st[$key] -split ',' | Where-Object { $_ }); $on = @($all | Where-Object { $off -notcontains $_ }); if ($on) { $on } else { $all } }
+function Get-SettingsButtons {
+    $l = @(); for ($i = 0; $i -lt $MISSIONS.Count; $i++) { $l += @{ id = "m$i"; r = @(34, (124 + $i * 25), 440, 23) } }
+    $l += @{ id = 'mall'; r = @(320, 98, 70, 22) }, @{ id = 'mnone'; r = @(400, 98, 80, 22) }
+    for ($i = 0; $i -lt $FFA.Count; $i++) { $l += @{ id = "f$i"; r = @((530 + ($i % 3) * 145), (124 + [Math]::Floor($i / 3) * 28), 140, 24) } }
+    for ($i = 0; $i -lt $DUEL.Count; $i++) { $l += @{ id = "d$i"; r = @((530 + ($i % 3) * 145), (232 + [Math]::Floor($i / 3) * 28), 140, 24) } }
+    $l += @{ id = 'music'; r = @(530, 420, 300, 26) }, @{ id = 'windowed'; r = @(530, 456, 420, 26) }, @{ id = 'back'; r = @(800, 680, 170, 46) }
+    $l
+}
+function Draw-Check($g, $x, $y, $on, $text, $px = 15) {
+    Draw-Frame $g $x ($y + 2) 18 18 $img.small $GOLD 1 0.95
+    if ($on) { $pen = New-Object Drawing.Pen $GOLD, 3; $g.DrawLines($pen, [Drawing.PointF[]]@((New-Object Drawing.PointF ($x + 3), ($y + 11)), (New-Object Drawing.PointF ($x + 8), ($y + 16)), (New-Object Drawing.PointF ($x + 16), ($y + 4)))) }
+    $ergo.Text($g, $x + 28, $y + 1, $text, $px / $ergo.pt, $(if ($on) { $WHITE } else { $GREY }), 1, $true)
+}
+function Build-Settings {
+    $b = New-Object Drawing.Bitmap $SW, $SH; $g = [Drawing.Graphics]::FromImage($b); $g.InterpolationMode = 'HighQualityBicubic'; $g.SmoothingMode = 'AntiAlias'
+    $g.DrawImage($img.bg, 0, -125, 1000, 1000); [JM]::Draw($g, $img.stars, 0, 0, 2000, 1000, 0.55)
+    $g.FillRectangle((New-Object Drawing.SolidBrush ($C::FromArgb(150, 0, 0, 10))), 0, 0, $SW, $SH)
+    $sc = 1 / $ergo.pt
+    $hope.Text($g, 30, 22, 'SETTINGS', 46 / $hope.pt, $GOLD, 1, $true)
+    $ergo.Text($g, 370, 42, 'Ticked = can come up. At least one always stays on.', 15 * $sc, $GREY, 1, $true)
+    Draw-Frame $g 20 92 474 576 $img.small $BLUE 1 0.85; $ergo.Text($g, 34, 100, 'MISSIONS', 18 * $sc, $YEL, 1, $true)
+    Draw-Frame $g 320 98 70 22 $img.small $GOLD 1 0.95; Draw-Label $g $hope 320 101 70 'ALL' 13 $GOLD
+    Draw-Frame $g 400 98 80 22 $img.small $GOLD 1 0.95; Draw-Label $g $hope 400 101 80 'NONE' 13 $GOLD
+    $off = @($st.off_m -split ','); for ($i = 0; $i -lt $MISSIONS.Count; $i++) { $m = $MISSIONS[$i]; Draw-Check $g 34 (124 + $i * 25) ($off -notcontains $m) $MISSION_NAMES[$m] 14 }
+    Draw-Frame $g 506 92 474 576 $img.small $BLUE 1 0.85; $ergo.Text($g, 520, 100, 'FREE ARENA MAPS', 18 * $sc, $YEL, 1, $true)
+    $off = @($st.off_f -split ','); for ($i = 0; $i -lt $FFA.Count; $i++) { Draw-Check $g (530 + ($i % 3) * 145) (124 + [Math]::Floor($i / 3) * 28) ($off -notcontains $FFA[$i]) "Arena $($i + 1)" 14 }
+    $ergo.Text($g, 520, 208, 'DUEL ARENA MAPS', 18 * $sc, $YEL, 1, $true)
+    $off = @($st.off_d -split ','); for ($i = 0; $i -lt $DUEL.Count; $i++) { Draw-Check $g (530 + ($i % 3) * 145) (232 + [Math]::Floor($i / 3) * 28) ($off -notcontains $DUEL[$i]) "Duel $($i + 1)" 14 }
+    $ergo.Text($g, 520, 392, 'GAME', 18 * $sc, $YEL, 1, $true)
+    Draw-Check $g 530 420 ([bool]$st.music) 'Menu music'
+    Draw-Check $g 530 456 ([bool]$st.windowed) 'Play in a window (off = full screen)'
+    $ergo.Text($g, 520, 500, 'Graphics: the game runs at your screen''s size,', 13 * $sc, $GREY, 1, $true)
+    $ergo.Text($g, 520, 520, 'nothing to set up.', 13 * $sc, $GREY, 1, $true)
+    Draw-Frame $g 800 680 170 46 $img.big $GOLD 2 1; Draw-Label $g $hope 800 690 170 'BACK' 26 $GOLD
+    $g.Dispose(); $b
+}
+function Switch-Off($key, $all, $name) {
+    $off = [Collections.ArrayList]@($st[$key] -split ',' | Where-Object { $_ })
+    if ($off -contains $name) { $off.Remove($name) } elseif ($off.Count -lt $all.Count - 1) { [void]$off.Add($name) } else { Show-Note @((Line 'ONE MUST STAY ON' 30 $GOLD)) 2; return }
+    $st[$key] = $off -join ','
+}
+function Invoke-SettingsClick($id) {
+    if ($id -match '^m(\d+)$') { Switch-Off 'off_m' $MISSIONS $MISSIONS[[int]$Matches[1]] }
+    elseif ($id -eq 'mall') { $st.off_m = '' }
+    elseif ($id -eq 'mnone') { $st.off_m = ($MISSIONS | Select-Object -Skip 1) -join ',' }
+    elseif ($id -match '^f(\d+)$') { Switch-Off 'off_f' $FFA $FFA[[int]$Matches[1]] }
+    elseif ($id -match '^d(\d+)$') { Switch-Off 'off_d' $DUEL $DUEL[[int]$Matches[1]] }
+    elseif ($id -eq 'music') { $st.music = 1 - $st.music; if ($st.music) { $music.Play() } else { $music.Pause() } }
+    elseif ($id -eq 'windowed') { $st.windowed = 1 - $st.windowed }
+    Save-Stats; $script:setBmp = Build-Settings
+}
 # ---------------------------------------------------------------- end screen (4:3, after every match)
 # The match's last screenshot, blurred and darkened, behind the result (DECISIONS: dark background with the map's screenshot blurred).
 function Build-End($r) {
@@ -412,6 +469,7 @@ function Set-View($v) {
     $script:view = $v; $script:hover = $null; $script:note = $null
     if ($v -eq 'end') { $script:VW = $SW; $script:VH = $SH; $script:btns = @(@{ id = 'continue'; r = @(400, 640, 200, 56) }); $script:endBmp = Build-End $script:result; $script:Z = [Math]::Min(1.0, [Math]::Min(($wa.Height - 60) / $SH, ($wa.Width - 40) / $SW)) }
     elseif ($v -eq 'char') { if (-not $script:speciesIcon) { $script:speciesIcon = @{}; foreach ($s in $SPECIES) { $script:speciesIcon[$s.m] = [JM]::Load("models/players/$($s.m)/icon_head_a1") } }; $script:VW = $SW; $script:VH = $SH; $script:btns = Get-CharButtons; $script:charBmp = Build-Char; $script:Z = [Math]::Min(1.0, [Math]::Min(($wa.Height - 60) / $SH, ($wa.Width - 40) / $SW)) }
+    elseif ($v -eq 'set') { $script:VW = $SW; $script:VH = $SH; $script:btns = Get-SettingsButtons; $script:setBmp = Build-Settings; $script:Z = [Math]::Min(1.0, [Math]::Min(($wa.Height - 60) / $SH, ($wa.Width - 40) / $SW)) }
     elseif ($v -eq 'shop') { $script:VW = $SW; $script:VH = $SH; $script:btns = Get-ShopButtons; $script:shopBmp = Build-Shop; $script:Z = [Math]::Min(1.0, [Math]::Min(($wa.Height - 60) / $SH, ($wa.Width - 40) / $SW)) }
     else { $script:VW = $LW; $script:VH = $LH; $script:btns = $buttons; $script:menuBmp = Build-Menu; $script:Z = [Math]::Min(1.0, ($wa.Height - 60) / $LH) }
     $form.ClientSize = New-Object Drawing.Size ([int]($script:VW * $script:Z)), ([int]($script:VH * $script:Z))
@@ -426,7 +484,7 @@ $form.Add_Shown({ [void][JM]::ShowWindow($form.Handle, 5); $form.Activate() })
 try { $form.Icon = [Drawing.Icon]::ExtractAssociatedIcon((Join-Path $GAME 'jasp.exe')) } catch {}
 $form.Add_Paint({
         $g = $_.Graphics; $g.ScaleTransform($script:Z, $script:Z); $g.InterpolationMode = 'Bilinear'
-        $g.DrawImageUnscaled($(switch ($script:view) { 'shop' { $script:shopBmp } 'char' { $script:charBmp } 'end' { $script:endBmp } default { $script:menuBmp } }), 0, 0)
+        $g.DrawImageUnscaled($(switch ($script:view) { 'shop' { $script:shopBmp } 'char' { $script:charBmp } 'set' { $script:setBmp } 'end' { $script:endBmp } default { $script:menuBmp } }), 0, 0)
         $kx = $script:VW / $LW; $ky = $script:VH / $LH
         $t = [Environment]::TickCount / 1000.0
         foreach ($p in $parts) {
@@ -447,12 +505,12 @@ function Show-Note($lines, $sec = 4) { $script:note = $lines; $script:noteUntil 
 function Line($t, $px = 30, $col = $WHITE, $f = $null) { @{ t = $t; px = $px; c = $col; f = $(if ($f) { $f } else { $hope }) } }
 
 # ---------------------------------------------------------------- starting the game
-function Get-ScreenSize { $b = [Windows.Forms.Screen]::PrimaryScreen.Bounds; @($b.Width, $b.Height) }
+function Get-ScreenSize { $b = [Windows.Forms.Screen]::PrimaryScreen.Bounds; if ($st.windowed) { $w = [int]($b.Width * 0.8); @($w, [int]($w * $b.Height / $b.Width)) } else { @($b.Width, $b.Height) } }   # Settings: a window at 80% of the screen
 function Start-JA($exe, $cfgName, $cfgText, $extra) {
     $s = Get-ScreenSize
     Set-Content -LiteralPath (Join-Path $GAME "base\$cfgName") -Value $cfgText -Encoding ASCII
     foreach ($f in 'base\qconsole.log', 'base\games.log') { $p = Join-Path $GAME $f; if (Test-Path -LiteralPath $p) { Remove-Item -LiteralPath $p } }
-    $args = "+set fs_cdpath `"$JA`" +set fs_basepath `"$GAME`" $(if ($exe -eq 'jasp.exe') { "+set r_mode -1 +set r_customwidth $($s[0]) +set r_customheight $($s[1]) +set r_fullscreen 1" } else { '+set r_mode 4 +set r_fullscreen 0' }) $extra +exec $cfgName"
+    $args = "+set fs_cdpath `"$JA`" +set fs_basepath `"$GAME`" $(if ($exe -eq 'jasp.exe') { "+set r_mode -1 +set r_customwidth $($s[0]) +set r_customheight $($s[1]) +set r_fullscreen $(1 - $st.windowed)" } else { '+set r_mode 4 +set r_fullscreen 0' }) $extra +exec $cfgName"
     Write-Log "start $exe $args"
     $env:__COMPAT_LAYER = 'HighDpiAware'
     $p = Start-Process -FilePath (Join-Path $GAME $exe) -WorkingDirectory $GAME -ArgumentList $args -PassThru
@@ -498,7 +556,7 @@ function Start-Mode($mode) {
     $music.Pause()
     $diff = $st.diff; $map = $null
     if ($mode -in 'mission', 'tutorial') {
-        $map = $(if ($mode -eq 'tutorial') { 'yavin2' } else { $MISSIONS | Get-Random })
+        $map = $(if ($mode -eq 'tutorial') { 'yavin2' } else { Get-Pool $MISSIONS 'off_m' | Get-Random })
         $char = Get-CharArgs
         if ($env:JM_TESTMAP -and $mode -eq 'mission') { $map = $env:JM_TESTMAP }   # automatic tests only
         Set-CutsceneSwap $map ($mode -eq 'mission' -and $st.enemy -eq 'Republic')
@@ -514,7 +572,7 @@ function Start-Mode($mode) {
         if ($env:JM_TESTCFG) { $cfg += $env:JM_TESTCFG.Replace(';', "`r`n") + "`r`n" }   # automatic tests only
         $p = Start-JA 'jasp.exe' 'jm_start.cfg' $cfg "+set g_spskill $diff $char"
     } else {
-        $map = $(if ($mode -eq 'ffa') { $FFA | Get-Random } else { $DUEL | Get-Random }); $skill = $diff + 2   # bot skill 2-5 from Difficulty
+        $map = $(if ($mode -eq 'ffa') { Get-Pool $FFA 'off_f' | Get-Random } else { Get-Pool $DUEL 'off_d' | Get-Random }); $skill = $diff + 2   # bot skill 2-5 from Difficulty
         $sz = Get-ScreenSize
         # our multiplayer rules (Mod\jm_rules.pk3, built from Rules/): owned weapons and powers, kill target, lives, Duel Arena waves
         $pk = Join-Path $DATA 'Mod\jm_rules.pk3'; $useRules = Test-Path -LiteralPath $pk
@@ -541,7 +599,7 @@ function Start-Mode($mode) {
         $botCmds = ''
         if ($n) { $pool = @($BOTS[$st.enemy] | Get-Random -Count 99); while ($pool.Count -lt $n) { $pool += $BOTS[$st.enemy] | Get-Random }; $botCmds = ($pool[0..($n - 1)] | ForEach-Object { "addbot `"$_`" $skill" }) -join "`r`n" }
         # multiplayer crashes if it starts in a custom (widescreen) mode, so it starts small and switches after the map is up (tested)
-        $cfg = "set logfile 2`r`nset g_log games.log`r`nset g_logSync 1`r`nmap $map`r`nwait 200`r`n$botCmds`r`nset r_mode -1`r`nset r_customwidth $($sz[0])`r`nset r_customheight $($sz[1])`r`nset r_fullscreen 1`r`nvid_restart`r`nwait 100`r`nteam $team`r`n"
+        $cfg = "set logfile 2`r`nset g_log games.log`r`nset g_logSync 1`r`nmap $map`r`nwait 200`r`n$botCmds`r`nset r_mode -1`r`nset r_customwidth $($sz[0])`r`nset r_customheight $($sz[1])`r`nset r_fullscreen $(1 - $st.windowed)`r`nvid_restart`r`nwait 100`r`nteam $team`r`n"
         if ($env:JM_TESTCFG) { $cfg += $env:JM_TESTCFG.Replace(';', "`r`n") + "`r`n" }   # automatic tests only: extra game commands
         $p = Start-JA 'jamp.exe' 'jm_start.cfg' $cfg "+set fs_homepath `"$GAME`" +set g_gametype $gt +set timelimit 0 +set g_doWarmup 0 +set g_weaponDisable 524279 +set g_duelWeaponDisable 524279 +set g_spskill $skill +set g_forcerespawn 3 +set name Player +set model $($st.ch_model) +set char_color_red $($st.ch_r) +set char_color_green $($st.ch_g) +set char_color_blue $($st.ch_b) +set saber1 $($st.saber) +set color1 $([array]::IndexOf(@($SABER_COLORS | ForEach-Object { $_.n }), $st.saber_color)) $rules"   # back in 3 s after a death
     }    $script:run = @{ p = $p; mode = $mode; map = $map; seen = 0; done = $false; kills = 0; earned = 0; won = $false; died = $false; started = (Get-Date); endAt = $null; rules = ($mode -in 'ffa', 'duel' -and $useRules); buy = $buy; lvSeen = @{}; gave = $false }
@@ -591,13 +649,14 @@ function End-Game {
     Save-Stats; Write-Log ("game over mode={0} map={1} kills={2} won={3} earned={4}" -f $gm.mode, $gm.map, $gm.kills, $gm.won, $earn)
     $script:menuBmp = Build-Menu
     Set-View 'end'
-    $form.Show(); [void][JM]::ShowWindow($form.Handle, 5); $form.Activate(); $music.Play()
+    $form.Show(); [void][JM]::ShowWindow($form.Handle, 5); $form.Activate(); if ($st.music) { $music.Play() }
 }
 
 $form.Add_MouseClick({
         $ev = $_; $b = Find-Button $ev; if (-not $b) { return }; $sndClick.Fire()
         if ($script:view -eq 'end') { Set-View 'menu'; return }
         if ($script:view -eq 'shop') { if ($b.id -eq 'back') { Set-View 'menu' } else { Invoke-ShopClick $b.id }; return }
+        if ($script:view -eq 'set') { if ($b.id -eq 'back') { Set-View 'menu' } else { Invoke-SettingsClick $b.id }; return }
         if ($script:view -eq 'char') { if ($b.id -eq 'back') { Set-View 'menu' } else { Invoke-CharClick $b.id }; return }
         switch ($b.id) {
             'diff' { $d = $(if ($ev.X / $script:Z -lt 160) { -1 } else { 1 }); $st.diff = [Math]::Max(0, [Math]::Min(3, $st.diff + $d)); Save-Stats; $script:menuBmp = Build-Menu }
@@ -606,21 +665,21 @@ $form.Add_MouseClick({
                 $a = [Windows.Forms.MessageBox]::Show("Erase all your stats (kills, wins and credits)? This can't be undone.", 'Reset Stats', 'YesNo', 'Warning')
                 if ($a -eq 'Yes') { foreach ($k in 'credits', 'k_force', 'k_soldier', 'k_droid', 'w_mission', 'w_arena', 'buy_w') { $st[$k] = 0 }; $st.buy_f = ''; Save-Stats; $script:menuBmp = Build-Menu }
             }
-            { $_ -in 'mission', 'ffa', 'duel', 'tutorial' } { try { Start-Mode $b.id } catch { Write-Log ("start failed: $_ at " + $_.InvocationInfo.PositionMessage); $form.Show(); $music.Play(); Show-Note @((Line 'COULD NOT START' 34 $RED2), (Line 'Details are in launcher.log.' 20 $WHITE $ergo)) 4 } }
+            { $_ -in 'mission', 'ffa', 'duel', 'tutorial' } { try { Start-Mode $b.id } catch { Write-Log ("start failed: $_ at " + $_.InvocationInfo.PositionMessage); $form.Show(); if ($st.music) { $music.Play() }; Show-Note @((Line 'COULD NOT START' 34 $RED2), (Line 'Details are in launcher.log.' 20 $WHITE $ergo)) 4 } }
             'shop' { Set-View 'shop' }
             'character' { Set-View 'char' }
-            'settings' { Show-Note @((Line 'COMING SOON' 36 $GOLD), (Line 'This part is not built yet.' 22 $WHITE $ergo)) 3 }
+            'settings' { Set-View 'set' }
             'credits' { Show-Note @((Line 'JEDI MILLENIUM' 34 $GOLD), (Line 'by Marcin Tomala' 22 $WHITE $ergo), (Line 'Uses your own copy of Star Wars' 18 $GREY $ergo), (Line 'Jedi Knight: Jedi Academy (Raven / LucasArts)' 18 $GREY $ergo)) 6 }
             'exit' { $form.Close() }
         }
     })
 $form.KeyPreview = $true
-$form.Add_KeyDown({ if ($_.KeyCode -in 'Escape', 'Return', 'Space' -and $script:view -eq 'end') { $sndClick.Fire(); Set-View 'menu'; return }; if ($_.KeyCode -eq 'Escape' -and $script:view -in 'shop', 'char') { $sndClick.Fire(); Set-View 'menu' } })
+$form.Add_KeyDown({ if ($_.KeyCode -in 'Escape', 'Return', 'Space' -and $script:view -eq 'end') { $sndClick.Fire(); Set-View 'menu'; return }; if ($_.KeyCode -eq 'Escape' -and $script:view -in 'shop', 'char', 'set') { $sndClick.Fire(); Set-View 'menu' } })
 $timer = New-Object Windows.Forms.Timer; $timer.Interval = 50
 $timer.Add_Tick({
         if ($script:run) { Watch-Game; return }
         foreach ($p in $parts) { $p.y -= $p.v; if ($p.y -lt -10) { $p.y = $LH + 10; $p.x = $rnd.NextDouble() * $LW } }
-        if ($music.NaturalDuration.HasTimeSpan -and $music.Position -ge $music.NaturalDuration.TimeSpan) { $music.Position = [TimeSpan]::Zero; $music.Play() }
+        if ($st.music -and $music.NaturalDuration.HasTimeSpan -and $music.Position -ge $music.NaturalDuration.TimeSpan) { $music.Position = [TimeSpan]::Zero; $music.Play() }
         $form.Invalidate()
     })
 $timer.Start()
