@@ -45,6 +45,10 @@ also GOG), by Marcin Tomala. Free to share with friends.
 - Build the player folder with `Tools/make_dist.ps1` (default: Desktop).
 - Automate everything. Ask short and simple for any permission; "y" from
   Marcin means yes (push, merge, read repos, control the computer).
+- Build step by step. At the end of each step, report; "Y" from Marcin also
+  means "continue with the next production step".
+- The shared zip must set itself up on a friend's PC with no help (like UT
+  Millenium): unzip, run the launcher, done.
 - Save usage: prefer the shell over screenshots and clicking.
 - Follow `docs/DELIVERY.md` for every change.
 - At the end of each session update `CHANGELOG.md` and `DECISIONS.md`.

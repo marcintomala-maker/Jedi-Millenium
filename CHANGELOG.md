@@ -1,5 +1,9 @@
 ﻿# Changelog
 
+## 2026-12-05 (shareable zip, bots)
+- Free Arena: 5-7 bots (random), exact bot names from the game's bot list (fixed: some Republic names were wrong). Tested: 7 bots joined.
+- `make_dist.ps1 -Zip` builds `Desktop\Jedi-Millenium.zip`. Tested: unzipped with a downloaded-file mark, the launcher set itself up and opened the menu.
+
 ## 2026-12-05 (first playable build)
 - Launcher (`Launcher/`): setup window (finds Steam/GOG Jedi Academy, 7 MB private copy, Desktop shortcut) and the portrait main menu (game art, music, sounds, particles, stats, credits, difficulty, enemy side, Reset, Exit).
 - Modes from the menu: Mission (random from the pool), Tutorial (yavin2), Free Arena and Duel Arena (multiplayer, saber only, bots from the enemy side; kills and wins read from the game log, credits paid).

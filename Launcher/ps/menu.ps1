@@ -96,7 +96,8 @@ $MISSIONS = @('t1_fatal', 't1_inter', 't1_rail', 't1_sour', 't1_surprise', 't2_d
     't3_byss', 't3_hevil', 't3_rift', 't3_stamp', 'hoth2', 'hoth3', 'vjun1', 'vjun2', 'vjun3', 'taspir1', 'kor1', 'kor2')
 $FFA = @('mp/ffa1', 'mp/ffa2', 'mp/ffa3', 'mp/ffa4', 'mp/ffa5')
 $DUEL = 1..10 | ForEach-Object { "mp/duel$_" }
-$BOTS = @{ Sith = @('Reborn', 'Tavion', 'Desann', 'Alora', 'Cultist', 'Shadowtrooper'); Republic = @('Jedi', 'Luke', 'Kyle', 'Jan', 'Rosh', 'Jedi Trainer') }
+# exact names from the game's botfiles/bots.txt (all multiplayer bots)
+$BOTS = @{ Sith = @('Reborn', 'New Reborn', 'Reborn Master', 'Reborn Twin', 'Tavion', 'Desann', 'Alora', 'Cultist', 'Shadowtrooper'); Republic = @('Jedi', 'Jedi Trainer', 'Kyle Katarn', 'Luke Skywalker', 'Rosh Penin', 'Jan Ors', 'Morgan Katarn') }
 $buttons = @(
     @{ id = 'reset'; r = @(478, 212, 80, 22) }, @{ id = 'diff'; r = @(30, 350, 260, 80) }, @{ id = 'enemy'; r = @(310, 350, 260, 80) },
     @{ id = 'shop'; r = @(140, 450, 320, 58) }, @{ id = 'character'; r = @(60, 522, 230, 50) }, @{ id = 'settings'; r = @(310, 522, 230, 50) },
@@ -209,8 +210,10 @@ function Start-Mode($mode) {
         $p = Start-JA 'jasp.exe' 'jm_start.cfg' "set logfile 2`r`nset developer 1`r`nmap $map`r`n" "+set g_spskill $diff $char"
     } else {
         $gt = $(if ($mode -eq 'ffa') { 0 } else { 3 }); $map = $(if ($mode -eq 'ffa') { $FFA | Get-Random } else { $DUEL | Get-Random })
-        $n = $(if ($mode -eq 'ffa') { 5 } else { 3 }); $skill = $diff + 2
-        $bots = ($BOTS[$st.enemy] | Get-Random -Count $n | ForEach-Object { "addbot `"$_`" $skill" }) -join "`r`n"
+        # Free Arena: always crowded, 5 to 7 bots (the map holds 8 players); Duel: 3 waiting in line
+        $n = $(if ($mode -eq 'ffa') { Get-Random -Minimum 5 -Maximum 8 } else { 3 }); $skill = $diff + 2   # bot skill 2-5 from Difficulty
+        $pool = @($BOTS[$st.enemy] | Get-Random -Count 99); while ($pool.Count -lt $n) { $pool += $BOTS[$st.enemy] | Get-Random }
+        $bots = ($pool[0..($n - 1)] | ForEach-Object { "addbot `"$_`" $skill" }) -join "`r`n"
         $sz = Get-ScreenSize
         # multiplayer crashes if it starts in a custom (widescreen) mode, so it starts small and switches after the map is up (tested)
         $cfg = "set logfile 2`r`nset g_log games.log`r`nset g_logSync 1`r`nmap $map`r`nwait 200`r`n$bots`r`nset r_mode -1`r`nset r_customwidth $($sz[0])`r`nset r_customheight $($sz[1])`r`nset r_fullscreen 1`r`nvid_restart`r`nwait 100`r`nteam free`r`n"
