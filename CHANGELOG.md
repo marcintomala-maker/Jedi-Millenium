@@ -6,6 +6,7 @@
 - Arena loadout is now always: blaster pistol, saber skills and Force Jump full, the other non-team powers at level 1, plus what was bought.
 - Rules fix: a power at a level from the player's profile could stay switched off (seen with Pull); now every power with a level is switched on.
 - Checked: the "Player Configuration" pop-up does not show when an arena starts fullscreen from the menu (in-game screenshot 3 s in). Money now shows as 1,500 on every PC (no local number format).
+- Tested on Windows 11 with SAC on (0 blocks): bought the rocket launcher, Grip 2, Lightning 3 and Pull 2, got money back for Lightning 3 and the Concussion Rifle (credits right each time, saved at once), then started Free Arena from the menu: the game log showed the player with saber + blaster pistol + rocket launcher and all 16 non-team powers switched on, and the Shop was empty afterwards. Not checked on screen (the test reads the game log). Duel Arena wasn't re-run for this step.
 ## 2026-12-05 (arenas use our rules)
 - Free Arena and Duel Arena now load our rules file (`Mod\jm_rules.pk3`, copied into the private copy; `make_dist.ps1` downloads the latest build and packs it).
 - New rules: the player spawns with owned weapons and full ammo (`jm_weapons` bit mask) and owned force powers (`jm_force`, 18 digits); bots keep saber-only and their own powers. Saved in `stats.txt` as `weapons=` and `force=` (the Shop will fill them; Reset clears them).
