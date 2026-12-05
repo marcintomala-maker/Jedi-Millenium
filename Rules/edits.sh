@@ -1,8 +1,25 @@
 #!/bin/bash
 # Small edits to the multiplayer game code. $1 = codemp/game folder.
 set -euo pipefail
-G="$1"
+G="$1"; M="$(dirname "$G")"
 
+# --- QVM build: the QVM compiler is a plain C compiler from 2000 ---
+# "#pragma once" -> classic include guards
+for h in $(grep -rl --include='*.h' '^#pragma once' "$M"); do
+  g="JM_$(echo "${h#$M/}" | tr -c 'A-Za-z0-9\n' '_' | tr 'a-z' 'A-Z')"
+  sed -i "s/^#pragma once.*/#ifndef $g\n#define $g/" "$h"; printf '\n#endif\n' >> "$h"
+done
+# q_shared.h: inside a QVM use our settings instead of the system C headers
+Q="$M/qcommon/q_shared.h"
+sed -i 's|^#include <assert.h>|#ifdef Q3_VM\n#include "game/jm_vm.h"\n#else\n&|' "$Q"
+sed -i 's|^#include <stddef.h>|&\n#endif|' "$Q"
+sed -i 's|^\s*#include <stdint.h>|#ifndef Q3_VM\n&\n#endif|' "$Q"
+grep -q 'game/jm_vm.h' "$Q"
+sed -i 's|^#include <math.h>|#ifndef Q3_VM\n&\n#endif|' "$G/tri_coll_test.c"
+# Raven's bg_lib.c (from the older code layout)
+sed -i 's|^#include "q_shared.h"|#include "qcommon/q_shared.h"|' "$G/bg_lib.c"
+
+# --- our rules ---
 # proof that our rules are running: a line in the console when the game starts
 sed -i '/------- Game Initialization -------/a G_Printf ("Jedi Millenium rules loaded\\n");' "$G/g_main.c"
 grep -q 'Jedi Millenium rules loaded' "$G/g_main.c"
