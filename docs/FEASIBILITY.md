@@ -21,6 +21,12 @@ exactly that.
   show "Steam Error - Application load error 5:0000065434" outside the Steam
   folder; a `steam_appid.txt` containing `6020` next to them fixes it
   (tested with Steam running). Details: `docs/SCOPE-SAC.md`.
+- **MP maps in SP (2026-12-05, tested):** `devmap mp/ffa1` and `mp/ffa3`
+  load in the original `jasp.exe`; `npc spawn` Reborn/StormTrooper/
+  cultist_saber appear, move and fight in the open. SP navigation is built
+  only from waypoint entities in the map (strings in `jagamex86.dll`, no
+  `.nav` loading), and MP maps have none: chasing around corners is
+  untested and expected to fail. Details: `docs/ROUTE-A.md`.
 - Game data (`GameData\base`):
   - `assets0.pk3` 562 MB, 15,346 files: sounds, 1,168 ICARUS scripts, music,
     strings, videos, 34 SP maps + 23 MP maps, level shots.

@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-05 (Route A details)
+- Tested on Marcin's PC: MP maps ffa1/ffa3 load in the original SP game; SP enemies spawned there move and fight (short test, open area).
+- `docs/ROUTE-A.md`: feature-by-feature breakdown of the free path.
+
 ## 2026-12-05 (SAC check on the PC)
 - Checked on Marcin's PC: SAC is on; original SP and MP run from a private copy (needs `steam_appid.txt`); our own unsigned exe/DLLs were blocked before (event log).
 - `docs/SCOPE-SAC.md`: keep / redesign / cut list for a version without new program files; `docs/SAC-RESEARCH.md`: web research on SAC and code signing.
