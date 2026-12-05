@@ -9,12 +9,17 @@
                  these levels. Bots keep their own. */
 #include "g_local.h"
 
+static void JM_InitArena( void );
+
 static vmCvar_t jm_weapons;
 static vmCvar_t jm_force;
+static vmCvar_t jm_mode, jm_target, jm_lives, jm_pool, jm_skill;
+static int jmKicked[MAX_CLIENTS];
 
 void JM_Init( void ) {
 	trap_Cvar_Register( &jm_weapons, "jm_weapons", "0", 0 );
 	trap_Cvar_Register( &jm_force, "jm_force", "", 0 );
+	JM_InitArena();
 	G_Printf( "Jedi Millenium: owned weapons mask %i\n", jm_weapons.integer );
 }
 
@@ -23,6 +28,7 @@ void JM_GiveLoadout( gentity_t *ent ) {
 	gclient_t *client = ent->client;
 	int m, mask, lvl;
 
+	if ( ent - g_entities < MAX_CLIENTS ) jmKicked[ent - g_entities] = 0;   /* a new client in this slot */
 	if ( !client || ( ent->r.svFlags & SVF_BOT ) || client->sess.sessionTeam == TEAM_SPECTATOR ) {
 		return;
 	}
@@ -47,4 +53,108 @@ void JM_GiveLoadout( gentity_t *ent ) {
 		}
 	}
 	G_LogPrintf( "JM_Loadout: %i weapons %i force %i\n", (int)( ent - g_entities ), client->ps.stats[STAT_WEAPONS], client->ps.fd.forcePowersKnown );
+}
+
+/* ------------------------------------------------------------------ arenas
+   jm_mode    0 = normal game, 1 = Free Arena, 2 = Duel Arena (waves)
+   jm_target  kills needed to win
+   jm_lives   player lives (every death costs one)
+   jm_pool    enemy bot names for the waves, separated by |
+   jm_skill   bot skill for the waves
+   The player is the one human. Free Arena counts only the player's kills;
+   Duel Arena counts every enemy death (there are no allies). The launcher
+   reads JM_Kill / JM_End lines from games.log. */
+static int jmKills, jmLives, jmWave, jmNextWave, jmGraceUntil, jmEnded, jmExitAt;
+static char jmPool[16][40]; static int jmPoolCount;
+
+static void JM_InitArena( void ) {
+	char buf[MAX_CVAR_VALUE_STRING]; char *p, *s;
+	trap_Cvar_Register( &jm_mode, "jm_mode", "0", 0 );
+	trap_Cvar_Register( &jm_target, "jm_target", "20", 0 );
+	trap_Cvar_Register( &jm_lives, "jm_lives", "5", 0 );
+	trap_Cvar_Register( &jm_pool, "jm_pool", "Reborn", 0 );
+	trap_Cvar_Register( &jm_skill, "jm_skill", "3", 0 );
+	jmKills = 0; jmLives = jm_lives.integer; jmWave = 0; jmNextWave = 0; jmGraceUntil = 0; jmEnded = 0; jmExitAt = 0;
+	Q_strncpyz( buf, jm_pool.string, sizeof( buf ) );
+	jmPoolCount = 0; s = buf;
+	while ( *s && jmPoolCount < 16 ) {
+		p = strchr( s, '|' ); if ( p ) *p = 0;
+		Q_strncpyz( jmPool[jmPoolCount], s, sizeof( jmPool[0] ) ); jmPoolCount++;
+		if ( !p ) break;
+		s = p + 1;
+	}
+	if ( jm_mode.integer ) G_Printf( "Jedi Millenium arena: mode %i, %i kills, %i lives, %i enemy types\n", jm_mode.integer, jm_target.integer, jmLives, jmPoolCount );
+}
+
+static int JM_Human( void ) {
+	int i;
+	for ( i = 0; i < level.maxclients; i++ ) {
+		gentity_t *e = &g_entities[i];
+		if ( e->inuse && e->client && e->client->pers.connected == CON_CONNECTED && !( e->r.svFlags & SVF_BOT ) ) return i;
+	}
+	return -1;
+}
+
+static void JM_Say( const char *msg ) {
+	int h = JM_Human();
+	if ( h >= 0 ) trap_SendServerCommand( h, va( "cp \"%s\n\"", msg ) );
+}
+
+static void JM_End( qboolean won ) {
+	jmEnded = 1; jmExitAt = level.time + 4000;
+	G_LogPrintf( "JM_End: %s kills %i lives %i\n", won ? "won" : "lost", jmKills, jmLives );
+	JM_Say( won ? "^3ARENA CLEARED" : "^1YOU DIED" );
+}
+
+void JM_PlayerDie( gentity_t *self, gentity_t *attacker ) {
+	if ( !jm_mode.integer || jmEnded || !self->client || self->s.number >= MAX_CLIENTS ) return;
+	if ( !( self->r.svFlags & SVF_BOT ) ) {
+		jmLives--;
+		G_LogPrintf( "JM_Death: lives %i\n", jmLives );
+		if ( jmLives <= 0 ) { JM_End( qfalse ); return; }
+		JM_Say( jmLives == 1 ? "^1Last life!" : va( "^1%i lives left", jmLives ) );
+		return;
+	}
+	if ( jm_mode.integer == 1 && !( attacker && attacker->client && attacker != self && !( attacker->r.svFlags & SVF_BOT ) ) ) return;
+	jmKills++;
+	G_LogPrintf( "JM_Kill: %i of %i\n", jmKills, jm_target.integer );
+	if ( jmKills >= jm_target.integer ) { JM_End( qtrue ); return; }
+	JM_Say( va( "^2Kills %i / %i", jmKills, jm_target.integer ) );
+}
+
+/* 1 = stay dead, 2 = leave a body and stay dead (the bot is removed), 0 = normal respawn */
+int JM_BlockRespawn( gentity_t *ent ) {
+	int n = ent - g_entities;
+	if ( !jm_mode.integer || n < 0 || n >= MAX_CLIENTS ) return 0;
+	if ( !( ent->r.svFlags & SVF_BOT ) ) return ( jmEnded && jmLives <= 0 ) ? 1 : 0;
+	if ( jm_mode.integer != 2 ) return 0;
+	if ( jmKicked[n] ) return 1;
+	jmKicked[n] = 1;
+	trap_SendConsoleCommand( EXEC_APPEND, va( "clientkick %i\n", n ) );
+	return 2;
+}
+
+void JM_RunFrame( void ) {
+	int i, alive = 0, size, r, h;
+	if ( !jm_mode.integer ) return;
+	if ( jmExitAt && level.time >= jmExitAt ) { jmExitAt = 0; LogExit( "Jedi Millenium arena over." ); return; }
+	if ( jm_mode.integer != 2 || jmEnded || level.intermissiontime ) return;
+	h = JM_Human();
+	if ( h < 0 || g_entities[h].client->sess.sessionTeam == TEAM_SPECTATOR ) return;
+	for ( i = 0; i < level.maxclients; i++ ) {
+		gentity_t *e = &g_entities[i];
+		if ( e->inuse && e->client && e->client->pers.connected != CON_DISCONNECTED && ( e->r.svFlags & SVF_BOT ) && !jmKicked[i] ) alive++;
+	}
+	if ( alive || level.time < jmGraceUntil ) { jmNextWave = 0; return; }
+	if ( !jmNextWave ) { jmNextWave = level.time + ( jmWave ? 3000 : 1500 ); return; }
+	if ( level.time < jmNextWave ) return;
+	/* wave size 1-3; a 3 is rare (about 1 match in 3 sees one) */
+	r = Q_irand( 0, 99 ); size = r < 6 ? 3 : ( r < 50 ? 2 : 1 );
+	if ( size > jm_target.integer - jmKills ) size = jm_target.integer - jmKills;
+	for ( i = 0; i < size && jmPoolCount; i++ ) {
+		trap_SendConsoleCommand( EXEC_APPEND, va( "addbot \"%s\" %i red\n", jmPool[Q_irand( 0, jmPoolCount - 1 )], jm_skill.integer ) );
+	}
+	jmWave++; jmNextWave = 0; jmGraceUntil = level.time + 4000;
+	G_LogPrintf( "JM_Wave: %i size %i\n", jmWave, size );
+	JM_Say( va( "^3WAVE %i", jmWave ) );
 }

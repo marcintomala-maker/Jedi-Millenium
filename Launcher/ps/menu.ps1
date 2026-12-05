@@ -327,27 +327,35 @@ function Start-Mode($mode) {
         $char = '+set g_char_model jedi_zf +set g_char_skin_head head_b1 +set g_char_skin_torso torso_b1 +set g_char_skin_legs lower_b1 +set g_saber_color orange +set sex f +set snd jedi_zf'
         $p = Start-JA 'jasp.exe' 'jm_start.cfg' "set logfile 2`r`nset developer 1`r`nmap $map`r`n" "+set g_spskill $diff $char"
     } else {
-        $gt = $(if ($mode -eq 'ffa') { 0 } else { 3 }); $map = $(if ($mode -eq 'ffa') { $FFA | Get-Random } else { $DUEL | Get-Random })
-        # Free Arena: always crowded, 5 to 7 bots (the map holds 8 players); Duel: 3 waiting in line
-        $n = $(if ($mode -eq 'ffa') { Get-Random -Minimum 5 -Maximum 8 } else { 3 }); $skill = $diff + 2   # bot skill 2-5 from Difficulty
-        $pool = @($BOTS[$st.enemy] | Get-Random -Count 99); while ($pool.Count -lt $n) { $pool += $BOTS[$st.enemy] | Get-Random }
-        $bots = ($pool[0..($n - 1)] | ForEach-Object { "addbot `"$_`" $skill" }) -join "`r`n"
+        $map = $(if ($mode -eq 'ffa') { $FFA | Get-Random } else { $DUEL | Get-Random }); $skill = $diff + 2   # bot skill 2-5 from Difficulty
         $sz = Get-ScreenSize
-        # multiplayer crashes if it starts in a custom (widescreen) mode, so it starts small and switches after the map is up (tested)
-        $cfg = "set logfile 2`r`nset g_log games.log`r`nset g_logSync 1`r`nmap $map`r`nwait 200`r`n$bots`r`nset r_mode -1`r`nset r_customwidth $($sz[0])`r`nset r_customheight $($sz[1])`r`nset r_fullscreen 1`r`nvid_restart`r`nwait 100`r`nteam free`r`n"
-        if ($env:JM_TESTCFG) { $cfg += $env:JM_TESTCFG.Replace(';', "`r`n") + "`r`n" }   # automatic tests only: extra game commands
-        $lim = $(if ($mode -eq 'ffa') { '+set fraglimit 20' } else { '+set fraglimit 1 +set duel_fraglimit 10' })
-        # our multiplayer rules (Mod\jm_rules.pk3, built from Rules/): the player keeps owned weapons and powers, bots stay saber-only
-        $rules = ''
-        $pk = Join-Path $DATA 'Mod\jm_rules.pk3'
-        if (Test-Path -LiteralPath $pk) {
+        # our multiplayer rules (Mod\jm_rules.pk3, built from Rules/): owned weapons and powers, kill target, lives, Duel Arena waves
+        $pk = Join-Path $DATA 'Mod\jm_rules.pk3'; $useRules = Test-Path -LiteralPath $pk
+        if ($useRules) {
             Copy-Item -LiteralPath $pk -Destination (Join-Path $GAME 'base\jm_rules.pk3') -Force
             $lo = Use-Purchases   # what is always yours + what was bought; the shop is emptied
-            $rules = "+set vm_game 1 +set sv_pure 0 +set jm_weapons $($lo[0]) +set jm_force $($lo[1])"   # weapon bits; 18 digits, one level 0-3 per force power
+            $rules = "+set vm_game 1 +set sv_pure 0 +set jm_weapons $($lo[0]) +set jm_force $($lo[1]) +set jm_skill $skill +set jm_pool `"$($BOTS[$st.enemy] -join '|')`""   # weapon bits; 18 digits, one level 0-3 per force power
+            if ($mode -eq 'ffa') {
+                # Free Arena: 5 to 7 bots fight everyone; the player needs 15-30 kills and has 5 lives
+                $gt = 0; $team = 'free'; $n = Get-Random -Minimum 5 -Maximum 8
+                $rules += " +set jm_mode 1 +set jm_target $(Get-Random -Minimum 15 -Maximum 31) +set jm_lives 5 +set fraglimit 0"
+            } else {
+                # Duel Arena: the rules send waves of 1-3 enemies (all on the red team, so they don't fight each other); 10 or 15 kills, 3 lives
+                $gt = 6; $team = 'blue'; $n = 0
+                $rules += " +set jm_mode 2 +set jm_target $(@(10, 15) | Get-Random) +set jm_lives 3 +set fraglimit 0 +set g_teamForceBalance 0"
+            }
+        } else {
+            # without our rules file: plain Free For All / Duel
+            $gt = $(if ($mode -eq 'ffa') { 0 } else { 3 }); $team = 'free'; $n = $(if ($mode -eq 'ffa') { Get-Random -Minimum 5 -Maximum 8 } else { 3 })
+            $rules = $(if ($mode -eq 'ffa') { '+set fraglimit 20' } else { '+set fraglimit 1 +set duel_fraglimit 10' })
         }
-        $p = Start-JA 'jamp.exe' 'jm_start.cfg' $cfg "+set fs_homepath `"$GAME`" +set g_gametype $gt $lim +set timelimit 0 +set g_doWarmup 0 +set g_weaponDisable 524279 +set g_duelWeaponDisable 524279 +set g_spskill $skill +set name Player $rules"
-    }
-    $script:run = @{ p = $p; mode = $mode; map = $map; seen = 0; done = $false; kills = 0; won = $false; endAt = $null }
+        $bots = ''
+        if ($n) { $pool = @($BOTS[$st.enemy] | Get-Random -Count 99); while ($pool.Count -lt $n) { $pool += $BOTS[$st.enemy] | Get-Random }; $bots = ($pool[0..($n - 1)] | ForEach-Object { "addbot `"$_`" $skill" }) -join "`r`n" }
+        # multiplayer crashes if it starts in a custom (widescreen) mode, so it starts small and switches after the map is up (tested)
+        $cfg = "set logfile 2`r`nset g_log games.log`r`nset g_logSync 1`r`nmap $map`r`nwait 200`r`n$bots`r`nset r_mode -1`r`nset r_customwidth $($sz[0])`r`nset r_customheight $($sz[1])`r`nset r_fullscreen 1`r`nvid_restart`r`nwait 100`r`nteam $team`r`n"
+        if ($env:JM_TESTCFG) { $cfg += $env:JM_TESTCFG.Replace(';', "`r`n") + "`r`n" }   # automatic tests only: extra game commands
+        $p = Start-JA 'jamp.exe' 'jm_start.cfg' $cfg "+set fs_homepath `"$GAME`" +set g_gametype $gt +set timelimit 0 +set g_doWarmup 0 +set g_weaponDisable 524279 +set g_duelWeaponDisable 524279 +set g_spskill $skill +set name Player $rules"
+    }    $script:run = @{ p = $p; mode = $mode; map = $map; seen = 0; done = $false; kills = 0; won = $false; endAt = $null; rules = ($mode -in 'ffa', 'duel' -and $useRules) }
     $form.Hide()
 }
 function Read-New($file) { if (-not (Test-Path -LiteralPath $file)) { return '' }; $fs = [IO.File]::Open($file, 'Open', 'Read', 'ReadWrite'); try { if ($fs.Length -le $script:run.seen) { return '' }; $fs.Position = $script:run.seen; $sr = New-Object IO.StreamReader($fs); $t = $sr.ReadToEnd(); $script:run.seen = $fs.Length; $t } finally { $fs.Close() } }
@@ -355,11 +363,12 @@ function Watch-Game {
     $gm = $script:run; if (-not $gm) { return }
     if ($gm.mode -in 'ffa', 'duel') {
         $t = Read-New (Join-Path $GAME 'base\games.log')
-        foreach ($m in [regex]::Matches($t, 'Kill: (\d+) (\d+) \d+:')) { if ($m.Groups[1].Value -eq '0' -and $m.Groups[2].Value -ne '0') { $gm.kills++ } }
+        if ($gm.rules) { $gm.kills += [regex]::Matches($t, 'JM_Kill: ').Count; if ($t -match 'JM_End: (won|lost)') { $gm.won = ($Matches[1] -eq 'won') } }   # our rules count the kills that pay
+        else { foreach ($m in [regex]::Matches($t, 'Kill: (\d+) (\d+) \d+:')) { if ($m.Groups[1].Value -eq '0' -and $m.Groups[2].Value -ne '0') { $gm.kills++ } } }
         if (-not $gm.endAt -and $t -match 'Exit: ') {
             $gm.endAt = [datetime]::Now.AddSeconds(5)
             $sc = [regex]::Matches($t, 'score: (-?\d+)\s+ping: \d+\s+client: (\d+)') | ForEach-Object { @{ s = [int]$_.Groups[1].Value; c = $_.Groups[2].Value } }
-            if ($sc) { $top = ($sc | Sort-Object { $_.s } -Descending)[0]; $gm.won = ($top.c -eq '0') }
+            if ($sc -and -not $gm.rules) { $top = ($sc | Sort-Object { $_.s } -Descending)[0]; $gm.won = ($top.c -eq '0') }
         }
     } else {
         $t = Read-New (Join-Path $GAME 'base\qconsole.log')
