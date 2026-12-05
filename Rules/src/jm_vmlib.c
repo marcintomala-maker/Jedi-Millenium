@@ -39,15 +39,6 @@ int isalpha( int c ) { return ( c >= 'a' && c <= 'z' ) || ( c >= 'A' && c <= 'Z'
 int isdigit( int c ) { return c >= '0' && c <= '9'; }
 int isspace( int c ) { return c == ' ' || ( c >= 9 && c <= 13 ); }
 
-/* engine calls the newer code uses, mapped to what the original game has */
-void trap_Printf( const char *fmt );
-void trap_Print( const char *fmt ) { trap_Printf( fmt ); }
-/* the original game has no such call: nothing to clean */
-void trap_G2API_CleanEntAttachments( void ) { }
-void trap_G2API_AttachInstanceToEntNum( void *ghoul2, int entityNum, qboolean server ) { }
-void trap_G2API_ClearAttachedInstance( int entityNum ) { }
-qboolean trap_G2API_OverrideServer( void *serverInstance ) { return qfalse; }
-qboolean trap_G2API_RemoveBone( void *ghoul2, const char *boneName, int modelIndex ) { return qfalse; }
 void *bsearch( const void *key, const void *base, size_t n, size_t size, int (*cmp)( const void *, const void * ) ) {
 	int lo = 0, hi = (int)n - 1;
 	while ( lo <= hi ) {

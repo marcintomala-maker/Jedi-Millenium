@@ -4,8 +4,9 @@
 # is not a Windows program and Smart App Control does not check it.
 # Game code: OpenJK (github.com/JACoders/OpenJK, GPLv2) from July 2013, when it
 # was still Raven's code made to build as plain C, before the engine changes.
-# Raven's own GPL release (github.com/grayj/Jedi-Academy) gives the two QVM-only
-# files OpenJK dropped: bg_lib.c (small C library) and g_syscalls.asm.
+# Raven's own GPL release (github.com/grayj/Jedi-Academy) gives bg_lib.c (small C
+# library for QVMs). Rules/src/g_syscalls.asm (engine call numbers) is generated
+# from OpenJK's g_public.h + g_syscalls.c and matches the retail game's own DLL.
 # Compiler: q3lcc (github.com/ec-/q3lcc) and q3asm (github.com/ernie/q3asm).
 # Everything pinned to a commit. Our changes: Rules/edits.sh and Rules/src.
 set -euo pipefail
@@ -34,7 +35,7 @@ BIN="$W/q3lcc/build-linux-x86_64"
 Q3ASM="$W/q3asm/q3asm"
 
 M="$W/ojk/codemp"; G="$M/game"
-cp "$W/ja/codemp/game/bg_lib.c" "$W/ja/codemp/game/bg_lib.h" "$W/ja/codemp/game/g_syscalls.asm" "$G/"
+cp "$W/ja/codemp/game/bg_lib.c" "$W/ja/codemp/game/bg_lib.h" "$G/"
 find "$M" -type f \( -name "*.c" -o -name "*.h" -o -name "*.asm" \) -exec sed -i 's/\r$//' {} +   # Windows line ends
 find "$M" -type f \( -name "*.c" -o -name "*.h" \) -exec sh -c 'tail -c1 "$1" | read -r _ || echo >> "$1"' _ {} \;   # lcc wants a final newline
 bash "$HERE/edits.sh" "$G"
