@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-05 (night)
+- Recorded Marcin's picks (icons, sky, voice lines, briefing picture, pool defaults).
+- Tools/hud_mockup.py: builds widescreen HUD mockups from the player's own game files (output not in repo).
+
 ## 2026-12-05 (later)
 - Decisions: Realistic Lightsabers checkbox, hover tooltips, pool menus, secret mission on yavin1b, Rosh abilities, kor1/kor2 rules, cliff check, colors.
 - Choices page sent to Marcin (icons by category, skies, Rosh voice lines, mission and arena thumbnails; not in the repo: it contains game art).

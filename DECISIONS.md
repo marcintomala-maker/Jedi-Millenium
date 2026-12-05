@@ -2,6 +2,25 @@
 
 Why things are the way they are. Newest first.
 
+## 2026-12-05 (night) - Marcin's picks
+- Everything proposed on 2026-12-05 (later) is **approved** (pool menus,
+  secret mission plan, Rosh abilities, kor1/kor2 rule, cliff check, colors,
+  Realistic Lightsabers incl. bosses x20 and swings/throws only, tooltips).
+- Secret mission icon: `gfx/mp/new_f_icon_dk_rage` tinted red.
+- Secret mission sky: `textures/skies/cs1` (Coruscant sky set).
+- Rosh shouts: rosh_boss anger1-3 and taunt1-3.
+- Secret mission briefing picture: `models/players/rosh_penin/icon_red`.
+- HUD icons: Lives = `gfx/menus/dp_arrow_ron` (red), Frags =
+  `gfx/menus/scrollbar_thumb` (green; it is a JPG without transparency, so we
+  draw it additive / black = see-through), Money =
+  `gfx/menus/mission_loc_but_off` (gold).
+- Mission pool default: t3_bounty OFF. Arena pool: all ON.
+- HUD proposal (Tools/hud_mockup.py, images sent): original HUD kept and made
+  aspect-correct on widescreen (the original stretches its 4:3 HUD; OpenJK
+  SP has no widescreen HUD handling that I found); new top-right stack:
+  money (+N popup), kills/target (arenas), lives as icons (arenas); Duel
+  Arena wave banner at wave start. Waiting for Marcin's feedback.
+
 ## 2026-12-05 (later)
 - **"Realistic Lightsabers" checkbox** (Settings, default OFF): any lightsaber
   hit kills, for enemies and for the player. Rancor and other big enemies
