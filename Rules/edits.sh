@@ -9,7 +9,15 @@ for h in $(grep -rl --include='*.h' '^#pragma once' "$M"); do
   g="JM_$(echo "${h#$M/}" | tr -c 'A-Za-z0-9\n' '_' | tr 'a-z' 'A-Z')"
   sed -i "s/^#pragma once.*/#ifndef $g\n#define $g/" "$h"; printf '\n#endif\n' >> "$h"
 done
-# q_shared.h: inside a QVM use our settings instead of the system C headers
+# include "x.h" with no folder: the QVM compiler looks only next to the .c file being built, so a game/
+# header included from the cgame or ui folder isn't found. Give every such include its folder (codemp-rooted).
+for f in $(find "$M/game" "$M/cgame" "$M/ui" -maxdepth 1 -type f \( -name '*.c' -o -name '*.h' \)); do
+  d="$(basename "$(dirname "$f")")"
+  for inc in $(grep -oE '^\s*#\s*include\s+"[^"/]+"' "$f" | sed -E 's/.*"([^"]+)"/\1/' | sort -u); do
+    if [ -f "$M/$d/$inc" ]; then t="$d/$inc"; elif [ -f "$M/game/$inc" ]; then t="game/$inc"; elif [ -f "$M/ui/$inc" ]; then t="ui/$inc"; elif [ -f "$M/cgame/$inc" ]; then t="cgame/$inc"; else continue; fi
+    sed -i -E "s|^(\s*#\s*include\s+)\"$inc\"|\1\"$t\"|" "$f"
+  done
+done# q_shared.h: inside a QVM use our settings instead of the system C headers
 Q="$M/qcommon/q_shared.h"
 sed -i 's|^#include <assert.h>|#ifdef Q3_VM\n#include "game/jm_vm.h"\n#else\n&|' "$Q"
 sed -i 's|^#include <stddef.h>|&\n#endif|' "$Q"
