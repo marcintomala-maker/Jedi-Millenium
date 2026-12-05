@@ -114,3 +114,5 @@ float powf( float x, float y ) {
 	if ( x <= 0 ) return 0;
 	return JM_Exp( y * JM_Ln( x ) );
 }
+double tan( double x );
+float tanf( float x ) { return (float)tan( x ); }
