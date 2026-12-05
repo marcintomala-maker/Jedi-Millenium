@@ -2,6 +2,24 @@
 
 Why things are the way they are. Newest first.
 
+## 2026-12-05 (mockup v2, cutscene swap, arenas)
+- **Level scripts are compiled by our own PowerShell tool** (`Tools/ibi_compile.ps1`),
+  not Raven's compiler exe (would be blocked by Smart App Control). Tested: works.
+- **Launch per mode:** Tutorial and Mission = single player; Free Arena = multiplayer.
+  Duel Arena: multiplayer bots wanted if possible (proposed: run it in
+  multiplayer too, waves and lives in our QVM rules). All modes stay in.
+- **Cutscene faction swap (asked):** Enemy = Sith -> cutscenes unchanged;
+  Enemy = Republic -> cutscene characters swapped for Sith side people of the
+  same gender (e.g. cultists). Way: private map copy / cutscene-only character
+  files. Untested; check each map for tied voice lines and moves.
+- **Main menu v2:** Difficulty and Enemies above the mode buttons; two button
+  styles (big gold-framed for Mission / Free Arena / Duel Arena / Shop, small
+  blue-framed for Tutorial / Character / Settings / Credits); yellow "CREDITS"
+  label above the money icon and number; KILLS and WINS rows in a gold frame
+  with a trophy-like gold star; textured background with drifting particles.
+- **Kill pop-up:** no word "credits". Credits number with "+X" under it; after
+  0.75 s "+X" goes and the number updates; it fades out 1 s later.
+
 ## 2026-12-05 (Rosh style, death and respawn)
 - **Sith Rosh = Tavion's fighting style** (Tavion's character type with
   Rosh's looks), **red lightsaber**. Kyle's grab dropped.

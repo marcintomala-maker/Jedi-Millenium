@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-05 (mockup v2)
+- `Tools/hud_mockup_routeA.ps1` v2: main menu with framed buttons, KILLS/WINS frame, CREDITS label, textured background; kill pop-up as a 4-step timeline (SP and MP).
+
+## 2026-12-05 (level-script compiler)
+- `Tools/ibi_compile.ps1`: our own level-script (ICARUS .IBI) compiler in PowerShell. Tested with SAC on: slow motion and on-screen text worked in the original SP game.
+
 ## 2026-12-05 (HUD mockup, Route A)
 - Decisions: Sith Rosh = Tavion style + red saber; SP death -> fade, 1 s "N lives left / Respawning...", fade in at a safe spot.
 - `Tools/hud_mockup_routeA.ps1`: mockups from real 1920x1080 screenshots and the player's own game art (outputs not in repo).

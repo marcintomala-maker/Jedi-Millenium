@@ -203,9 +203,13 @@ Tags: **tested** = tried on Marcin's PC. **untested** = idea only.
   be needed - to confirm on Marcin's screen.
 - **Auto-skip via the `skippingCinematic` setting did not work** (the game
   reset it to 0). Auto-skip stays on the "skip script in the map copy" idea.
-- **Risk:** level scripts must be compiled to the game's `.IBI` format.
-  Raven's compiler is a Windows exe (would be blocked here); we need our own
-  compiler script or to build the files in the cloud. To check.
+- **Solved: level scripts without a new program.** Our own compiler
+  `Tools/ibi_compile.ps1` (PowerShell, no exe) writes `.IBI` files. Tested
+  on the PC with Smart App Control on: a compiled script in our pack, run
+  with `runscript` on mp/ffa3 in the original single player game, changed
+  slow motion (log: `timescale 0.3` then `1.0`) and showed "+5" and
+  "WAVE 2" on screen (screenshot). Note: on-screen text must start with
+  `!`. `SET_UNDYING` was sent; its effect is not tested yet.
 
 ## First tests to run
 1. Level script basics on one map copy: slow motion, camera circling, an

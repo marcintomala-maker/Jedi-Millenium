@@ -1,0 +1,37 @@
+# Minimal compiler for Jedi Academy level scripts (ICARUS .IBI), no exe needed.
+# Format from OpenJK code/icarus/BlockStream.cpp (GPLv2) and checked against
+# the game's own compiled scripts: "IBI\0", float 1.57, then blocks
+# [int id][int memberCount][byte flags] + members [int type][int size][data].
+# Supported lines (one command per line, # = comment):
+#   print "text"            -> ID_PRINT
+#   wait <ms>               -> ID_WAIT
+#   set <FIELD> <value>     -> ID_SET (number -> float, else string)
+#   use "targetname"        -> ID_USE
+#   run "scriptname"        -> ID_RUN
+#   kill "targetname"       -> ID_KILL
+# Usage: ibi_compile.ps1 -In script.txt -Out script.IBI
+param([string]$In,[string]$Out)
+$ErrorActionPreference='Stop'
+$TK_STRING=4; $TK_FLOAT=6
+$ID=@{ print=29; wait=23; set=26; use=30; run=32; kill=33 }
+$ms=New-Object IO.MemoryStream; $bw=New-Object IO.BinaryWriter($ms)
+$bw.Write([byte[]](73,66,73,0)); $bw.Write([single]1.57)
+function Write-Member($v){
+  $f=0.0
+  if($v -isnot [string] -or ([double]::TryParse($v,[Globalization.NumberStyles]::Float,[Globalization.CultureInfo]::InvariantCulture,[ref]$f) -and $v -notmatch '^".*"$')){
+    $bw.Write([int]$TK_FLOAT); $bw.Write([int]4); $bw.Write([single]$f)
+  } else {
+    $s=$v.Trim('"'); $b=[Text.Encoding]::ASCII.GetBytes($s+[char]0)
+    $bw.Write([int]$TK_STRING); $bw.Write([int]$b.Length); $bw.Write($b)
+  }
+}
+foreach($line in Get-Content $In){
+  $l=$line.Trim(); if($l -eq '' -or $l.StartsWith('#')){ continue }
+  $m=[regex]::Matches($l,'"[^"]*"|\S+') | % Value
+  $cmd=$m[0].ToLower(); if(-not $ID.ContainsKey($cmd)){ throw "unknown command: $l" }
+  $args2=@($m | Select -Skip 1)
+  if($cmd -eq 'set'){ $args2=@('"'+$args2[0]+'"')+@($args2|Select -Skip 1) }
+  $bw.Write([int]$ID[$cmd]); $bw.Write([int]$args2.Count); $bw.Write([byte]0)
+  foreach($a in $args2){ Write-Member $a }
+}
+$bw.Flush(); [IO.File]::WriteAllBytes($Out,$ms.ToArray()); "wrote $Out ($($ms.Length) bytes)"
