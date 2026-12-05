@@ -349,10 +349,10 @@ function Start-Mode($mode) {
             $gt = $(if ($mode -eq 'ffa') { 0 } else { 3 }); $team = 'free'; $n = $(if ($mode -eq 'ffa') { Get-Random -Minimum 5 -Maximum 8 } else { 3 })
             $rules = $(if ($mode -eq 'ffa') { '+set fraglimit 20' } else { '+set fraglimit 1 +set duel_fraglimit 10' })
         }
-        $bots = ''
-        if ($n) { $pool = @($BOTS[$st.enemy] | Get-Random -Count 99); while ($pool.Count -lt $n) { $pool += $BOTS[$st.enemy] | Get-Random }; $bots = ($pool[0..($n - 1)] | ForEach-Object { "addbot `"$_`" $skill" }) -join "`r`n" }
+        $botCmds = ''
+        if ($n) { $pool = @($BOTS[$st.enemy] | Get-Random -Count 99); while ($pool.Count -lt $n) { $pool += $BOTS[$st.enemy] | Get-Random }; $botCmds = ($pool[0..($n - 1)] | ForEach-Object { "addbot `"$_`" $skill" }) -join "`r`n" }
         # multiplayer crashes if it starts in a custom (widescreen) mode, so it starts small and switches after the map is up (tested)
-        $cfg = "set logfile 2`r`nset g_log games.log`r`nset g_logSync 1`r`nmap $map`r`nwait 200`r`n$bots`r`nset r_mode -1`r`nset r_customwidth $($sz[0])`r`nset r_customheight $($sz[1])`r`nset r_fullscreen 1`r`nvid_restart`r`nwait 100`r`nteam $team`r`n"
+        $cfg = "set logfile 2`r`nset g_log games.log`r`nset g_logSync 1`r`nmap $map`r`nwait 200`r`n$botCmds`r`nset r_mode -1`r`nset r_customwidth $($sz[0])`r`nset r_customheight $($sz[1])`r`nset r_fullscreen 1`r`nvid_restart`r`nwait 100`r`nteam $team`r`n"
         if ($env:JM_TESTCFG) { $cfg += $env:JM_TESTCFG.Replace(';', "`r`n") + "`r`n" }   # automatic tests only: extra game commands
         $p = Start-JA 'jamp.exe' 'jm_start.cfg' $cfg "+set fs_homepath `"$GAME`" +set g_gametype $gt +set timelimit 0 +set g_doWarmup 0 +set g_weaponDisable 524279 +set g_duelWeaponDisable 524279 +set g_spskill $skill +set g_forcerespawn 3 +set name Player $rules"   # back in 3 s after a death
     }    $script:run = @{ p = $p; mode = $mode; map = $map; seen = 0; done = $false; kills = 0; won = $false; endAt = $null; rules = ($mode -in 'ffa', 'duel' -and $useRules) }
@@ -405,7 +405,7 @@ $form.Add_MouseClick({
                 $a = [Windows.Forms.MessageBox]::Show("Erase all your stats (kills, wins and credits)? This can't be undone.", 'Reset Stats', 'YesNo', 'Warning')
                 if ($a -eq 'Yes') { foreach ($k in 'credits', 'k_force', 'k_soldier', 'k_droid', 'w_mission', 'w_arena', 'buy_w') { $st[$k] = 0 }; $st.buy_f = ''; Save-Stats; $script:menuBmp = Build-Menu }
             }
-            { $_ -in 'mission', 'ffa', 'duel', 'tutorial' } { Start-Mode $b.id }
+            { $_ -in 'mission', 'ffa', 'duel', 'tutorial' } { try { Start-Mode $b.id } catch { Write-Log ("start failed: $_ at " + $_.InvocationInfo.PositionMessage); $form.Show(); $music.Play(); Show-Note @((Line 'COULD NOT START' 34 $RED2), (Line 'Details are in launcher.log.' 20 $WHITE $ergo)) 4 } }
             'shop' { Set-View 'shop' }
             { $_ -in 'character', 'settings' } { Show-Note @((Line 'COMING SOON' 36 $GOLD), (Line 'This part is not built yet.' 22 $WHITE $ergo)) 3 }
             'credits' { Show-Note @((Line 'JEDI MILLENIUM' 34 $GOLD), (Line 'by Marcin Tomala' 22 $WHITE $ergo), (Line 'Uses your own copy of Star Wars' 18 $GREY $ergo), (Line 'Jedi Knight: Jedi Academy (Raven / LucasArts)' 18 $GREY $ergo)) 6 }

@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-05 (arena targets, lives, Duel waves)
+- Free Arena: 5-7 bots, win with a random 15-30 kills (only the player's kills count), 5 lives. Duel Arena: waves of 1-3 enemies (a 3 is rare), the next one 3 s after the last enemy is gone; win with 10 or 15 kills, 3 lives. Duel Arena now runs as Team Free For All on the duel maps (enemies on red, player on blue) so the enemies don't fight each other; a beaten enemy leaves a body and doesn't come back.
+- Every death costs a life; you come back after 3 s. Out of lives: "YOU DIED" and the match ends. Kills, lives left and waves show as short centre-screen messages (the big counters from the HUD mockup need the game's screen code, a later step).
+- The menu pays for the kills the rules count (JM_Kill lines) and takes win/loss from JM_End. If a mode can't start, the menu comes back with a message and writes the reason to launcher.log.
+- Fixes: the arena check now runs every frame (it was first hooked into the wrong place); bots count from the moment they connect; a variable name clash broke Free Arena starts.
+- Tested on Windows 11 with SAC on (0 blocks), started from the real menu: Duel Arena sent wave 1 (2 enemies) and no new wave while they lived; the player lost lives and came back. Free Arena: 5 deaths -> JM_End lost -> game closed by itself -> menu back with MATCH OVER. Not tested yet (needs someone playing): winning, an enemy staying gone after a Duel kill, the next wave after a kill, the messages on screen.
 ## 2026-12-05 (the Shop)
 - Shop button opens the Shop (the window switches to 4:3; Back or Esc returns): 11 guns at 200 credits each (full ammo), and 12 Force powers with level circles from the game's multiplayer Force menu (white = always yours, yellow = bought). Level 2 costs 200, level 3 another 400. Click again to get the money back. Credits are taken and saved straight away. The blaster pistol, Force Jump and the saber skills are always yours and full.
 - Bought items are used up by the next Free Arena or Duel Arena match (missions don't use them yet). `stats.txt` keys `buy_w` / `buy_f` replace the test keys `weapons` / `force`.

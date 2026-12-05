@@ -2,6 +2,11 @@
 
 Why things are the way they are. Newest first.
 
+## 2026-12-05 (arena rules, Claude's reading, open to change)
+- **Duel Arena runs as Team Free For All** on the duel maps, so waves of 2-3 fight only the player.
+- **Wave size odds:** 1 = 50%, 2 = 44%, 3 = 6% (about one 3 every 3 matches).
+- **Free Arena kill target** is random 15-30, not yet by map size.
+- **On-screen counters** are centre-screen messages for now; the HUD counters with icons need our own screen code later.
 ## 2026-12-05 (Shop, Claude's reading of the rules, open to change)
 - **Prices:** a gun 200; a Force level step 200 (level 1 to 2) then 400 (2 to 3), so level 3 costs 600 in all. Every power starts at level 1, so these are the only steps.
 - **Which powers:** the 12 non-team powers. Team Heal and Team Energize are left out (no teams in our modes). Jump and the saber skills aren't sold: they are always full.
