@@ -231,10 +231,10 @@ function Build-Shop {
     }
     $y = 138 + $POWERS.Count * 40 + 6; $g.DrawLine((New-Object Drawing.Pen ($C::FromArgb(110, $GOLD)), 1), 520, $y, 966, $y)
     $x = 518; foreach ($a in $ALWAYS) { Draw-Icon $g $simg[$a] $x ($y + 10) 30; $x += 36 }
-    $ergo.Text($g, 668, $y + 10, 'Jump and lightsaber skills:', 13 * $sc, $GREY, 1, $true); $ergo.Text($g, 668, $y + 28, 'always full', 13 * $sc, $GREY, 1, $true)
+    $ergo.Text($g, 668, $y + 10, 'Jump and lightsaber skills:', 13 * $sc, $GREY, 1, $true); $ergo.Text($g, 668, $y + 28, 'always full in the arenas', 13 * $sc, $GREY, 1, $true)
     # help + back
     $ergo.Text($g, 24, 682, 'Click to buy. Click again to get your money back.', 15 * $sc, $WHITE, 1, $true)
-    $ergo.Text($g, 24, 706, 'Bought items are used up in your next Free Arena or Duel Arena match.', 15 * $sc, $GREY, 1, $true)
+    $ergo.Text($g, 24, 706, 'Bought items are used up in your next match: Mission, Free Arena or Duel Arena.', 15 * $sc, $GREY, 1, $true)
     Draw-Frame $g 800 680 170 46 $img.big $GOLD 2 1; Draw-Label $g $hope 800 690 170 'BACK' 26 $GOLD
     $g.Dispose(); $b
 }
@@ -259,6 +259,19 @@ function Use-Purchases {
     Write-Log ("arena loadout weapons={0} force={1} (bought weapons={2} force={3})" -f $w, $f, $st.buy_w, $st.buy_f)
     $st.buy_w = 0; $st.buy_f = ''; Save-Stats
     @($w, $f)
+}
+# a mission gets only what was bought, as single player console commands (they need the game's cheat switch, helpusobi)
+# single player knows the weapons by their item names (ext_data/items.dat); keys are our multiplayer weapon numbers
+$SP_GUN = @{ 5 = 'weapon_blaster'; 6 = 'weapon_disruptor'; 7 = 'weapon_bowcaster'; 8 = 'weapon_repeater'; 9 = 'weapon_demp2'; 10 = 'weapon_flechette'; 11 = 'weapon_rocket_launcher'; 12 = 'weapon_thermal'; 13 = 'weapon_trip_mine'; 14 = 'weapon_det_pack'; 15 = 'weapon_concussion_rifle' }
+$SP_FORCE = @{ 0 = 'setForceHeal'; 2 = 'setForceSpeed'; 3 = 'setForcePush'; 4 = 'setForcePull'; 5 = 'setMindTrick'; 6 = 'setForceGrip'; 7 = 'setForceLightning'; 8 = 'setForceRage'; 9 = 'setForceProtect'; 10 = 'setForceAbsorb'; 13 = 'setForceDrain'; 14 = 'setForceSight' }
+function Use-MissionPurchases {
+    $c = @()
+    foreach ($w in $GUNS) { if ($st.buy_w -band (1 -shl $w.b)) { $c += "give $($SP_GUN[$w.b])" } }   # picks the weapon up, as if found in the level
+    if ($c) { $c += 'give ammo' }   # every ammo type filled up
+    foreach ($k in $SP_FORCE.Keys) { $l = Get-Bought $k; if ($l -gt 0) { $c += "$($SP_FORCE[$k]) $l" } }
+    Write-Log ("mission loadout: {0}" -f ($c -join '; '))
+    $st.buy_w = 0; $st.buy_f = ''; Save-Stats
+    $c
 }
 
 # ---------------------------------------------------------------- end screen (4:3, after every match)
@@ -350,7 +363,11 @@ function Start-Mode($mode) {
     if ($mode -in 'mission', 'tutorial') {
         $map = $(if ($mode -eq 'tutorial') { 'yavin2' } else { $MISSIONS | Get-Random })
         $char = '+set g_char_model jedi_zf +set g_char_skin_head head_b1 +set g_char_skin_torso torso_b1 +set g_char_skin_legs lower_b1 +set g_saber_color orange +set sex f +set snd jedi_zf'
-        $p = Start-JA 'jasp.exe' 'jm_start.cfg' "set logfile 2`r`nset developer 1`r`nmap $map`r`n" "+set g_spskill $diff $char"
+        $buy = @(); if ($mode -eq 'mission') { $buy = @(Use-MissionPurchases) }   # the training keeps the purchases for later
+        $cfg = "set logfile 2`r`nset developer 1`r`nmap $map`r`n"
+        if ($buy) { $cfg += "wait 200`r`nhelpusobi 1`r`n" + ($buy -join "`r`n") + "`r`nwait 100`r`nhelpusobi 0`r`n" }   # after the level is up (loading a level switches cheats off), then off again once the game has done them
+        if ($env:JM_TESTCFG) { $cfg += $env:JM_TESTCFG.Replace(';', "`r`n") + "`r`n" }   # automatic tests only
+        $p = Start-JA 'jasp.exe' 'jm_start.cfg' $cfg "+set g_spskill $diff $char"
     } else {
         $map = $(if ($mode -eq 'ffa') { $FFA | Get-Random } else { $DUEL | Get-Random }); $skill = $diff + 2   # bot skill 2-5 from Difficulty
         $sz = Get-ScreenSize

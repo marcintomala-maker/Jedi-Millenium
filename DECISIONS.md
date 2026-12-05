@@ -2,18 +2,24 @@
 
 Why things are the way they are. Newest first.
 
+## 2026-12-05 (Marcin's answers to the questions list)
+- **Kept as proposed:** level 2 costs 200 and level 3 another 400; no Team Heal / Team Energize in the Shop; purchases are used by the next match of any mode, missions included; Free Arena kill target random 15-30; back in 3 s after a death, at a normal spawn point; "Last life!" message; HUD numbers may stretch a little on widescreen for now.
+- **Duel Arena waves:** 1 enemy 70%, 2 enemies 20%, 3 enemies 10%. At least one wave of 2 every match; a wave of 3 at most once per match and never the first wave. (Replaces the 50 / 44 / 6 odds.) Planned at the start so the waves add up to the kill target. Because of the limits, the waves a player actually sees come out about 74% / 21% / 6%, and about half the matches have one wave of 3 (computer check of 20,000 planned matches).
+- **Clear rewards x10:** Free Arena 300, Duel Arena 200, Mission 300. On a loss you keep only the kill money.
+- **Missions get purchases through the game's cheat switch** (Claude's reading): single player has no rules file we can build, so the menu turns `helpusobi` on for a moment after the level loads, gives the bought guns (picked up as if found in the level) and sets the bought Force levels, then turns it off. A bought level replaces the mission's level for that power, so on a late mission it could be lower than what the mission gives. Jump and saber skills stay as the mission sets them ("always full" is only in the arenas).
+- **End screen:** after every match, the match's last picture (our rules take a screenshot when an arena ends), blurred and darkened, with ARENA CLEARED / YOU DIED / MATCH OVER / MISSION CLEARED / MISSION OVER, kills, money earned and total, and a Continue button.
 ## 2026-12-05 (HUD build)
 - **Duel Arena as a team match is fine** (Marcin: all bots vs the player).
 - **The HUD is our own cgame QVM** (same route as the rules: bytecode run by the original game, not a Windows program). Arena money is rolled in the game so the HUD and the menu agree.
 ## 2026-12-05 (arena rules, Claude's reading, open to change)
 - **Duel Arena runs as Team Free For All** on the duel maps, so waves of 2-3 fight only the player.
-- **Wave size odds:** 1 = 50%, 2 = 44%, 3 = 6% (about one 3 every 3 matches).
+- ~~**Wave size odds:** 1 = 50%, 2 = 44%, 3 = 6%~~ (replaced by Marcin's 70 / 20 / 10, above).
 - **Free Arena kill target** is random 15-30, not yet by map size.
 - **On-screen counters** are centre-screen messages for now; the HUD counters with icons need our own screen code later.
 ## 2026-12-05 (Shop, Claude's reading of the rules, open to change)
 - **Prices:** a gun 200; a Force level step 200 (level 1 to 2) then 400 (2 to 3), so level 3 costs 600 in all. Every power starts at level 1, so these are the only steps.
 - **Which powers:** the 12 non-team powers. Team Heal and Team Energize are left out (no teams in our modes). Jump and the saber skills aren't sold: they are always full.
-- **When it's used up:** at the start of the next Free Arena or Duel Arena. Missions don't use or consume purchases yet (single player isn't wired to the Shop yet).
+- **When it's used up:** at the start of the next match: Mission, Free Arena or Duel Arena (missions since the end-screen step; the training doesn't use them).
 - **Money back:** any time in the Shop before the match starts (click the item again).
 ## 2026-12-05 (multiplayer rules)
 - **Our multiplayer rules are a QVM built from OpenJK's 2013 game code.**

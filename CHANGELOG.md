@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-05 (end screen, planned waves, missions use the Shop)
+- Duel Arena waves are planned at the start: 1 enemy 70%, 2 enemies 20%, 3 enemies 10%, at least one wave of 2, a wave of 3 at most once and never first; the sizes add up to the kill target. Checked with a computer run of the same plan 20,000 times: no plan broke a rule.
+- Clear rewards x10: Free Arena +300, Duel Arena +200, Mission +300. A loss keeps only the kill money.
+- New end screen after every match (4:3 window): the match's last picture blurred and darkened, the result title, kills, money earned and the new total, Continue (or Enter / Space / Esc). Our rules take the picture when an arena ends.
+- Missions now use the Shop: bought guns (with ammo filled) and bought Force levels are given right after the level loads (the game's cheat switch is on only for that moment). The training keeps purchases for later. Shop text updated.
+- Tested on Windows 11 with SAC on (0 blocks): Free Arena loss showed YOU DIED with kills 0, +0, total, on the blurred match picture; Continue went back to the menu; with no picture it falls back to the menu background. Duel Arena started wave 1 (size 1). Missions (Vjun 3, t2_wedge): "Obtained E11-Blaster Rifle" and "Obtained Imperial Heavy Repeater", the repeater on screen in hand, Push 3 and Grip 2 read back from the game. Not tested: a win, the "+N" animation, a whole Duel match of waves, ammo amounts after "give ammo" in a mission.
+- Test note: test commands with `wait` hold up the game's command queue, so the end picture is only taken in tests that don't still have waits queued.
+
 ## 2026-12-05 (arena HUD)
 - Our own screen code (cgame QVM, built from OpenJK's 2013 cgame by the same GitHub build as the rules; `Rules/src_cgame`, call table made by `Tools/gen_syscalls.ps1`). Arenas show, top-left: money (gold), kills X / Y (green), lives as red icons (lost ones faded), a "+N" that flies into the money counter and counts it up (sound `menuroam`), and a "WAVE N" banner in Duel Arena (sound `enemy_saber_on`). Pictures from the game's menus via `shaders/jm_hud.shader` in our pk3. The game sends the numbers in the cvar `jm_hud`.
 - Arena money is now rolled by the rules (10-15 per kill, +30 Free / +20 Duel for a win) so the HUD shows the same money the menu pays.
