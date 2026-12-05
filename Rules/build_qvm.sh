@@ -28,6 +28,12 @@ fetch ernie/q3asm $ASM "$W/q3asm"
 fetch JACoders/OpenJK $OJK "$W/ojk" codemp
 fetch grayj/Jedi-Academy $JA_SRC "$W/ja" codemp/game
 
+# the 2003 game's VM copies blocks only between 4-byte aligned addresses:
+# give every global, string and local variable a 4-byte aligned address
+sed -i 's|print("align %d\\n", p->type->align > 4 ? 4 : p->type->align);|print("align 4\\n");|' "$W/q3lcc/src/bytecode.c"
+sed -i 's|offset = roundup(offset, p->type->align);|offset = roundup(offset, 4);|' "$W/q3lcc/src/bytecode.c"
+grep -q 'print("align 4\\n");' "$W/q3lcc/src/bytecode.c"; grep -q 'offset = roundup(offset, 4);' "$W/q3lcc/src/bytecode.c"
+
 # old C code: build as C11 (newer gcc treats "constexpr" as a keyword)
 make -s -C "$W/q3lcc" PLATFORM=linux ARCH=x86_64 LCC_CFLAGS="-O2 -std=gnu11 -fno-strict-aliasing -MMD -Wno-implicit-function-declaration -Wno-error=implicit-int -Wno-error=int-conversion -Wno-error=incompatible-pointer-types" all >/dev/null
 # write the symbol map even when the final check fails (to find the cause)
