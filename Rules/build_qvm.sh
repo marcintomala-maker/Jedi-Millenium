@@ -30,7 +30,9 @@ Q3ASM="$W/q3asm/q3asm"
 
 G="$W/ja/codemp/game"
 # our own changes on top of Raven's code
-sed -i 's/\r$//' "$G"/*.c "$G"/*.h "$G"/*.asm   # Raven's files use Windows line ends
+find "$W/ja/codemp" -type f \( -name "*.c" -o -name "*.h" -o -name "*.asm" \) -exec sed -i 's/\r$//' {} +   # Raven's files use Windows line ends
+# lcc wants a newline at the end of every file
+find "$W/ja/codemp" -type f \( -name "*.c" -o -name "*.h" \) -exec sh -c 'tail -c1 "$1" | read -r _ || echo >> "$1"' _ {} \;
 bash "$HERE/edits.sh" "$G"
 if [ -d "$HERE/src" ]; then cp -r "$HERE/src/." "$G/"; fi
 
@@ -48,9 +50,12 @@ mkdir -p "$G/vm"; cd "$G/vm"
 : > game.q3asm; echo "-o jampgame" >> game.q3asm
 for f in $FILES; do
   src="../$f.c"; [ -f "$src" ] || src="$(ls ../$f.c ../../game/$f.c 2>/dev/null | head -1)"
-  "$BIN/q3lcc" -DQ3_VM -DQAGAME -D_JK2 -DMISSIONPACK -DFINAL_BUILD -DJK2AWARDS -S -Wf-target=bytecode -Wf-g -I.. -I../.. "$src" -o "$f.asm"
+  rm -f "$f.asm"
+  if ! "$BIN/q3lcc" -DQ3_VM -DQAGAME -D_JK2 -DMISSIONPACK -DFINAL_BUILD -DJK2AWARDS -S -Wf-target=bytecode -Wf-g -I.. -I../.. "$src" -o "$f.asm" 2>&1 | grep -v "No newline at end of file"; then :; fi
+  [ -s "$f.asm" ] || FAILED="$FAILED $f"
   echo "$f" >> game.q3asm
 done
+if [ -n "${FAILED:-}" ]; then echo "FAILED FILES:$FAILED"; exit 1; fi
 cp ../g_syscalls.asm . ; echo "g_syscalls" >> game.q3asm
 "$Q3ASM" -vq3 -v -f game
 mkdir -p "$OUT/vm"; cp jampgame.qvm "$OUT/vm/"
