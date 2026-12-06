@@ -9,6 +9,7 @@ Why things are the way they are. Newest first.
 - **Shop in two tabs** (FORCE / WEAPONS) with big text.
 - **Settings in tabs**, with key rebinding; only settings a casual player needs.
 - **Limbs:** on by default; costs: missions run with cheats on (a player who opens the console could use cheats). Claude's reading, open for Ania to change.
+- **Level fog stays as it is** (Ania): the draw distance setting is kept, even though most missions' fog hides the difference.
 - **Frame limit** stays 85 (the game's own) by default, choosable in Settings.
 ## 2026-12-06 (Marcin, evening)
 - **Animated end screen scrapped for now**; the idea is kept in docs/PARKED.md.
