@@ -3,6 +3,11 @@
 Why things are the way they are. Newest first.
 
 
+## 2026-12-06 (Marcin, after the gap list)
+- **Briefing screen, simple:** PRESS ANYWHERE TO CONTINUE; built from the game's mission-choice screen (not the loading screen); the talking character is swapped with Enemies: Republic (Wedge -> Imperial officer is Claude's pick, Wedge had no pick).
+- **Cheats joke scrapped.** **Secret Rosh extras: low priority.**
+- **Playtest after everything on the list is done.**
+- Claude's readings: missions always give full Force Jump and saber skills and at least level 1 in the other powers (DESIGN), because a mission started on its own has everything at 0; frame rate fixed at the game's default 85; Free Arena size classes from the level bounds.
 ## 2026-12-06 (Marcin, batch before the playtest)
 - **Boba Fett boss mission (t3_bounty) and the Sandworm mission (t1_danger) are in the mission pool, OFF by default** (tick them in Settings). Existing players get them added as off.
 - **Skip cutscenes, Realistic lightsabers and the full tutorial were the important items**; the push-enemy cliff check and the cheats joke are low / lowest.
