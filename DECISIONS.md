@@ -4,7 +4,7 @@ Why things are the way they are. Newest first.
 
 
 ## 2026-12-06 (Marcin, secret mission scrapped)
-- **The secret Rosh mission is deleted altogether** (scope too big). Everything below about the secret mission (yavin1b, its chance, briefing, icon, sky, friendly Rosh, counter) no longer applies. Claude's reading: the secret duel (Sith Rosh as the last Duel Arena wave) is a separate feature and stays unless Marcin says otherwise.
+- **The secret Rosh mission is deleted altogether** (scope too big); the idea and picks are kept in docs/PARKED.md. Everything below about the secret mission (yavin1b, its chance, briefing, icon, sky, friendly Rosh, counter) no longer applies. Claude's reading: the secret duel (Sith Rosh as the last Duel Arena wave) is a separate feature and stays unless Marcin says otherwise.
 ## 2026-12-06 (Marcin, after the gap list)
 - **Briefing screen, simple:** PRESS ANYWHERE TO CONTINUE; built from the game's mission-choice screen (not the loading screen); the talking character is swapped with Enemies: Republic (Wedge -> Imperial officer is Claude's pick, Wedge had no pick).
 - **Cheats joke scrapped.** **Secret Rosh extras: low priority.**
