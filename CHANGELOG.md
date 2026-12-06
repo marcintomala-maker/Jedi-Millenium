@@ -1,5 +1,7 @@
 # Changelog
 
+## 2026-12-06 (secret mission removed)
+- The secret Sith Lord mission (yavin1b, 0.1% of mission starts after 10 wins) is gone: its pick, level changes, Sith Rosh and student Rosh characters, win script, briefing text and end-screen title. Leftover files from earlier versions are removed when a mission starts. The secret duel (Sith Rosh as the last Duel Arena wave) stays. Tested: a Tatooine mission level builds for both enemy sides and its briefing is written; not tested in a running game.
 ## 2026-12-06 (later: briefing screen, Random enemies, mission powers, and the rest of the list)
 - Briefing screen before every match, built from the game's own mission-choice screen parts, PRESS ANYWHERE TO CONTINUE. Missions and the tutorial: shown inside the game (a private menu file `ui/jm_brief.menu` plus a private copy of the game's menu list), with the planet (or the level picture), the official briefing text and the character who gives the mission (Kyle, Luke, the protocol droid or Wedge) talking with his own voice line; with Enemies: Republic Kyle is shown as Desann, Luke as the Reborn Master and Wedge as an Imperial officer. Clicking starts the level (the game's own `startmap`). Arenas: the same look drawn by our menu (map picture, map name, rules, enemy side). Tested: screenshots of the in-game screen for Tatooine, Bakura (both sides) and Hoth; the level start and our after-start commands run from the screen's script; the arena screen rendered. Not tested: a real mouse click on either screen (no screen access for me at the time).
 - Enemies has a third choice, Random: each match picks Sith or Republic.
@@ -10,7 +12,7 @@
 - Free Arena: kill target and bot count by map size (small 5 bots / 15-20 kills, medium 6 / 20-25, large 7 / 25-30; size from the level's bounds).
 - Character screen: 9 more colours (black, red, orange, yellow, green, cyan, blue, purple, pink) after each species' own.
 - Push-capable enemies away from cliffs (heuristic): enemies within 384 units of a kill zone (trigger_hurt) below their feet never become Force users; floors under a whole level are ignored. Not used in kor1/kor2 (all Force users there).
-- Not done: the animated end screen and the 2 s slow-down, the Secret Rosh extras.
+- Not done: the animated end screen and the 2 s slow-down, the Secret Rosh extras (later scrapped with the secret mission).
 ## 2026-12-06 (batch before the playtest: skip cutscenes, realistic lightsabers, full tutorial)
 - Settings: two new checkboxes, Skip cutscenes and Realistic lightsabers (both off by default), and a short tip under the list when the mouse is over an item.
 - Skip cutscenes: private copies of the game's cutscene scripts (25 of them, made once from your install into `Cache\skipcin`) start with what pressing a key in a cutscene does: run the scene's own skip script and fast-forward until the camera is back. Tested (Windows 11, SAC on): the intro level yavin1 went from 108 s of talk and videos to about 12 s, then the temple loaded normally. Not checked in other missions.

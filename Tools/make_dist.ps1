@@ -18,6 +18,7 @@ foreach ($f in Get-ChildItem -LiteralPath (Join-Path $repo 'Launcher\ps') -Filte
 }
 # our single player level scripts (Mission\scripts\*.txt), compiled by our own tool to Mod\scripts\*.IBI; the menu copies them into the private copy
 New-Item -ItemType Directory -Force -Path (Join-Path $mod 'scripts') | Out-Null
+Get-ChildItem -LiteralPath (Join-Path $mod 'scripts') -Filter *.IBI | Remove-Item   # no scripts left over from older versions
 foreach ($f in Get-ChildItem -LiteralPath (Join-Path $repo 'Mission\scripts') -Filter *.txt -ErrorAction SilentlyContinue) {
     & (Join-Path $PSScriptRoot 'ibi_compile.ps1') -In $f.FullName -Out (Join-Path $mod "scripts\$($f.BaseName).IBI") | Out-Null
 }
