@@ -3,6 +3,8 @@
 Why things are the way they are. Newest first.
 
 
+## 2026-12-06 (Marcin, evening)
+- **Animated end screen scrapped for now**; the idea is kept in docs/PARKED.md.
 ## 2026-12-06 (Claude's readings, evening)
 - **Mission powers by tier:** core powers (push, pull, speed, sight) at least the campaign's level for the mission's tier (1/2/3), from the game's own academy scripts; other powers at least 1; jump and saber skills 3 (DESIGN).
 - **YOU FAILED** covers missions failed by the game's own fail scripts; other failures (if any come from the game program itself) still show YOU DIED.

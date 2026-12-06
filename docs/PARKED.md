@@ -42,3 +42,9 @@ git history (commit 3d4afcc and earlier) if we return to it.
 
 **Still in the game:** the secret duel (Sith Rosh alone as the last Duel Arena
 wave after 10 won Duel Arenas) is separate and stays.
+
+## Animated end screen (parked 2026-12-06)
+
+**The idea (DESIGN):** when a mission or arena ends, time slows down over 2 s, fades to black, then MISSION CLEARED / ARENA CLEARED with your character doing random attack animations in slow motion while the camera circles; on a loss, the character dies in slow motion and lies on the floor under a YOU DIED screen animated like Dark Souls. CONTINUE goes back to the main menu.
+
+**Why parked:** the game window closes when a match ends, and nothing outside the game can slow it down, so this needs its own scene inside the game. Marcin scrapped it for now. What's in the game instead: the menu's end screen with the last picture of the match (windowed only), the result title and the money.
