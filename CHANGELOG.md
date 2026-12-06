@@ -10,6 +10,8 @@
 - Secret duel: after 10 won Duel Arenas, 1 match in 4 ends with Sith Rosh alone as the last wave (top bot skill, Rosh's looks in red, red saber, Tavion's fighting style) on an Empire map (Imperial Shaft, Imperial Control Room, Vjun Fuel Processing, Generator Room). Winning: SECRET SITH LORD DEFEATED, +1000. The bot entry is added to a private copy of the game's bot list.
 - Tested (Windows 11, SAC on): t1_sour, t1_fatal, t2_wedge Sith and Republic levels load; the game lists our types (StormTrooper, STOfficer, cultist_grip, human_merc_cnc, Trandoshan, jmr_jedimaster...); kill lines read and paid (+4 for a soldier); a player death gave YOU DIED. Not tested: playing a whole randomized mission, enemy Jedi actually attacking, the secret duel in play.
 - A full screen game can't be copied for the end picture (the copy shows an old frame), so missions use it only when playing in a window.
+- Secret mission (yavin1b, DECISIONS): after 10 won missions, 1 mission start in 20 picks it. The cultist whose death starts the ending is Sith Rosh instead (Tavion's style and powers, Rosh's red looks, red saber, Rosh's boss voice, 700 health); his defeat ends the mission: SECRET SITH LORD DEFEATED, +1000, counts as a won mission. The ending cutscene never runs. The friendly Rosh looks like a random male Jedi student (Enemies: Sith) or the Reborn pick (Enemies: Republic), so there is only one Rosh; his voice stays. Checked: the level copy builds (1 Sith Rosh, the student look-alikes) and loads with no errors. Not played through.
+- Cutscene look-alikes now also work for allies the level places by class (Kyle, Luke, Rosh, Jedi, prisoners), not only by name.
 ## 2026-12-05 (missions keep the higher level, saber in Dark Predicament)
 - Missions: a bought Force level is only used when it is higher than the mission's own. The game is asked for its levels after loading (it writes them to qconsole.log), the menu reads them and writes `jm_give.cfg`, which the game runs a moment later. Tested in t2_dpred: the game reported Push 0 / Grip 0, the menu gave Push 2 / Grip 2.
 - t2_dpred (you start with no weapons): you get your lightsaber anyway, through our own level script `Mission\scripts\jm_saber.txt` (compiled by `Tools/ibi_compile.ps1` into `Mod\scripts`, run with `runscript`). Picking up the saber item instead crashed the original game (tested twice). Tested: no crash; not seen on screen yet (the intro was still playing after 2 minutes in both the test and a run without our script).
@@ -123,4 +125,5 @@
 - Repository created. Planning docs: design draft, feasibility notes from the
   first look at the Steam install, lessons from UT Millenium, delivery
   checklist, instructions for Claude (CLAUDE.md).
+
 

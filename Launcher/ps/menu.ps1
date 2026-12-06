@@ -575,6 +575,19 @@ function Write-OurNpcs {
     if ($b) { $b = $b -replace '(?im)^(\s*playerModel\s+)\S+', '${1}rosh_penin' -replace '(?im)^(\s*sex\s+)\S+', '${1}male' -replace '(?im)^(\s*(snd|sndcombat|sndjedi)\s+)\S+', '${1}rosh_boss' -replace '(?im)^(\s*health\s+)\S+', '${1}700'; $out += "jm_sith_rosh`r`n{" + $b + "`tcustomSkin`tred`r`n}`r`n`r`n" }
     [IO.File]::WriteAllText($p, $out, [Text.Encoding]::GetEncoding(28591))
 }
+# The friendly Rosh as a random male Jedi student (looks and skin from the game's own student), written fresh for each secret mission
+function Write-StudentRosh {
+    Get-NpcTable; $st1 = @('jedi_hm1', 'jedi_hm2', 'jedi_kdm1', 'jedi_kdm2', 'jedi_rm1', 'jedi_rm2') | Get-Random
+    $sb = [regex]::Match($script:npcText, "(?ims)^\s*$st1\s*\{([^{}]*)\}").Groups[1].Value
+    $model = [regex]::Match($sb, '(?im)^\s*playerModel\s+(\S+)').Groups[1].Value; $skin = [regex]::Match($sb, '(?im)^\s*customSkin\s+(\S+)').Groups[1].Value
+    $out = ''
+    foreach ($pair in @(@('rosh_penin', 'jm_rosh_st'), @('rosh_penin_noforce', 'jm_rosh_st_nf'))) {
+        $b = [regex]::Match($script:npcText, "(?ims)^\s*$($pair[0])\s*\{([^{}]*)\}").Groups[1].Value; if (-not $b) { continue }
+        $b = $b -replace '(?im)^\s*customSkin\s+\S+\s*$', '' -replace '(?im)^(\s*playerModel\s+)\S+', "`${1}$model"; if ($skin) { $b += "`tcustomSkin`t$skin`r`n" }
+        $out += "$($pair[1])`r`n{" + $b + "}`r`n`r`n"
+    }
+    [IO.File]::WriteAllText((Join-Path $GAME 'base\ext_data\npcs\jm_secret.npc'), $out, [Text.Encoding]::GetEncoding(28591))
+}
 # Who an ally entity is (the class names its type unless NPC_type does); $null if we leave it alone
 function Get-AllyType($e) {
     $ty = $e['NPC_type']; $sf = [int]$e['spawnflags']
@@ -624,7 +637,12 @@ function Build-MissionLevel($map, $side, $swapCutscenes) {
     $ofs = [BitConverter]::ToInt32($bytes, 8); $len = [BitConverter]::ToInt32($bytes, 12)
     $ents = Read-Ents ($l1.GetString($bytes, $ofs, $len))
     if ($swapCutscenes) { Set-LookAlikes $ents @($SWAP_NAME.Keys) }
-    elseif ($map -eq 'yavin1b') { Set-LookAlikes $ents @('rosh_penin', 'rosh_penin_noforce') }   # secret mission: the friendly Rosh looks like Marcin's pick, so there is only one Rosh
+    elseif ($map -eq 'yavin1b') {
+        # secret mission: only one Rosh. Enemies Sith: the friendly Rosh looks like a random Jedi student of the game (Marcin);
+        # Enemies Republic: like Marcin's cutscene pick (Reborn)
+        if ($side -eq 'Sith') { Write-StudentRosh; foreach ($e in $ents) { if ($e['classname'] -eq 'NPC_Rosh_Penin' -and -not ([int]$e['spawnflags'] -band 1)) { $e['NPC_type'] = $(if ([int]$e['spawnflags'] -band 2) { 'jm_rosh_st_nf' } else { 'jm_rosh_st' }); $e['classname'] = 'NPC_spawner'; $e['spawnflags'] = [string]([int]$e['spawnflags'] -band -bnot 15) } } }
+        else { Set-LookAlikes $ents @('rosh_penin', 'rosh_penin_noforce') }
+    }
     # who can be randomized, and their groups (spawned together = same name; else close together)
     $cand = @(); $hooked = @{ force = 0; soldier = 0; droid = 0; none = 0 }
     foreach ($e in $ents) {

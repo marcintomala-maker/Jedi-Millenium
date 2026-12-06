@@ -9,6 +9,8 @@ Why things are the way they are. Newest first.
 - **Shop help at the top; powers bought in the Shop work in missions too** (already the case; the higher level wins).
 - **Arena bots use the original game's AI.** Bot skill = difficulty + 2. Found: at Normal (skill 3) Free Arena bots mostly fight each other and leave an idle player alone; at Hardest (skill 5) they killed an idle player twice in a minute. Kept as is unless Marcin wants harder bots.
 - **Secret duel chance:** 1 match in 4 once unlocked (Claude's pick; DECISIONS only said "can appear").
+- **Secret mission friendly Rosh:** Enemies Sith -> a random Jedi student of the game; Enemies Republic -> the Reborn cutscene pick. Voice lines stay.
+- **Secret mission chance:** 1 start in 20 once unlocked (Claude's pick).
 - **Mission end on a failed objective shows YOU DIED** (the game kills the player then; we can't tell the two apart from outside).
 ## 2026-12-05 (Marcin, missions)
 - **Higher level wins:** in a mission, a bought Force level is used only if it is higher than the mission's own; weapons are only ever added.
@@ -334,4 +336,5 @@ Why things are the way they are. Newest first.
   changes to it must be published anyway.
 - **No changes to the game yet** (Marcin, 2026-12-04): analysis and setup only
   until the design doc is written.
+
 
