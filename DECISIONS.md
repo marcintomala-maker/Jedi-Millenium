@@ -3,6 +3,10 @@
 Why things are the way they are. Newest first.
 
 
+## 2026-12-06 (Claude's readings, evening)
+- **Mission powers by tier:** core powers (push, pull, speed, sight) at least the campaign's level for the mission's tier (1/2/3), from the game's own academy scripts; other powers at least 1; jump and saber skills 3 (DESIGN).
+- **YOU FAILED** covers missions failed by the game's own fail scripts; other failures (if any come from the game program itself) still show YOU DIED.
+- **Briefing noise:** scanlines only; the game's static shader is opaque and hid the picture.
 ## 2026-12-06 (Marcin, secret mission scrapped)
 - **The secret Rosh mission is deleted altogether** (scope too big); the idea and picks are kept in docs/PARKED.md. Everything below about the secret mission (yavin1b, its chance, briefing, icon, sky, friendly Rosh, counter) no longer applies. Claude's reading: the secret duel (Sith Rosh as the last Duel Arena wave) is a separate feature and stays unless Marcin says otherwise.
 ## 2026-12-06 (Marcin, after the gap list)

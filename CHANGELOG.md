@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-06 (evening: mission kit, YOU FAILED, scanlines)
+- Missions: push, pull, speed and sight start at the level the campaign gives at that point (tier 1 missions 1, tier 2 missions 2, later missions 3; read from the game's academy3/academy5 scripts give_neutral_level2/3). Kit check: every mission's needed weapons are in the level (the only walls that need heavy weapons are in t2_dpred, which has a rocket launcher and det packs).
+- YOU FAILED: private copies of the game's 7 scripts that fail a mission (an ally dies: Chewie, R5, Kyle, Rosh, the t2_rancor elders...) print an invisible line first; the end screen shows YOU FAILED instead of YOU DIED. Tested in game: running t1_sour/chewie_death printed the line before the game's death signal. Found while testing: a failed mission ends exactly like a death in the game's log, so before this it showed YOU DIED.
+- Briefing screens: scrolling scanlines (the game's own gfx/menus/scanlines, as on the mission-choice screen); arena screen gets drawn scanlines. Tried the game's static noise too: it covers the picture completely, so it was left out.
+- Not done: the animated end screen.
 ## 2026-12-06 (briefing layout fix)
 - Briefing screens (missions and arenas): the text box no longer runs past the panel (the text now sits straight on the game's grid panel, as on the original mission-choice screen) and PRESS ANYWHERE TO CONTINUE sits in the slot under the speaker instead of across the frame. Tested: in-game screenshots of Bakura and Nar Kreeta at 1280x720 windowed, and the Free and Duel Arena screens.
 ## 2026-12-06 (secret mission removed)

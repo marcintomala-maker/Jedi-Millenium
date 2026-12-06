@@ -284,7 +284,10 @@ function Use-MissionPurchases($map) {
     # DESIGN: lightsaber skills and Force Jump always full, every other power at least level 1 (higher if bought or if the mission gives more),
     # so a mission never lacks a power it needs (a fresh start has the campaign's powers at 0)
     # (the game reports its current level only for these; the others are set only when bought, so a mission's higher level is never lowered blindly)
-    foreach ($k in $SP_FORCE.Keys) { $c = $SP_FORCE[$k]; $l = Get-Bought $k; if ($SP_REPORTS -contains $c) { $l = [Math]::Max(1, $l); $ask += $c; $lv[$c] = $l } elseif ($l -gt 0) { $lv[$c] = $l } }
+    # the campaign raises the core powers (push, pull, speed, sight) to 2 after tier 1 and 3 after tier 2 (academy3/academy5 scripts
+    # give_neutral_level2/3), so a mission gets at least its tier's level: t1_* 1, t2_* 2, the rest 3
+    $tier = $(if ($map -like 't1_*') { 1 } elseif ($map -like 't2_*') { 2 } else { 3 }); $core = @(2, 3, 4, 14)
+    foreach ($k in $SP_FORCE.Keys) { $c = $SP_FORCE[$k]; $l = Get-Bought $k; $min = $(if ($core -contains $k) { $tier } else { 1 }); if ($SP_REPORTS -contains $c) { $l = [Math]::Max($min, $l); $ask += $c; $lv[$c] = $l } elseif ($core -contains $k) { $lv[$c] = [Math]::Max($min, $l) } elseif ($l -gt 0) { $lv[$c] = $l } }
     foreach ($k in 'setForceJump', 'setSaberOffense', 'setSaberDefense', 'setSaberThrow') { $ask += $k; $lv[$k] = 3 }
     Write-Log ("mission loadout: {0}; force {1}" -f ($give -join '; '), (($lv.Keys | ForEach-Object { "$_ $($lv[$_])" }) -join ', '))
     $st.buy_w = 0; $st.buy_f = ''; Save-Stats
@@ -505,6 +508,7 @@ function Build-ArenaBrief($mode, $map) {
     $pr = & $R 415 312 149 100
     if ($ic) { Draw-Icon $g $ic ($pr.X + $pr.Width / 2 - 60) ($pr.Y + 4) 120 } else { Draw-Icon $g $img.sith ($pr.X + 10) ($pr.Y + 20) 80; Draw-Icon $g $img.rep ($pr.X + $pr.Width - 90) ($pr.Y + 20) 80 }
     Draw-Label $g $ergo $pr.X ($pr.Y + $pr.Height + 8) $pr.Width "ENEMIES: $($side.ToUpper())" 14 $GREY
+    $sl = New-Object Drawing.Pen ($C::FromArgb(28, 0, 0, 0)), 1; for ($yy = 0; $yy -lt $SH; $yy += 3) { $g.DrawLine($sl, 0, $yy, $SW, $yy) }   # scanlines, like the game's mission-choice screen
     $pa = & $R 395 440 202 20; Draw-Label $g $hope $pa.X ($pa.Y - 1) $pa.Width 'PRESS ANYWHERE TO CONTINUE' 13 $C::FromArgb(255, 174, 0)
     $g.Dispose(); $b
 }
@@ -733,7 +737,22 @@ function Read-Ents($txt) {
     , $l
 }
 function Write-Ents($l) { $sb = New-Object Text.StringBuilder; foreach ($e in $l) { [void]$sb.Append("{`n"); foreach ($k in $e.Keys) { [void]$sb.Append("`"$k`" `"$($e[$k])`"`n") }; [void]$sb.Append("}`n") }; [void]$sb.Append([char]0); $sb.ToString() }
-function Remove-LevelCopies { $md = Join-Path $GAME 'base\maps'; foreach ($m in $MISSIONS + @('yavin1', 'yavin1b', 'academy1', 'yavin2')) { $p = Join-Path $md "$m.bsp"; if (Test-Path -LiteralPath $p) { Remove-Item -LiteralPath $p -Force } } }   # only ever our copies
+# YOU FAILED (DECISIONS): the game ends a failed mission (an ally died, ...) exactly like a player death, so private copies of the
+# game's scripts that fail a mission (SET_MISSIONFAILED) first print an invisible line the menu reads ("^7^8^1")
+function Set-FailReports {
+    $mark = [Text.Encoding]::ASCII.GetBytes("!^7^8^1`0"); $l1 = [Text.Encoding]::GetEncoding(28591)
+    $pb = New-Object IO.MemoryStream; $bw = New-Object IO.BinaryWriter($pb); $bw.Write([int]29); $bw.Write([int]1); $bw.Write([byte]0); $bw.Write([int]4); $bw.Write([int]$mark.Length); $bw.Write($mark); $bw.Flush(); $print = $pb.ToArray()   # an ICARUS print block
+    foreach ($e in [JM]::Entries('scripts/')) {
+        if ($e -notmatch '\.ibi$') { continue }; $b = [JM]::Raw($e); if ($l1.GetString($b).IndexOf("SET_MISSIONFAILED`0") -lt 0) { continue }
+        $dst = Join-Path $GAME ('base\' + $e.Replace('/', '\'))
+        if (Test-Path -LiteralPath $dst) { $b = [IO.File]::ReadAllBytes($dst) }   # e.g. a skip-cutscenes copy
+        $s = $l1.GetString($b); if ($s.Contains('!^7^8^1')) { continue }   # already done
+        $ms = [regex]::Matches($s, "SET_MISSIONFAILED`0"); $out = New-Object Collections.Generic.List[byte]; $last = 0
+        foreach ($m in $ms) { $p = $m.Index - 17; if ([BitConverter]::ToInt32($b, $p) -ne 26) { continue }; $out.AddRange([byte[]]$b[$last..($p - 1)]); $out.AddRange($print); $last = $p }   # before each "set" block (id 26)
+        if ($last -eq 0) { continue }; $out.AddRange([byte[]]$b[$last..($b.Length - 1)])
+        New-Item -ItemType Directory -Force -Path (Split-Path $dst) | Out-Null; [IO.File]::WriteAllBytes($dst, $out.ToArray())
+    }
+}function Remove-LevelCopies { $md = Join-Path $GAME 'base\maps'; foreach ($m in $MISSIONS + @('yavin1', 'yavin1b', 'academy1', 'yavin2')) { $p = Join-Path $md "$m.bsp"; if (Test-Path -LiteralPath $p) { Remove-Item -LiteralPath $p -Force } } }   # only ever our copies
 # Write a private copy of a level whose "end of level" goes to another level (nothing else changes)
 function Set-LevelEnd($map, $next) {
     $md = Join-Path $GAME 'base\maps'; New-Item -ItemType Directory -Force -Path $md | Out-Null
@@ -786,6 +805,7 @@ function Write-Briefing($map, $mode, $swap, $after) {
         $items += "itemDef { name speaker type ITEM_TYPE_MODEL rect $($sp[2]) model_g2anim `"BOTH_STAND1_TALK2`" model_g2skin `"models/players/$mdl/model_$skin.skin`" asset_model `"models/players/$mdl/model.glm`" model_angle 180 model_g2mins $($sp[3]) model_g2maxs $($sp[4]) model_rotation 0 model_fovx 10 model_fovy 10 isCharacter 1 visible 1 decoration }"
         $voice = "sound/chars/$($b[2]).mp3"
     }
+    $items += "itemDef { name scan style WINDOW_STYLE_SHADER rect 0 0 640 640 background `"gfx/menus/scanlines`" forecolor 1 1 1 1 visible 1 decoration }"   # scrolling scanlines, as on the mission-choice screen
     $items += "itemDef { name press type ITEM_TYPE_TEXT rect 395 440 202 20 text `"PRESS ANYWHERE TO CONTINUE`" font 2 forecolor 1 .682 0 1 textscale .7 textalign ITEM_ALIGN_CENTER textalignx 101 textaligny -1 visible 1 decoration }"
     $go = "play `"sound/interface/button1.wav`" uiScript startmap `"$map;exec $after`""
     $items += "itemDef { name go type ITEM_TYPE_BUTTON rect 0 0 640 480 visible 1 action { $go } }"
@@ -876,6 +896,7 @@ function Start-Mode($mode) {
         $char = Get-CharArgs $mode
         if ($env:JM_TESTMAP -and $mode -eq 'mission') { $map = $env:JM_TESTMAP }   # automatic tests only
         Set-SkipCutscenes ([bool]$st.skipcin)
+        try { Set-FailReports } catch { Write-Log "fail reports: $_" }
         if ($mode -eq 'mission') { Build-MissionLevel $map $side ($side -eq 'Republic') } else { Build-Tutorial }
         # our level scripts (Mod\scripts\*.IBI) into the private copy
         $sd = Join-Path $DATA 'Mod\scripts'; if (Test-Path -LiteralPath $sd) { $gd = Join-Path $GAME 'base\scripts'; New-Item -ItemType Directory -Force -Path $gd | Out-Null; Copy-Item -Path (Join-Path $sd '*.IBI') -Destination $gd -Force }
@@ -956,7 +977,7 @@ function Watch-Game {
         if (-not $gm.endAt -and $gm.mode -eq 'tutorial' -and $t -match '(?m)^Server:\s*academy2') { $gm.won = $true; $gm.endAt = [datetime]::Now; Write-Log 'tutorial finished' }
         if ($gm.mode -eq 'mission') {
             # deaths our level copy reports (invisible center lines), and the player's own death (the game switches to its "death" music)
-            foreach ($m in [regex]::Matches($t, 'cp "\^(\d)\^(\d)\^\d"')) { switch ($m.Groups[1].Value + $m.Groups[2].Value) { '12' { $gm.kf++ } '23' { $gm.ks++ } '34' { $gm.kd++ } } }
+            foreach ($m in [regex]::Matches($t, 'cp "\^(\d)\^(\d)\^\d"')) { switch ($m.Groups[1].Value + $m.Groups[2].Value) { '12' { $gm.kf++ } '23' { $gm.ks++ } '34' { $gm.kd++ } '78' { $gm.failed = $true; Write-Log 'mission failed (objective)' } } }
             if (-not $gm.endAt -and -not $gm.won -and $t -match 'cs \d+ "death"') { $gm.died = $true; $gm.endAt = [datetime]::Now.AddSeconds(3); Write-Log 'player died (one life)' }
         }
         if ($gm.buy -and $gm.buy.ask) {
@@ -980,7 +1001,7 @@ function End-Game {
         # money for kills (DESIGN: Force users 10-15, soldiers 3-6, droids 2-4) and 300 for the mission
         for ($i = 0; $i -lt $gm.kf; $i++) { $earn += $rnd.Next(10, 16) }; for ($i = 0; $i -lt $gm.ks; $i++) { $earn += $rnd.Next(3, 7) }; for ($i = 0; $i -lt $gm.kd; $i++) { $earn += $rnd.Next(2, 5) }
         $st.k_force += $gm.kf; $st.k_soldier += $gm.ks; $st.k_droid += $gm.kd; $gm.kills = $gm.kf + $gm.ks + $gm.kd
-        if ($gm.won) { $earn += 300; $st.w_mission++; $title = 'MISSION CLEARED'; $tc = $GOLD } elseif ($gm.died) { $title = 'YOU DIED'; $tc = $RED2 } else { $title = 'MISSION OVER'; $tc = $WHITE }
+        if ($gm.won) { $earn += 300; $st.w_mission++; $title = 'MISSION CLEARED'; $tc = $GOLD } elseif ($gm.failed) { $title = 'YOU FAILED'; $tc = $RED2 } elseif ($gm.died) { $title = 'YOU DIED'; $tc = $RED2 } else { $title = 'MISSION OVER'; $tc = $WHITE }
         $rows += @{ t = ("Force users {0}   Soldiers {1}   Droids {2}" -f $gm.kf, $gm.ks, $gm.kd); c = $WHITE }
     } elseif ($gm.mode -eq 'tutorial') {
         if ($gm.won) { $title = 'TRAINING COMPLETE'; $tc = $GOLD } else { $title = 'TRAINING OVER'; $tc = $WHITE }
