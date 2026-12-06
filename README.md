@@ -17,7 +17,7 @@ Works on Marcin's PC (Windows 11, Smart App Control ON):
   shortcut.
 - Portrait main menu with the game's art, menu music, button sounds and
   moving particles; stats, credits, difficulty and enemy side.
-- Mission (random mission from the pool), Tutorial (yavin2), Free Arena and
+- Mission (random mission from the pool), Tutorial (yavin1 -> yavin1b -> yavin2), Free Arena and
   Duel Arena (multiplayer, saber only, bots from the chosen enemy side) start
   from the menu; the menu comes back when the game closes.
 

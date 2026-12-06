@@ -1,8 +1,13 @@
-﻿# Decisions
+# Decisions
 
 Why things are the way they are. Newest first.
 
 
+## 2026-12-06 (Marcin, batch before the playtest)
+- **Boba Fett boss mission (t3_bounty) and the Sandworm mission (t1_danger) are in the mission pool, OFF by default** (tick them in Settings). Existing players get them added as off.
+- **Skip cutscenes, Realistic lightsabers and the full tutorial were the important items**; the push-enemy cliff check and the cheats joke are low / lowest.
+- **Realistic lightsabers = 30x saber damage** for everyone (Claude's pick of the number; one or two hits kill).
+- **Tutorial leaves out academy1** (the talk-only welcome at the Academy): yavin1 -> yavin1b -> yavin2, as in the 2026-12-05 entry ("skipping talk-only parts").
 ## 2026-12-06 (Marcin, cutscenes, arenas, settings)
 - **Cutscene swap picks (Enemies: Republic):** Kyle -> Desann, Luke -> Reborn Master (reborn_twin), Rosh -> Reborn, Jedi students -> Cultist, prisoners -> Imperial officer.
 - **Story Clothes dropped** ("if impossible or way too difficult, then just ignore this request").
@@ -10,7 +15,7 @@ Why things are the way they are. Newest first.
 - **Arena bots use the original game's AI.** Bot skill = difficulty + 2. Found: at Normal (skill 3) Free Arena bots mostly fight each other and leave an idle player alone; at Hardest (skill 5) they killed an idle player twice in a minute. Kept as is unless Marcin wants harder bots.
 - **Secret duel chance:** 1 match in 4 once unlocked (Claude's pick; DECISIONS only said "can appear").
 - **Secret mission friendly Rosh:** Enemies Sith -> a random Jedi student of the game; Enemies Republic -> the Reborn cutscene pick. Voice lines stay.
-- **Secret mission chance:** 1 start in 20 once unlocked (Claude's pick).
+- ~~**Secret mission chance:** 1 start in 20~~ -> **0.1%** of mission starts once unlocked (Marcin: a weight of 1 against 999 for the normal pool).
 - **Mission end on a failed objective shows YOU DIED** (the game kills the player then; we can't tell the two apart from outside).
 ## 2026-12-05 (Marcin, missions)
 - **Higher level wins:** in a mission, a bought Force level is used only if it is higher than the mission's own; weapons are only ever added.

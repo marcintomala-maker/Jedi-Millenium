@@ -68,9 +68,9 @@ public class JMForm : Form { public JMForm(){ DoubleBuffered=true; SetStyle(Cont
 
 # ---------------------------------------------------------------- stats
 $STATS = Join-Path $DATA 'stats.txt'
-$st = @{ credits = 0; k_force = 0; k_soldier = 0; k_droid = 0; w_mission = 0; w_arena = 0; w_duel = 0; diff = 1; enemy = 'Sith'; buy_w = 0; buy_f = ''; ch_model = 'jedi_zf'; ch_head = 'head_b1'; ch_torso = 'torso_b1'; ch_lower = 'lower_b1'; ch_r = 255; ch_g = 255; ch_b = 255; saber_color = 'orange'; saber = 'single_1'; off_m = ''; off_f = ''; off_d = ''; music = 1; windowed = 0 }
+$st = @{ credits = 0; k_force = 0; k_soldier = 0; k_droid = 0; w_mission = 0; w_arena = 0; w_duel = 0; diff = 1; enemy = 'Sith'; buy_w = 0; buy_f = ''; ch_model = 'jedi_zf'; ch_head = 'head_b1'; ch_torso = 'torso_b1'; ch_lower = 'lower_b1'; ch_r = 255; ch_g = 255; ch_b = 255; saber_color = 'orange'; saber = 'single_1'; off_m = ''; off_f = ''; off_d = ''; music = 1; windowed = 0; skipcin = 0; realsaber = 0; pool_v = 0 }
 if (Test-Path -LiteralPath $STATS) { foreach ($l in Get-Content -LiteralPath $STATS) { $kv = $l.Split('=', 2); if ($kv.Count -eq 2) { $st[$kv[0]] = $kv[1] } } }
-foreach ($k in 'credits', 'k_force', 'k_soldier', 'k_droid', 'w_mission', 'w_arena', 'w_duel', 'diff', 'buy_w', 'ch_r', 'ch_g', 'ch_b', 'music', 'windowed') { $st[$k] = [int]$st[$k] }
+foreach ($k in 'credits', 'k_force', 'k_soldier', 'k_droid', 'w_mission', 'w_arena', 'w_duel', 'diff', 'buy_w', 'ch_r', 'ch_g', 'ch_b', 'music', 'windowed', 'skipcin', 'realsaber', 'pool_v') { $st[$k] = [int]$st[$k] }
 $st.Remove('weapons'); $st.Remove('force')   # old test keys, replaced by the Shop's buy_w / buy_f
 function Save-Stats { Set-Content -LiteralPath $STATS -Value ($st.Keys | Sort-Object | ForEach-Object { "$_=$($st[$_])" }) -Encoding ASCII }
 
@@ -99,7 +99,7 @@ try { $music.Open([Uri](Get-Cached 'music/t2_dpred/impbaseb_action.mp3')); $musi
 $LW = 600; $LH = 1000
 $DIFFS = @('Padawan', 'Jedi', 'Jedi Knight', 'Jedi Master')
 $MISSIONS = @('t1_fatal', 't1_inter', 't1_rail', 't1_sour', 't1_surprise', 't2_dpred', 't2_rancor', 't2_rogue', 't2_wedge',
-    't3_byss', 't3_hevil', 't3_rift', 't3_stamp', 'hoth2', 'hoth3', 'vjun1', 'vjun2', 'vjun3', 'taspir1', 'kor1', 'kor2')
+    't3_byss', 't3_hevil', 't3_rift', 't3_stamp', 'hoth2', 'hoth3', 'vjun1', 'vjun2', 'vjun3', 'taspir1', 'kor1', 'kor2', 't3_bounty', 't1_danger')
 $FFA = @('mp/ffa1', 'mp/ffa2', 'mp/ffa3', 'mp/ffa4', 'mp/ffa5')
 $DUEL = 1..10 | ForEach-Object { "mp/duel$_" }
 # exact names from the game's botfiles/bots.txt (all multiplayer bots)
@@ -376,20 +376,28 @@ function Get-CharArgs {
     $sp = $SPECIES | Where-Object { $_.m -eq $st.ch_model } | Select-Object -First 1
     "+set g_char_model $($st.ch_model) +set g_char_skin_head $($st.ch_head) +set g_char_skin_torso $($st.ch_torso) +set g_char_skin_legs $($st.ch_lower) +set g_char_color_red $($st.ch_r) +set g_char_color_green $($st.ch_g) +set g_char_color_blue $($st.ch_b) +set g_saber $($st.saber) +set g_saber_color $($st.saber_color) +set sex $($sp.sex) +set snd $($st.ch_model)"
 }
+# Boba Fett (t3_bounty) and the sandworm desert (t1_danger) joined the mission list switched off (Marcin, 2026-12-06)
+if ($st.pool_v -lt 2) { $st.off_m = (@($st.off_m -split ',' | Where-Object { $_ }) + @('t3_bounty', 't1_danger') | Select-Object -Unique) -join ','; $st.pool_v = 2 }
 # ---------------------------------------------------------------- settings (4:3)
 $MISSION_NAMES = @{ t1_fatal = 'Bakura - Emergency Assistance'; t1_inter = 'Academy - Kyle''s Lesson'; t1_rail = 'Corellia - Cult Investigation'; t1_sour = 'Tatooine - Mercenary Activity'; t1_surprise = 'Tatooine - Droid Recovery'
     t2_dpred = 'Dosuun - Cult Investigation'; t2_rancor = 'Nar Kreeta - Rescue Mission'; t2_rogue = 'Coruscant - Capture Crime Lord'; t2_wedge = 'Kril''dor - Covert Operation'
-    t3_byss = 'Byss - Force Theft'; t3_hevil = 'Yalara - Dismantle Device'; t3_rift = 'Chandrila - Cult Sighting'; t3_stamp = 'Tanaab - Cult Investigation'
+    t3_byss = 'Byss - Force Theft'; t3_hevil = 'Yalara - Dismantle Device'; t3_rift = 'Chandrila - Cult Sighting'; t3_stamp = 'Tanaab - Cult Investigation'; t3_bounty = 'Boba Fett - Bounty Hunter'; t1_danger = 'Sandworm desert'
     hoth2 = 'Hoth - Base Under Attack'; hoth3 = 'Hoth - Escape'; vjun1 = 'Vjun - Approach'; vjun2 = 'Vjun - Inside the Base'; vjun3 = 'Vjun - Rosh'; taspir1 = 'Taspir - The Way In'; kor1 = 'Korriban - Valley'; kor2 = 'Korriban - Tomb' }
 function Get-Pool($all, $key) { $off = @($st[$key] -split ',' | Where-Object { $_ }); $on = @($all | Where-Object { $off -notcontains $_ }); if ($on) { $on } else { $all } }
 function Get-SettingsButtons {
-    $l = @(); for ($i = 0; $i -lt $MISSIONS.Count; $i++) { $l += @{ id = "m$i"; r = @(34, (124 + $i * 25), 440, 23) } }
+    $l = @(); for ($i = 0; $i -lt $MISSIONS.Count; $i++) { $l += @{ id = "m$i"; r = @(34, (124 + $i * 23), 440, 22) } }
     $l += @{ id = 'mall'; r = @(320, 98, 70, 22) }, @{ id = 'mnone'; r = @(400, 98, 80, 22) }
     for ($i = 0; $i -lt $FFA.Count; $i++) { $l += @{ id = "f$i"; r = @((530 + ($i % 3) * 145), (124 + [Math]::Floor($i / 3) * 28), 140, 24) } }
     for ($i = 0; $i -lt $DUEL.Count; $i++) { $l += @{ id = "d$i"; r = @((530 + ($i % 3) * 145), (232 + [Math]::Floor($i / 3) * 28), 140, 24) } }
-    $l += @{ id = 'music'; r = @(530, 420, 300, 26) }, @{ id = 'windowed'; r = @(530, 456, 420, 26) }, @{ id = 'back'; r = @(800, 680, 170, 46) }
+    $l += @{ id = 'music'; r = @(530, 420, 300, 26) }, @{ id = 'windowed'; r = @(530, 456, 420, 26) }, @{ id = 'skipcin'; r = @(530, 492, 420, 26) }, @{ id = 'realsaber'; r = @(530, 528, 420, 26) }, @{ id = 'back'; r = @(800, 680, 170, 46) }
     $l
 }
+# hover tips in Settings (one or two plain lines at the bottom of the right panel)
+$SET_TIPS = @{ music = @('The music in this menu.'); windowed = @('Play in a window (80% of your screen)', 'instead of full screen.')
+    skipcin = @('Cutscenes in missions play fast and are', 'over in a moment. Off: watch them as usual.')
+    realsaber = @('Any proper lightsaber swing or throw kills,', 'yours and the enemies'' (much more damage).')
+    mall = @('Tick every mission.'); mnone = @('Untick all missions but the first one.'); back = @('Back to the main menu.') }
+function Get-SetTip($id) { if ($SET_TIPS[$id]) { return $SET_TIPS[$id] }; if ($id -match '^m(\d+)$') { return @('Ticked: this mission can come up.') }; if ($id -match '^[fd](\d+)$') { return @('Ticked: this arena can come up.') }; $null }
 function Draw-Check($g, $x, $y, $on, $text, $px = 15) {
     Draw-Frame $g $x ($y + 2) 18 18 $img.small $GOLD 1 0.95
     if ($on) { $pen = New-Object Drawing.Pen $GOLD, 3; $g.DrawLines($pen, [Drawing.PointF[]]@((New-Object Drawing.PointF ($x + 3), ($y + 11)), (New-Object Drawing.PointF ($x + 8), ($y + 16)), (New-Object Drawing.PointF ($x + 16), ($y + 4)))) }
@@ -405,7 +413,7 @@ function Build-Settings {
     Draw-Frame $g 20 92 474 576 $img.small $BLUE 1 0.85; $ergo.Text($g, 34, 100, 'MISSIONS', 18 * $sc, $YEL, 1, $true)
     Draw-Frame $g 320 98 70 22 $img.small $GOLD 1 0.95; Draw-Label $g $hope 320 101 70 'ALL' 13 $GOLD
     Draw-Frame $g 400 98 80 22 $img.small $GOLD 1 0.95; Draw-Label $g $hope 400 101 80 'NONE' 13 $GOLD
-    $off = @($st.off_m -split ','); for ($i = 0; $i -lt $MISSIONS.Count; $i++) { $m = $MISSIONS[$i]; Draw-Check $g 34 (124 + $i * 25) ($off -notcontains $m) $MISSION_NAMES[$m] 14 }
+    $off = @($st.off_m -split ','); for ($i = 0; $i -lt $MISSIONS.Count; $i++) { $m = $MISSIONS[$i]; Draw-Check $g 34 (124 + $i * 23) ($off -notcontains $m) $MISSION_NAMES[$m] 14 }
     Draw-Frame $g 506 92 474 576 $img.small $BLUE 1 0.85; $ergo.Text($g, 520, 100, 'FREE ARENA MAPS', 18 * $sc, $YEL, 1, $true)
     $off = @($st.off_f -split ','); for ($i = 0; $i -lt $FFA.Count; $i++) { Draw-Check $g (530 + ($i % 3) * 145) (124 + [Math]::Floor($i / 3) * 28) ($off -notcontains $FFA[$i]) "Arena $($i + 1)" 14 }
     $ergo.Text($g, 520, 208, 'DUEL ARENA MAPS', 18 * $sc, $YEL, 1, $true)
@@ -413,8 +421,8 @@ function Build-Settings {
     $ergo.Text($g, 520, 392, 'GAME', 18 * $sc, $YEL, 1, $true)
     Draw-Check $g 530 420 ([bool]$st.music) 'Menu music'
     Draw-Check $g 530 456 ([bool]$st.windowed) 'Play in a window (off = full screen)'
-    $ergo.Text($g, 520, 500, 'Graphics: the game runs at your screen''s size,', 13 * $sc, $GREY, 1, $true)
-    $ergo.Text($g, 520, 520, 'nothing to set up.', 13 * $sc, $GREY, 1, $true)
+    Draw-Check $g 530 492 ([bool]$st.skipcin) 'Skip cutscenes'
+    Draw-Check $g 530 528 ([bool]$st.realsaber) 'Realistic lightsabers'
     Draw-Frame $g 800 680 170 46 $img.big $GOLD 2 1; Draw-Label $g $hope 800 690 170 'BACK' 26 $GOLD
     $g.Dispose(); $b
 }
@@ -431,6 +439,8 @@ function Invoke-SettingsClick($id) {
     elseif ($id -match '^d(\d+)$') { Switch-Off 'off_d' $DUEL $DUEL[[int]$Matches[1]] }
     elseif ($id -eq 'music') { $st.music = 1 - $st.music; if ($st.music) { $music.Play() } else { $music.Pause() } }
     elseif ($id -eq 'windowed') { $st.windowed = 1 - $st.windowed }
+    elseif ($id -eq 'skipcin') { $st.skipcin = 1 - $st.skipcin }
+    elseif ($id -eq 'realsaber') { $st.realsaber = 1 - $st.realsaber }
     Save-Stats; $script:setBmp = Build-Settings
 }
 # ---------------------------------------------------------------- end screen (4:3, after every match)
@@ -493,6 +503,7 @@ $form.Add_Paint({
             $a = 0.55 + 0.45 * [Math]::Sin($t * 2 + $p.p); $col = $(if ($p.gold) { $GOLD } else { $C::FromArgb(140, 190, 255) })
             foreach ($k in 4, 2, 1) { $g.FillEllipse((New-Object Drawing.SolidBrush ($C::FromArgb([int](60 / $k * $a), $col))), [float]($p.x * $kx - $p.r * $k), [float]($p.y * $ky - $p.r * $k), [float]($p.r * $k * 2), [float]($p.r * $k * 2)) }
         }
+        if ($script:view -eq 'set' -and $script:hover) { $tip = Get-SetTip $script:hover.id; if ($tip) { $yy = 590; foreach ($tl in $tip) { $ergo.Text($g, 522, $yy, $tl, 15 / $ergo.pt, $C::FromArgb(255, 235, 200), 1, $true); $yy += 24 } } }
         if ($script:hover) { $r = $script:hover.r; $g.DrawRectangle((New-Object Drawing.Pen ($C::FromArgb(200, 255, 255, 255)), 2), $r[0] - 2, $r[1] - 2, $r[2] + 4, $r[3] + 4) }
         if ($script:note -and [datetime]::Now -lt $script:noteUntil) {
             $y0 = $script:VH / 2 - 120
@@ -588,6 +599,60 @@ function Write-StudentRosh {
     }
     [IO.File]::WriteAllText((Join-Path $GAME 'base\ext_data\npcs\jm_secret.npc'), $out, [Text.Encoding]::GetEncoding(28591))
 }
+# ---------------------------------------------------------------- Skip cutscenes / Realistic lightsabers (private copies of game data)
+# Skip cutscenes: the game's own skip (what pressing a key during a cutscene does: run the scene's "skip" script and
+# fast-forward until the camera is back) is put at the start of every cutscene script, in private copies
+# (Game\base\scripts\...). Only scripts that name a skip script and switch the camera on and off are changed.
+function Edit-SkipScript([byte[]]$b) {
+    $ms = New-Object IO.MemoryStream; $ms.Write($b, 0, 8); $p = 8; $done = $false; $hasOn = $false; $hasOff = $false
+    $blk = { param($id, $strs) $o = New-Object IO.MemoryStream; $w = New-Object IO.BinaryWriter($o); $w.Write([int]$id); $w.Write([int]$strs.Count); $w.Write([byte]0); foreach ($s in $strs) { $sb = [Text.Encoding]::ASCII.GetBytes($s + [char]0); $w.Write([int]4); $w.Write([int]$sb.Length); $w.Write($sb) }; $w.Flush(); , $o.ToArray() }
+    while ($p -lt $b.Length) {
+        $start = $p; $id = [BitConverter]::ToInt32($b, $p); $n = [BitConverter]::ToInt32($b, $p + 4); $p += 9; $first = $null; $second = $null; $f0 = $null
+        for ($i = 0; $i -lt $n; $i++) {
+            $ty = [BitConverter]::ToInt32($b, $p); $sz = [BitConverter]::ToInt32($b, $p + 4); $p += 8
+            if ($ty -eq 4 -or $ty -eq 5) { $s = [Text.Encoding]::ASCII.GetString($b, $p, $sz).TrimEnd([char]0); if ($i -eq 0) { $first = $s } elseif ($i -eq 1) { $second = $s } }
+            elseif ($ty -eq 6 -and $i -eq 0) { $f0 = [BitConverter]::ToSingle($b, $p) }
+            $p += $sz
+        }
+        $ms.Write($b, $start, $p - $start)
+        if ($id -eq 35 -and $f0 -eq 62) { $hasOn = $true }; if ($id -eq 35 -and $f0 -eq 63) { $hasOff = $true }
+        if (-not $done -and $id -eq 26 -and $first -eq 'SET_CINEMATIC_SKIPSCRIPT' -and $second) {
+            $x = & $blk 32 @($second); $ms.Write($x, 0, $x.Length); $x = & $blk 26 @('SET_TIMESCALE', '100'); $ms.Write($x, 0, $x.Length); $done = $true
+        }
+    }
+    if ($done -and $hasOn -and $hasOff) { , $ms.ToArray() } else { $null }
+}
+function Set-SkipCutscenes($on) {
+    $cd = Join-Path $DATA 'Cache\skipcin'; $list = Join-Path $cd 'list.txt'
+    if (-not (Test-Path -LiteralPath $list)) {
+        New-Item -ItemType Directory -Force -Path $cd | Out-Null; $names = @()
+        foreach ($e in [JM]::Entries('scripts/')) {
+            if ($e -notmatch '\.ibi$') { continue }; $b = [JM]::Raw($e)
+            if ([Text.Encoding]::ASCII.GetString($b).IndexOf('SET_CINEMATIC_SKIPSCRIPT') -lt 0) { continue }
+            $nb = Edit-SkipScript $b; if (-not $nb) { continue }
+            $dst = Join-Path $cd $e.Replace('/', '\'); New-Item -ItemType Directory -Force -Path (Split-Path $dst) | Out-Null; [IO.File]::WriteAllBytes($dst, $nb); $names += $e
+        }
+        Set-Content -LiteralPath $list -Value $names -Encoding ASCII; Write-Log "skip cutscenes: $($names.Count) cutscene scripts prepared"
+    }
+    foreach ($e in Get-Content -LiteralPath $list) {
+        $dst = Join-Path $GAME ('base\' + $e.Replace('/', '\'))
+        if ($on) { New-Item -ItemType Directory -Force -Path (Split-Path $dst) | Out-Null; Copy-Item -LiteralPath (Join-Path $cd $e.Replace('/', '\')) -Destination $dst -Force }
+        elseif (Test-Path -LiteralPath $dst) { Remove-Item -LiteralPath $dst -Force }
+    }
+}
+# Realistic lightsabers: every lightsaber of the game (ext_data/sabers/*.sab, private copies) does 30x damage, for you and the enemies
+$SABER_SCALE = 30
+function Set-RealisticSabers($on) {
+    $d = Join-Path $GAME 'base\ext_data\sabers'
+    foreach ($e in [JM]::Entries('ext_data/sabers/')) {
+        if ($e -notmatch '\.sab$') { continue }; $dst = Join-Path $GAME ('base\' + $e.Replace('/', '\'))
+        if (-not $on) { if (Test-Path -LiteralPath $dst) { Remove-Item -LiteralPath $dst -Force }; continue }
+        $l1 = [Text.Encoding]::GetEncoding(28591); $txt = $l1.GetString([JM]::Raw($e))
+        $txt = $txt -replace '(?im)^\s*damageScale2?\s+\S+\s*$', ''
+        $txt = [regex]::Replace($txt, '(?m)^(\s*\w+\s*\r?\n?\s*)\{', "`$1{`r`n`tdamageScale`t$SABER_SCALE`r`n`tdamageScale2`t$SABER_SCALE")
+        New-Item -ItemType Directory -Force -Path $d | Out-Null; [IO.File]::WriteAllText($dst, $txt, $l1)
+    }
+}
 # Who an ally entity is (the class names its type unless NPC_type does); $null if we leave it alone
 function Get-AllyType($e) {
     $ty = $e['NPC_type']; $sf = [int]$e['spawnflags']
@@ -629,9 +694,25 @@ function Read-Ents($txt) {
     , $l
 }
 function Write-Ents($l) { $sb = New-Object Text.StringBuilder; foreach ($e in $l) { [void]$sb.Append("{`n"); foreach ($k in $e.Keys) { [void]$sb.Append("`"$k`" `"$($e[$k])`"`n") }; [void]$sb.Append("}`n") }; [void]$sb.Append([char]0); $sb.ToString() }
+function Remove-LevelCopies { $md = Join-Path $GAME 'base\maps'; foreach ($m in $MISSIONS + @('yavin1', 'yavin1b', 'academy1', 'yavin2')) { $p = Join-Path $md "$m.bsp"; if (Test-Path -LiteralPath $p) { Remove-Item -LiteralPath $p -Force } } }   # only ever our copies
+# Write a private copy of a level whose "end of level" goes to another level (nothing else changes)
+function Set-LevelEnd($map, $next) {
+    $md = Join-Path $GAME 'base\maps'; New-Item -ItemType Directory -Force -Path $md | Out-Null
+    $bytes = [JM]::Raw("maps/$map.bsp"); $l1 = [Text.Encoding]::GetEncoding(28591)
+    $ents = Read-Ents ($l1.GetString($bytes, [BitConverter]::ToInt32($bytes, 8), [BitConverter]::ToInt32($bytes, 12)))
+    foreach ($e in $ents) { if ($e['classname'] -eq 'target_level_change') { $e['mapname'] = $next } }
+    $nb = $l1.GetBytes((Write-Ents $ents)); $pad = (4 - $bytes.Length % 4) % 4
+    $out = New-Object byte[] ($bytes.Length + $pad + $nb.Length); [Array]::Copy($bytes, $out, $bytes.Length); [Array]::Copy($nb, 0, $out, $bytes.Length + $pad, $nb.Length)
+    [Array]::Copy([BitConverter]::GetBytes([int]($bytes.Length + $pad)), 0, $out, 8, 4); [Array]::Copy([BitConverter]::GetBytes([int]$nb.Length), 0, $out, 12, 4)
+    [IO.File]::WriteAllBytes((Join-Path $md "$map.bsp"), $out)
+}
+# Tutorial (DECISIONS): the game's intro series yavin1 -> yavin1b -> yavin2 (Force training), unchanged except:
+# yavin1b goes straight to yavin2 (the talk-only academy1 is left out), and the end of yavin2 loads academy2,
+# which the menu sees and ends the tutorial (the game would open its mission choice screen there).
+function Build-Tutorial { Remove-LevelCopies; Set-LevelEnd 'yavin1b' 'yavin2'; Set-LevelEnd 'yavin2' 'academy2' }
 function Build-MissionLevel($map, $side, $swapCutscenes) {
     $md = Join-Path $GAME 'base\maps'; New-Item -ItemType Directory -Force -Path $md | Out-Null
-    foreach ($m in $MISSIONS + @('yavin2', 'yavin1b')) { $p = Join-Path $md "$m.bsp"; if (Test-Path -LiteralPath $p) { Remove-Item -LiteralPath $p -Force } }   # only ever our copies
+    Remove-LevelCopies
     Get-NpcTable; Write-OurNpcs
     $bytes = [JM]::Raw("maps/$map.bsp"); $l1 = [Text.Encoding]::GetEncoding(28591)
     $ofs = [BitConverter]::ToInt32($bytes, 8); $len = [BitConverter]::ToInt32($bytes, 12)
@@ -689,14 +770,16 @@ function Write-BotList {
 }
 function Start-Mode($mode) {
     $secret = $false
+    try { Set-RealisticSabers ([bool]$st.realsaber) } catch { Write-Log "realistic lightsabers: $_" }
     $music.Pause()
     $diff = $st.diff; $map = $null
     if ($mode -in 'mission', 'tutorial') {
-        $map = $(if ($mode -eq 'tutorial') { 'yavin2' } else { Get-Pool $MISSIONS 'off_m' | Get-Random })
-        if ($mode -eq 'mission' -and $st.w_mission -ge 10 -and (Get-Random -Maximum 20) -eq 0) { $map = 'yavin1b'; Write-Log 'secret mission' }   # secret mission (DECISIONS): after 10 won missions, rarely
+        $map = $(if ($mode -eq 'tutorial') { 'yavin1' } else { Get-Pool $MISSIONS 'off_m' | Get-Random })
+        if ($mode -eq 'mission' -and $st.w_mission -ge 10 -and (Get-Random -Maximum 1000) -eq 0) { $map = 'yavin1b'; Write-Log 'secret mission' }   # secret mission: after 10 won missions, weight 1 against 999 for the normal pool (Marcin: 0.1%)
         $char = Get-CharArgs
         if ($env:JM_TESTMAP -and $mode -eq 'mission') { $map = $env:JM_TESTMAP }   # automatic tests only
-        if ($mode -eq 'mission') { Build-MissionLevel $map $st.enemy ($st.enemy -eq 'Republic') } else { Build-MissionLevel $map 'none' $false }
+        Set-SkipCutscenes ([bool]$st.skipcin)
+        if ($mode -eq 'mission') { Build-MissionLevel $map $st.enemy ($st.enemy -eq 'Republic') } else { Build-Tutorial }
         # our level scripts (Mod\scripts\*.IBI) into the private copy
         $sd = Join-Path $DATA 'Mod\scripts'; if (Test-Path -LiteralPath $sd) { $gd = Join-Path $GAME 'base\scripts'; New-Item -ItemType Directory -Force -Path $gd | Out-Null; Copy-Item -Path (Join-Path $sd '*.IBI') -Destination $gd -Force }
         $buy = $null; if ($mode -eq 'mission') { $buy = Use-MissionPurchases $map }   # the training keeps the purchases for later
@@ -768,6 +851,7 @@ function Watch-Game {
     } else {
         $t = Read-New (Join-Path $GAME 'base\qconsole.log')
         if (-not $gm.endAt -and $gm.mode -eq 'mission' -and $t -match '(?m)(mapname|Server:)\s*academy') { $gm.won = $true; $gm.endAt = [datetime]::Now.AddSeconds(1) }
+        if (-not $gm.endAt -and $gm.mode -eq 'tutorial' -and $t -match '(?m)^Server:\s*academy2') { $gm.won = $true; $gm.endAt = [datetime]::Now; Write-Log 'tutorial finished' }
         if ($gm.mode -eq 'mission') {
             # deaths our level copy reports (invisible center lines), and the player's own death (the game switches to its "death" music)
             foreach ($m in [regex]::Matches($t, 'cp "\^(\d)\^(\d)\^\d"')) { switch ($m.Groups[1].Value + $m.Groups[2].Value) { '12' { $gm.kf++ } '23' { $gm.ks++ } '34' { $gm.kd++ } '56' { if (-not $gm.endAt) { $gm.won = $true; $gm.secretWon = $true; $gm.endAt = [datetime]::Now.AddSeconds(4); Write-Log 'secret Sith Lord defeated' } } } }
@@ -796,6 +880,8 @@ function End-Game {
         $st.k_force += $gm.kf; $st.k_soldier += $gm.ks; $st.k_droid += $gm.kd; $gm.kills = $gm.kf + $gm.ks + $gm.kd
         if ($gm.won) { $earn += $(if ($gm.secretWon) { 1000 } else { 300 }); $st.w_mission++; $title = $(if ($gm.secretWon) { 'SECRET SITH LORD DEFEATED' } else { 'MISSION CLEARED' }); $tc = $GOLD } elseif ($gm.died) { $title = 'YOU DIED'; $tc = $RED2 } else { $title = 'MISSION OVER'; $tc = $WHITE }
         $rows += @{ t = ("Force users {0}   Soldiers {1}   Droids {2}" -f $gm.kf, $gm.ks, $gm.kd); c = $WHITE }
+    } elseif ($gm.mode -eq 'tutorial') {
+        if ($gm.won) { $title = 'TRAINING COMPLETE'; $tc = $GOLD } else { $title = 'TRAINING OVER'; $tc = $WHITE }
     }
     $st.credits += $earn
     $rows += @{ t = ("+{0}" -f $earn); c = $YEL; money = $true }
