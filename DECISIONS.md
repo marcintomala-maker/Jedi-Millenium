@@ -3,6 +3,13 @@
 Why things are the way they are. Newest first.
 
 
+## 2026-12-06 (Ania's playtest list, night)
+- **Character screen = the game's own** two-step creator (character, lightsaber) with 3D models, opened in the game; our drawn screen is gone. New colours first, red saber, all saber types.
+- **Skip cutscene = Space** (Esc is reserved by the game; Enter no longer skips by accident).
+- **Shop in two tabs** (FORCE / WEAPONS) with big text.
+- **Settings in tabs**, with key rebinding; only settings a casual player needs.
+- **Limbs:** on by default; costs: missions run with cheats on (a player who opens the console could use cheats). Claude's reading, open for Ania to change.
+- **Frame limit** stays 85 (the game's own) by default, choosable in Settings.
 ## 2026-12-06 (Marcin, evening)
 - **Animated end screen scrapped for now**; the idea is kept in docs/PARKED.md.
 ## 2026-12-06 (Claude's readings, evening)

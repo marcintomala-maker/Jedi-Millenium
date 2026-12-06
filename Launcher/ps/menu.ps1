@@ -68,9 +68,9 @@ public class JMForm : Form { public JMForm(){ DoubleBuffered=true; SetStyle(Cont
 
 # ---------------------------------------------------------------- stats
 $STATS = Join-Path $DATA 'stats.txt'
-$st = @{ credits = 0; k_force = 0; k_soldier = 0; k_droid = 0; w_mission = 0; w_arena = 0; w_duel = 0; diff = 1; enemy = 'Sith'; buy_w = 0; buy_f = ''; ch_model = 'jedi_zf'; ch_head = 'head_b1'; ch_torso = 'torso_b1'; ch_lower = 'lower_b1'; ch_r = 255; ch_g = 255; ch_b = 255; saber_color = 'orange'; saber = 'single_1'; off_m = ''; off_f = ''; off_d = ''; music = 1; windowed = 0; skipcin = 0; realsaber = 0; pool_v = 0 }
+$st = @{ credits = 0; k_force = 0; k_soldier = 0; k_droid = 0; w_mission = 0; w_arena = 0; w_duel = 0; diff = 1; enemy = 'Sith'; buy_w = 0; buy_f = ''; ch_model = 'jedi_zf'; ch_head = 'head_b1'; ch_torso = 'torso_b1'; ch_lower = 'lower_b1'; ch_r = 255; ch_g = 255; ch_b = 255; saber_color = 'orange'; saber = 'single_1'; off_m = ''; off_f = ''; off_d = ''; music = 1; windowed = 0; skipcin = 0; realsaber = 0; pool_v = 0; set_tab = 'game'; limbs = 1; subs = 0; fov = 80; res = 'desktop'; dist = 1; gamma = 10; glow = 1; shadows = 2; vsync = 0; fps = 85; vol = 5; mvol = 3; vvol = 10; sens = 5; invert = 0; shop_tab = 'force'; saber_type = 'single'; saber2 = ''; saber2_color = 'yellow' }
 if (Test-Path -LiteralPath $STATS) { foreach ($l in Get-Content -LiteralPath $STATS) { $kv = $l.Split('=', 2); if ($kv.Count -eq 2) { $st[$kv[0]] = $kv[1] } } }
-foreach ($k in 'credits', 'k_force', 'k_soldier', 'k_droid', 'w_mission', 'w_arena', 'w_duel', 'diff', 'buy_w', 'ch_r', 'ch_g', 'ch_b', 'music', 'windowed', 'skipcin', 'realsaber', 'pool_v') { $st[$k] = [int]$st[$k] }
+foreach ($k in 'credits', 'k_force', 'k_soldier', 'k_droid', 'w_mission', 'w_arena', 'w_duel', 'diff', 'buy_w', 'ch_r', 'ch_g', 'ch_b', 'music', 'windowed', 'skipcin', 'realsaber', 'pool_v', 'limbs', 'subs', 'fov', 'dist', 'gamma', 'glow', 'shadows', 'vsync', 'fps', 'vol', 'mvol', 'vvol', 'sens', 'invert') { $st[$k] = [int]$st[$k] }
 $st.Remove('weapons'); $st.Remove('force')   # old test keys, replaced by the Shop's buy_w / buy_f
 function Save-Stats { Set-Content -LiteralPath $STATS -Value ($st.Keys | Sort-Object | ForEach-Object { "$_=$($st[$_])" }) -Encoding ASCII }
 
@@ -145,7 +145,7 @@ function Build-Menu {
     # difficulty + enemies
     Draw-Frame $g 30 350 260 80 $img.small $BLUE 1 0.9; $ergo.Text($g, 44, 354, 'DIFFICULTY', 14 / $ergo.pt, $GREY, 1, $true)
     $ergo.Text($g, 44, 384, $DIFFS[$st.diff], 20 / $ergo.pt, $WHITE, 1, $true)
-    for ($i = 0; $i -le $st.diff; $i++) { Draw-Icon $g $img.saber (196 + $i * 20) 362 56 }
+    for ($i = 0; $i -le $st.diff; $i++) { Draw-Icon $g $img.saber (238 - ($st.diff - $i) * 16) 368 44 }   # right-aligned inside the box, so 4 sabers fit too
     Draw-Frame $g 310 350 260 80 $img.small $BLUE 1 0.9; $ergo.Text($g, 324, 354, 'ENEMIES', 14 / $ergo.pt, $GREY, 1, $true)
     $ergo.Text($g, 324, 384, $st.enemy, 20 / $ergo.pt, $WHITE, 1, $true)
     if ($st.enemy -eq 'Random') { Draw-Icon $g $img.sith 466 362 52; Draw-Icon $g $img.rep 512 362 52 } else { Draw-Icon $g $(if ($st.enemy -eq 'Sith') { $img.sith } else { $img.rep }) 488 356 68 }
@@ -196,11 +196,12 @@ function Get-Bought($p) { if ($st.buy_f.Length -gt $p) { [int][string]$st.buy_f[
 function Set-Bought($p, $lvl) { $d = ($st.buy_f.PadRight(18, '0')).ToCharArray(); $d[$p] = [char](48 + $lvl); $s = -join $d; $st.buy_f = $(if ($s -match '^0+$') { '' } else { $s }) }
 function Get-Level($p) { [Math]::Max($BASE_FORCE[$p], (Get-Bought $p)) }
 
+# Shop in two tabs, FORCE and WEAPONS (Ania 2026-12-06: the small text and icons were hard to read), so everything can be big.
 function Get-ShopButtons {
-    $l = @()
-    for ($i = 0; $i -lt $GUNS.Count; $i++) { $j = $i + 1; $l += @{ id = "w$i"; r = @((30 + ($j % 2) * 232), (138 + [Math]::Floor($j / 2) * 84), 222, 76) } }
-    for ($i = 0; $i -lt $POWERS.Count; $i++) { foreach ($k in 2, 3) { $l += @{ id = "f$i-$k"; r = @((744 + ($k - 1) * 40), (138 + $i * 40), 34, 34) } } }
-    $l + @{ id = 'back'; r = @(800, 680, 170, 46) }
+    $l = @(@{ id = 'tab_force'; r = @(30, 92, 300, 44) }, @{ id = 'tab_guns'; r = @(340, 92, 300, 44) })
+    if ($st.shop_tab -eq 'guns') { for ($i = 0; $i -lt $GUNS.Count; $i++) { $j = $i + 1; $l += @{ id = "w$i"; r = @((30 + ($j % 3) * 316), (160 + [Math]::Floor($j / 3) * 128), 300, 120) } } }
+    else { for ($i = 0; $i -lt $POWERS.Count; $i++) { $x = 30 + [Math]::Floor($i / 6) * 476; $y = 160 + ($i % 6) * 84; foreach ($k in 2, 3) { $l += @{ id = "f$i-$k"; r = @(($x + 290 + ($k - 1) * 56), ($y + 14), 50, 50) } } } }
+    $l + @{ id = 'back'; r = @(800, 690, 170, 46) }
 }
 function Build-Shop {
     $b = New-Object Drawing.Bitmap $SW, $SH; $g = [Drawing.Graphics]::FromImage($b); $g.InterpolationMode = 'HighQualityBicubic'; $g.SmoothingMode = 'AntiAlias'
@@ -208,43 +209,44 @@ function Build-Shop {
     $g.FillRectangle((New-Object Drawing.SolidBrush ($C::FromArgb(150, 0, 0, 10))), 0, 0, $SW, $SH)
     $sc = 1 / $ergo.pt
     $hope.Text($g, 30, 22, 'SHOP', 46 / $hope.pt, $GOLD, 1, $true)    # help, at the top (Marcin)
-    $ergo.Text($g, 222, 26, 'Click to buy. Click again to get your money back.', 15 * $sc, $WHITE, 1, $true)
-    $ergo.Text($g, 222, 50, 'Weapons and powers you buy are used in your next match: Mission or Arena.', 15 * $sc, $GREY, 1, $true)
+    $ergo.Text($g, 200, 24, 'Click to buy. Click again to get your money back.', 17 * $sc, $WHITE, 1, $true)
+    $ergo.Text($g, 200, 50, 'What you buy is used in your next match: Mission or Arena.', 17 * $sc, $GREY, 1, $true)
     $txt = [string]::Format([Globalization.CultureInfo]::InvariantCulture, '{0:N0}', $st.credits); $tw = $ergo.Width($txt, 34 * $sc); Draw-Icon $g $img.money (970 - $tw - 54) 26 42; $ergo.Text($g, 970 - $tw, 28, $txt, 34 * $sc, $GOLD, 1, $true)
-    # weapons
-    Draw-Frame $g 20 92 474 576 $img.small $BLUE 1 0.85; $ergo.Text($g, 34, 102, 'WEAPONS', 18 * $sc, $YEL, 1, $true)
-    $ergo.Text($g, 200, 106, 'full ammo, one match', 13 * $sc, $GREY, 1, $true)
-    $tiles = @(@{ x = 30; y = 138; n = 'Blaster Pistol'; im = $simg.pistol; own = 'base' })
-    for ($i = 0; $i -lt $GUNS.Count; $i++) { $j = $i + 1; $w = $GUNS[$i]; $tiles += @{ x = 30 + ($j % 2) * 232; y = 138 + [Math]::Floor($j / 2) * 84; n = $w.n; im = $simg[$w.i]; own = $(if ($st.buy_w -band (1 -shl $w.b)) { 'buy' } else { 'no' }) } }
-    foreach ($t in $tiles) {
-        $col = $(switch ($t.own) { 'buy' { $YEL } 'base' { $WHITE } default { $C::FromArgb(110, 120, 170) } })
-        Draw-Frame $g $t.x $t.y 222 76 $img.small $col $(if ($t.own -eq 'buy') { 2 } else { 1 }) 0.9
-        Draw-Icon $g $t.im ($t.x + 6) ($t.y + 8) 78 $(if ($t.own -eq 'no') { 0.75 } else { 1 })
-        $ergo.Text($g, $t.x + 90, $t.y + 10, $t.n, 15 * $sc, $WHITE, 1, $true)
-        if ($t.own -eq 'base') { $ergo.Text($g, $t.x + 90, $t.y + 44, 'Always yours', 14 * $sc, $GREY, 1, $true) }
-        else {
-            Draw-Icon $g $img.money ($t.x + 90) ($t.y + 42) 22; $ergo.Text($g, $t.x + 116, $t.y + 43, "$GUN_PRICE", 16 * $sc, $GOLD, 1, $true)
-            if ($t.own -eq 'buy') { $ergo.Text($g, $t.x + 160, $t.y + 44, 'BOUGHT', 14 * $sc, $YEL, 1, $true) }
+    $tab = $(if ($st.shop_tab -eq 'guns') { 'guns' } else { 'force' })
+    foreach ($t in @(@{ id = 'force'; x = 30; n = 'FORCE' }, @{ id = 'guns'; x = 340; n = 'WEAPONS' })) { $on = $t.id -eq $tab; Draw-Frame $g $t.x 92 300 44 $(if ($on) { $img.big } else { $img.small }) $(if ($on) { $GOLD } else { $BLUE }) $(if ($on) { 2 } else { 1 }) 0.95; Draw-Label $g $hope $t.x 101 300 $t.n 24 $(if ($on) { $GOLD } else { $GREY }) }
+    Draw-Frame $g 20 144 960 532 $img.small $BLUE 1 0.6
+    if ($tab -eq 'guns') {
+        $tiles = @(@{ x = 30; y = 160; n = 'Blaster Pistol'; im = $simg.pistol; own = 'base' })
+        for ($i = 0; $i -lt $GUNS.Count; $i++) { $j = $i + 1; $w = $GUNS[$i]; $tiles += @{ x = 30 + ($j % 3) * 316; y = 160 + [Math]::Floor($j / 3) * 128; n = $w.n; im = $simg[$w.i]; own = $(if ($st.buy_w -band (1 -shl $w.b)) { 'buy' } else { 'no' }) } }
+        foreach ($t in $tiles) {
+            $col = $(switch ($t.own) { 'buy' { $YEL } 'base' { $WHITE } default { $C::FromArgb(110, 120, 170) } })
+            Draw-Frame $g $t.x $t.y 300 120 $img.small $col $(if ($t.own -eq 'buy') { 3 } else { 1 }) 0.9
+            Draw-Icon $g $t.im ($t.x + 8) ($t.y + 10) 100 $(if ($t.own -eq 'no') { 0.75 } else { 1 })
+            $px = 21; while ($px -gt 15 -and $ergo.Width($t.n, $px * $sc) -gt 176) { $px-- }   # long names get a bit smaller
+            $ergo.Text($g, $t.x + 116, $t.y + 16, $t.n, $px * $sc, $WHITE, 1, $true)
+            if ($t.own -eq 'base') { $ergo.Text($g, $t.x + 116, $t.y + 62, 'Always yours', 19 * $sc, $GREY, 1, $true) }
+            else {
+                Draw-Icon $g $img.money ($t.x + 116) ($t.y + 60) 30; $ergo.Text($g, $t.x + 152, $t.y + 61, "$GUN_PRICE", 22 * $sc, $GOLD, 1, $true)
+                if ($t.own -eq 'buy') { $ergo.Text($g, $t.x + 206, $t.y + 63, 'BOUGHT', 19 * $sc, $YEL, 1, $true) }
+            }
         }
+        $ergo.Text($g, 30, 694, 'Every weapon comes with full ammo.', 18 * $sc, $GREY, 1, $true)
+    } else {
+        for ($i = 0; $i -lt $POWERS.Count; $i++) {
+            $pw = $POWERS[$i]; $x = 30 + [Math]::Floor($i / 6) * 476; $y = 160 + ($i % 6) * 84; $lv = Get-Level $pw.p; $bought = Get-Bought $pw.p
+            Draw-Frame $g $x $y 464 78 $img.small $(if ($bought) { $YEL } else { $C::FromArgb(110, 120, 170) }) $(if ($bought) { 2 } else { 1 }) 0.9
+            Draw-Icon $g $simg[$pw.i] ($x + 8) ($y + 7) 64; $ergo.Text($g, $x + 84, $y + 8, $pw.n, 24 * $sc, $WHITE, 1, $true)
+            if ($lv -lt 3) { Draw-Icon $g $img.money ($x + 84) ($y + 44) 26; $ergo.Text($g, $x + 116, $y + 45, "$($FORCE_STEP[$lv + 1])", 20 * $sc, $GOLD, 1, $true) }
+            else { $ergo.Text($g, $x + 84, $y + 46, 'FULL', 19 * $sc, $YEL, 1, $true) }
+            foreach ($k in 1..3) { $s = $(if ($k -le $BASE_FORCE[$pw.p]) { 'base' } elseif ($k -le $bought) { 'buy' } else { 'off' }); Draw-Icon $g $simg["c$k"][$s] ($x + 290 + ($k - 1) * 56) ($y + 14) 50 }
+        }
+        $x = 30; foreach ($a in $ALWAYS) { Draw-Icon $g $simg[$a] $x 688 40; $x += 46 }
+        $ergo.Text($g, 222, 696, 'Jump and lightsaber skills are always full.', 18 * $sc, $GREY, 1, $true)
     }
-    # force powers
-    Draw-Frame $g 506 92 474 576 $img.small $BLUE 1 0.85; $ergo.Text($g, 520, 102, 'FORCE POWERS', 18 * $sc, $YEL, 1, $true)
-    for ($i = 0; $i -lt $POWERS.Count; $i++) {
-        $pw = $POWERS[$i]; $y = 138 + $i * 40; $lv = Get-Level $pw.p; $bought = Get-Bought $pw.p
-        Draw-Icon $g $simg[$pw.i] 518 $y 34; $ergo.Text($g, 562, $y + 7, $pw.n, 16 * $sc, $WHITE, 1, $true)
-        foreach ($k in 1..3) { $s = $(if ($k -le $BASE_FORCE[$pw.p]) { 'base' } elseif ($k -le $bought) { 'buy' } else { 'off' }); Draw-Icon $g $simg["c$k"][$s] (744 + ($k - 1) * 40) $y 34 }
-        if ($lv -lt 3) { Draw-Icon $g $img.money 872 ($y + 6) 22; $ergo.Text($g, 898, $y + 7, "$($FORCE_STEP[$lv + 1])", 16 * $sc, $GOLD, 1, $true) }
-        else { $ergo.Text($g, 880, $y + 8, 'FULL', 14 * $sc, $YEL, 1, $true) }
-    }
-    $y = 138 + $POWERS.Count * 40 + 6; $g.DrawLine((New-Object Drawing.Pen ($C::FromArgb(110, $GOLD)), 1), 520, $y, 966, $y)
-    $x = 518; foreach ($a in $ALWAYS) { Draw-Icon $g $simg[$a] $x ($y + 10) 30; $x += 36 }
-    $ergo.Text($g, 668, $y + 10, 'Jump and lightsaber skills:', 13 * $sc, $GREY, 1, $true); $ergo.Text($g, 668, $y + 28, 'always full in the arenas', 13 * $sc, $GREY, 1, $true)
-    # back
-
-    Draw-Frame $g 800 680 170 46 $img.big $GOLD 2 1; Draw-Label $g $hope 800 690 170 'BACK' 26 $GOLD
+    Draw-Frame $g 800 690 170 46 $img.big $GOLD 2 1; Draw-Label $g $hope 800 700 170 'BACK' 26 $GOLD
     $g.Dispose(); $b
-}
-function Invoke-ShopClick($id) {
+}function Invoke-ShopClick($id) {
+    if ($id -match '^tab_(.+)$') { $st.shop_tab = $Matches[1]; $script:btns = Get-ShopButtons; $script:shopBmp = Build-Shop; Save-Stats; return }
     if ($id -match '^w(\d+)$') {
         $bit = 1 -shl $GUNS[[int]$Matches[1]].b
         if ($st.buy_w -band $bit) { $st.buy_w = $st.buy_w -bxor $bit; $st.credits += $GUN_PRICE }
@@ -307,85 +309,95 @@ $SPECIES = @(
 $SABER_COLORS = @(@{ n = 'red'; c = $C::FromArgb(255, 40, 40) }, @{ n = 'orange'; c = $C::FromArgb(255, 140, 20) }, @{ n = 'yellow'; c = $C::FromArgb(255, 235, 40) },
     @{ n = 'green'; c = $C::FromArgb(40, 230, 60) }, @{ n = 'blue'; c = $C::FromArgb(50, 120, 255) }, @{ n = 'purple'; c = $C::FromArgb(190, 60, 255) })
 $HILTS = 1..9 | ForEach-Object { "single_$_" }
-$charData = @{}
-function Get-SpeciesData($m) {
-    if ($charData[$m]) { return $charData[$m] }
-    $parts = @{ head = @(); torso = @(); lower = @() }
-    foreach ($p in 'head', 'torso', 'lower') { foreach ($x in 'a1', 'b1', 'c1', 'd1', 'e1', 'f1') { if ([JM]::Has("models/players/$m/icon_${p}_$x.jpg") -or [JM]::Has("models/players/$m/icon_${p}_$x.png")) { $parts[$p] += "${p}_$x" } } }
-    $cols = @(); $pc = [Text.Encoding]::ASCII.GetString([JM]::Raw("models/players/$m/playerchoice.txt"))
-    foreach ($mm in [regex]::Matches($pc, '(?s)(\S+)\s*\{\s*setcvar\s+ui_char_color_red\s+(\d+)\s*setcvar\s+ui_char_color_green\s+(\d+)\s*setcvar\s+ui_char_color_blue\s+(\d+)')) { $cols += @{ sh = $mm.Groups[1].Value; r = [int]$mm.Groups[2].Value; g = [int]$mm.Groups[3].Value; b = [int]$mm.Groups[4].Value } }
-    # more colours (DECISIONS): white, black and strong hues after the species' own; they tint the textures, so white is as light as the texture
-    foreach ($x in @(@(255, 255, 255), @(40, 40, 40), @(255, 40, 40), @(255, 140, 20), @(255, 235, 40), @(60, 220, 60), @(40, 220, 220), @(50, 100, 255), @(170, 60, 255), @(255, 80, 190))) { if (-not ($cols | Where-Object { $_.r -eq $x[0] -and $_.g -eq $x[1] -and $_.b -eq $x[2] })) { $cols += @{ sh = 'extra'; r = $x[0]; g = $x[1]; b = $x[2] } } }
-    $icons = @{}; foreach ($p in $parts.Keys) { foreach ($v in $parts[$p]) { $icons[$v] = [JM]::Load("models/players/$m/icon_$v") } }
-    $charData[$m] = @{ parts = $parts; cols = $cols; icons = $icons }; $charData[$m]
+# Character (Ania 2026-12-06): the game's own two-step character and lightsaber screens with their 3D models, opened in the
+# game itself. Private copies of the game's menu files (read from your install, never shipped): the campaign buttons
+# are taken out, BACK/Esc go back to our menu, DONE saves the choice to jm_char.cfg and closes the game, and the
+# menu reads it from there. More skin colours come first in the colour list (it scrolls), and red joins the lightsaber colours.
+$JM_TINTS = @(@('white', 255, 255, 255), @('black', 40, 40, 40), @('red', 255, 40, 40), @('orange', 255, 140, 20), @('yellow', 255, 235, 40),
+    @('green', 60, 220, 60), @('cyan', 40, 220, 220), @('blue', 50, 100, 255), @('purple', 170, 60, 255), @('pink', 255, 80, 190))
+function Get-MenuItemRange([string]$t, [string]$name) {
+    $m = [regex]::Match($t, "(?m)^[ \t]*name[ \t]+`"?$name`"?[ \t]*\r?$"); if (-not $m.Success) { return $null }
+    $s = $t.LastIndexOf('itemDef', $m.Index); $d = 0; for ($i = $t.IndexOf('{', $s); $i -lt $t.Length; $i++) { if ($t[$i] -eq '{') { $d++ } elseif ($t[$i] -eq '}') { $d--; if ($d -eq 0) { break } } }
+    @($s, ($i + 1 - $s))
 }
-function Get-CharButtons {
-    $l = @(); $d = Get-SpeciesData $st.ch_model
-    for ($i = 0; $i -lt $SPECIES.Count; $i++) { $l += @{ id = "sp$i"; r = @((30 + $i * 98), 120, 88, 88) } }
-    $y = 250; foreach ($p in 'head', 'torso', 'lower') { for ($i = 0; $i -lt $d.parts[$p].Count; $i++) { $l += @{ id = "$p$i"; r = @((30 + $i * 98), $y, 88, 88) } }; $y += 118 }
-    for ($i = 0; $i -lt $d.cols.Count; $i++) { $l += @{ id = "col$i"; r = @((30 + ($i % 12) * 50), (612 + [Math]::Floor($i / 12) * 48), 42, 42) } }
-    for ($i = 0; $i -lt $SABER_COLORS.Count; $i++) { $l += @{ id = "sc$i"; r = @((670 + $i * 50), 470, 42, 42) } }
-    $l += @{ id = 'hiltL'; r = @(670, 560, 44, 44) }, @{ id = 'hiltR'; r = @(926, 560, 44, 44) }, @{ id = 'back'; r = @(800, 680, 170, 46) }
-    $l
+function Remove-MenuItem([string]$t, [string[]]$names) { foreach ($n in $names) { $r = Get-MenuItemRange $t $n; if ($r) { $t = $t.Remove($r[0], $r[1]) } }; $t }   # not every name is in both screens
+function Edit-MenuItem([string]$t, [string]$name, [string]$pattern, [string]$with) {
+    $r = Get-MenuItemRange $t $name; if (-not $r) { Write-Log "character menu: no item $name"; return $t }
+    $t.Substring(0, $r[0]) + ([regex]::Replace($t.Substring($r[0], $r[1]), $pattern, $with)) + $t.Substring($r[0] + $r[1])
 }
-function Build-Char {
-    $b = New-Object Drawing.Bitmap $SW, $SH; $g = [Drawing.Graphics]::FromImage($b); $g.InterpolationMode = 'HighQualityBicubic'; $g.SmoothingMode = 'AntiAlias'
-    $g.DrawImage($img.bg, 0, -125, 1000, 1000); [JM]::Draw($g, $img.stars, 0, 0, 2000, 1000, 0.55)
-    $g.FillRectangle((New-Object Drawing.SolidBrush ($C::FromArgb(150, 0, 0, 10))), 0, 0, $SW, $SH)
-    $sc = 1 / $ergo.pt; $d = Get-SpeciesData $st.ch_model
-    $hope.Text($g, 30, 22, 'CHARACTER', 46 / $hope.pt, $GOLD, 1, $true)
-    $ergo.Text($g, 400, 40, 'Click to change. Used in missions and arenas.', 15 * $sc, $GREY, 1, $true)
-    $ergo.Text($g, 30, 98, 'SPECIES', 15 * $sc, $YEL, 1, $true)
-    for ($i = 0; $i -lt $SPECIES.Count; $i++) {
-        $s = $SPECIES[$i]; $on = ($s.m -eq $st.ch_model); $x = 30 + $i * 98
-        Draw-Frame $g $x 120 88 88 $img.small $(if ($on) { $YEL } else { $BLUE }) $(if ($on) { 2 } else { 1 }) 0.9
-        Draw-Icon $g $script:speciesIcon[$s.m] ($x + 4) 124 80 $(if ($on) { 1 } else { 0.7 })
-        $lab = "$($s.n) $(if ($s.sex -eq 'f') { 'F' } else { 'M' })"; $ergo.Text($g, $x + (88 - $ergo.Width($lab, 12 * $sc)) / 2, 210, $lab, 12 * $sc, $WHITE, 1, $true)
+function Write-MenuList([string[]]$menus) {
+    $l1 = [Text.Encoding]::GetEncoding(28591); $ud = Join-Path $GAME 'base\ui'; New-Item -ItemType Directory -Force -Path $ud | Out-Null
+    $list = $l1.GetString([JM]::Raw('ui/menus.txt')); $i = $list.LastIndexOf('}')
+    [IO.File]::WriteAllText((Join-Path $ud 'menus.txt'), $list.Substring(0, $i) + (($menus | ForEach-Object { "`tloadMenu { `"ui/$_.menu`" }`r`n" }) -join '') + "}`r`n", $l1)
+}
+function Write-CharMenus {
+    $l1 = [Text.Encoding]::GetEncoding(28591); $ud = Join-Path $GAME 'base\ui'; New-Item -ItemType Directory -Force -Path $ud | Out-Null
+    $top = 'newbutton_glow', 'newgamebutton', 'loadgamebutton_glow', 'loadgamebutton', 'button_glow', 'controlsbutton_glow', 'controlsbutton', 'setupbutton_glow', 'setupbutton', 'exitgamebutton_glow', 'exitgamebutton'
+    # step 1: the character
+    $t = $l1.GetString([JM]::Raw('ui/character.menu'))
+    $t = $t -replace 'name(\s+)"characterMenu"', 'name$1"jm_char"' -replace '(?s)(onESC\s*\{.*?)close\s+characterMenu\s+open\s+newgameMenu', '$1uiScript Quit'
+    $t = Remove-MenuItem $t $top
+    $t = Edit-MenuItem $t 'backbutton' 'close\s+all\s*;?\s*open\s+newgameMenu' 'uiScript Quit'
+    $t = Edit-MenuItem $t 'next' 'open\s+saberMenu' 'open jm_saber'
+    $t = Edit-MenuItem $t 'next' 'setcvar\s+saber_menu\s+0' 'setcvar saber_menu 2 setcvar ui_sabermenu 1'   # 2 = all lightsaber types (single, two sabers, staff), as the campaign allows later on
+    [IO.File]::WriteAllText((Join-Path $ud 'jm_char.menu'), $t, $l1)
+    # step 2: the lightsaber
+    $t = $l1.GetString([JM]::Raw('ui/saber.menu'))
+    $t = $t -replace 'name(\s+)"saberMenu"', 'name$1"jm_saber"' -replace 'uiScript\s+closesabermenu', 'close all ; open jm_char'
+    $t = Remove-MenuItem $t ($top + 'continue')
+    $t = Edit-MenuItem $t 'backbutton' 'open\s+characterMenu' 'open jm_char'
+    $t = Edit-MenuItem $t 'backbutton' '(?m)^\s*cvarTest.*\r?\n\s*showCvar.*\r?\n' ''
+    $t = Edit-MenuItem $t 'newgame_begin' 'text\s+@MENUS_BEGIN_GAME' 'text "DONE"'
+    $t = Edit-MenuItem $t 'newgame_begin' 'descText\s+@\w+' 'descText "Save and go back"'
+    $t = Edit-MenuItem $t 'newgame_begin' 'uiScript\s+startgame' 'exec "writeconfig jm_char.cfg; quit"'
+    $t = Edit-MenuItem $t 'newgame_begin' '(?m)^\s*cvarTest.*\r?\n\s*showCvar.*\r?\n' ''
+    # red joins the lightsaber colours (first); the six icons sit a bit closer together
+    foreach ($sfx in '', '2') {
+        $r = Get-MenuItemRange $t "blueicon$sfx"; $red = $t.Substring($r[0], $r[1]).Replace('blueicon', 'redicon').Replace('saber_icon_blue', 'saber_icon_red').Replace('"blue"', '"red"')
+        $t = $t.Insert($r[0], $red + "`r`n`r`n`t`t")
+        $k = 0; foreach ($n in 'red', 'blue', 'green', 'orange', 'purple', 'yellow') { $t = Edit-MenuItem $t "$n`icon$sfx" '(?m)^(\s*rect\s+)\d+(\s+\d+\s+24\s+24)' ('${1}' + (436 + $k * 30) + '$2'); $k++ }
     }
-    $y = 250; foreach ($p in 'head', 'torso', 'lower') {
-        $ergo.Text($g, 30, $y - 20, @{ head = 'FACE'; torso = 'TORSO'; lower = 'LEGS' }[$p], 15 * $sc, $YEL, 1, $true)
-        $cur = $st["ch_$p"]
-        for ($i = 0; $i -lt $d.parts[$p].Count; $i++) { $v = $d.parts[$p][$i]; $on = ($v -eq $cur); $x = 30 + $i * 98
-            Draw-Frame $g $x $y 88 88 $img.small $(if ($on) { $YEL } else { $BLUE }) $(if ($on) { 2 } else { 1 }) 0.9; if ($p -ne 'head') { $g.FillRectangle((New-Object Drawing.SolidBrush ($C::FromArgb(150, 175, 180, 200))), $x + 2, $y + 2, 85, 85) }; Draw-Icon $g $d.icons[$v] ($x + 4) ($y + 4) 80 $(if ($on) { 1 } else { 0.8 }) }   # torso/legs pictures are dark: light tile behind them
-        $y += 118
+    [IO.File]::WriteAllText((Join-Path $ud 'jm_saber.menu'), $t, $l1)
+    Write-MenuList @('jm_char', 'jm_saber')
+}
+# The game reads each species' colour list into a small fixed space (tested: about 2.6 KB broke the game, 1.5 KB of its own
+# list works), so the list is written short: one line per colour, and every swatch is a plain colour shader of ours (jm/c<rgb hex>).
+function Write-CharColors {
+    $l1 = [Text.Encoding]::GetEncoding(28591); $inv = [Globalization.CultureInfo]::InvariantCulture; $all = @{}; $lists = @{}
+    foreach ($s in $SPECIES) {
+        $pc = $l1.GetString([JM]::Raw("models/players/$($s.m)/playerchoice.txt")); $cols = @($JM_TINTS | ForEach-Object { , @($_[1], $_[2], $_[3]) })
+        foreach ($m in [regex]::Matches($pc, 'ui_char_color_red\s+(\d+)\s+setcvar\s+ui_char_color_green\s+(\d+)\s+setcvar\s+ui_char_color_blue\s+(\d+)')) { $x = @([int]$m.Groups[1].Value, [int]$m.Groups[2].Value, [int]$m.Groups[3].Value); if (-not ($cols | Where-Object { $_[0] -eq $x[0] -and $_[1] -eq $x[1] -and $_[2] -eq $x[2] })) { $cols += , $x } }
+        $out = "//colorshadername`t{action block}`r`n"
+        foreach ($x in $cols) { $n = 'jm/c' + ('{0:x2}{1:x2}{2:x2}' -f $x[0], $x[1], $x[2]); $all[$n] = $x; $out += "$n { setcvar ui_char_color_red $($x[0]) setcvar ui_char_color_green $($x[1]) setcvar ui_char_color_blue $($x[2]) }`r`n" }
+        $pd = Join-Path $GAME "base\models\players\$($s.m)"; New-Item -ItemType Directory -Force -Path $pd | Out-Null
+        [IO.File]::WriteAllText((Join-Path $pd 'playerchoice.txt'), $out, $l1); $lists[$s.m] = $out.Length
     }
-    $ergo.Text($g, 30, 592, 'COLOR', 15 * $sc, $YEL, 1, $true)
-    for ($i = 0; $i -lt $d.cols.Count; $i++) { $c0 = $d.cols[$i]; $x = 30 + ($i % 12) * 50; $yy = 612 + [Math]::Floor($i / 12) * 48; $on = ($c0.r -eq $st.ch_r -and $c0.g -eq $st.ch_g -and $c0.b -eq $st.ch_b)
-        $g.FillEllipse((New-Object Drawing.SolidBrush ($C::FromArgb($c0.r, $c0.g, $c0.b))), $x + 4, ($yy + 4), 34, 34); $g.DrawEllipse((New-Object Drawing.Pen $(if ($on) { $YEL } else { $C::FromArgb(120, 255, 255, 255) }), $(if ($on) { 3 } else { 1 })), $x + 2, ($yy + 2), 38, 38) }
-    # preview: the chosen parts' own icons
-    Draw-Frame $g 650 92 330 340 $img.small $BLUE 1 0.85
-    $ergo.Text($g, 664, 102, 'YOU', 15 * $sc, $YEL, 1, $true)
-    $k = 0; foreach ($p in 'head', 'torso', 'lower') { $v = $st["ch_$p"]; if ($p -ne 'head') { $g.FillRectangle((New-Object Drawing.SolidBrush ($C::FromArgb(150, 175, 180, 200))), (664 + $k * 104), 150, 98, 98) }; if ($d.icons[$v]) { Draw-Icon $g $d.icons[$v] (664 + $k * 104) 150 98 } ; $k++ }
-    $tint = $C::FromArgb($st.ch_r, $st.ch_g, $st.ch_b); $g.FillRectangle((New-Object Drawing.SolidBrush $tint), 664, 270, 302, 10)
-    $sp = $SPECIES | Where-Object { $_.m -eq $st.ch_model } | Select-Object -First 1
-    $ergo.Text($g, 664, 300, "$($sp.n) $(if ($sp.sex -eq 'f') { 'female' } else { 'male' })", 18 * $sc, $WHITE, 1, $true)
-    $sabc = ($SABER_COLORS | Where-Object { $_.n -eq $st.saber_color } | Select-Object -First 1).c
-    $g.FillRectangle((New-Object Drawing.SolidBrush ($C::FromArgb(160, 160, 170))), 664, 350, 60, 10)
-    foreach ($w in 12, 8, 4) { $g.FillRectangle((New-Object Drawing.SolidBrush ($C::FromArgb(70, $sabc))), 724, (355 - $w), 242, ($w * 2)) }; $g.FillRectangle((New-Object Drawing.SolidBrush ([Drawing.Color]::White)), 724, 353, 238, 4)
-    # lightsaber
-    Draw-Frame $g 650 440 330 186 $img.small $BLUE 1 0.85; $ergo.Text($g, 664, 446, 'LIGHTSABER', 15 * $sc, $YEL, 1, $true)
-    for ($i = 0; $i -lt $SABER_COLORS.Count; $i++) { $s = $SABER_COLORS[$i]; $x = 670 + $i * 50; $on = ($s.n -eq $st.saber_color)
-        $g.FillEllipse((New-Object Drawing.SolidBrush $s.c), $x + 4, 474, 34, 34); $g.DrawEllipse((New-Object Drawing.Pen $(if ($on) { $WHITE } else { $C::FromArgb(90, 255, 255, 255) }), $(if ($on) { 3 } else { 1 })), $x + 2, 472, 38, 38) }
-    Draw-Frame $g 670 560 44 44 $img.small $GOLD 1 1; Draw-Label $g $hope 670 566 44 '<' 26 $GOLD
-    Draw-Frame $g 926 560 44 44 $img.small $GOLD 1 1; Draw-Label $g $hope 926 566 44 '>' 26 $GOLD
-    $ergo.Text($g, 735, 570, "Hilt $([array]::IndexOf($HILTS, $st.saber) + 1) of $($HILTS.Count)", 18 * $sc, $WHITE, 1, $true)
-    Draw-Frame $g 800 680 170 46 $img.big $GOLD 2 1; Draw-Label $g $hope 800 690 170 'BACK' 26 $GOLD
-    $g.Dispose(); $b
+    $sd = Join-Path $GAME 'base\shaders'; New-Item -ItemType Directory -Force -Path $sd | Out-Null
+    $sh = ($all.Keys | Sort-Object | ForEach-Object { $v = ($all[$_] | ForEach-Object { ($_ / 255).ToString('0.###', $inv) }) -join ' '; "$_`r`n{`r`n`tnopicmip`r`n`tnomipmaps`r`n`t{`r`n`t`tmap `$whiteimage`r`n`t`trgbGen const ( $v )`r`n`t}`r`n}`r`n" }) -join ''
+    [IO.File]::WriteAllText((Join-Path $sd 'jm_tints.shader'), $sh, $l1)
+    Write-Log ("character colours: list sizes " + (($lists.Keys | ForEach-Object { "$_ $($lists[$_])" }) -join ', '))
+}function Start-Character {
+    $music.Pause()
+    Write-CharMenus; Write-CharColors
+    $res = Join-Path $GAME 'base\jm_char.cfg'; if (Test-Path -LiteralPath $res) { Remove-Item -LiteralPath $res -Force }
+    $cfg = "set logfile 2`r`nset con_notifytime 0`r`nwait 30`r`nuimenu jm_char`r`n"   # after the game's own main menu has opened (as for the briefing)
+    if ($env:JM_TESTCFG) { $cfg += $env:JM_TESTCFG.Replace(';', "`r`n") + "`r`n" }   # automatic tests only
+    $p = Start-JA 'jasp.exe' 'jm_start.cfg' $cfg (Get-CharArgs 'char')
+    $script:run = @{ p = $p; mode = 'char'; started = (Get-Date) }
+    $form.Hide()
 }
-function Invoke-CharClick($id) {
-    $d = Get-SpeciesData $st.ch_model
-    if ($id -match '^sp(\d+)$') { $s = $SPECIES[[int]$Matches[1]]; if ($s.m -ne $st.ch_model) { $st.ch_model = $s.m; $nd = Get-SpeciesData $s.m; foreach ($p in 'head', 'torso', 'lower') { if ($nd.parts[$p] -notcontains $st["ch_$p"]) { $st["ch_$p"] = $nd.parts[$p][0] } }; if ($nd.cols) { $st.ch_r = $nd.cols[0].r; $st.ch_g = $nd.cols[0].g; $st.ch_b = $nd.cols[0].b }; $script:btns = Get-CharButtons } }
-    elseif ($id -match '^(head|torso|lower)(\d+)$') { $st["ch_$($Matches[1])"] = $d.parts[$Matches[1]][[int]$Matches[2]] }
-    elseif ($id -match '^col(\d+)$') { $c0 = $d.cols[[int]$Matches[1]]; $st.ch_r = $c0.r; $st.ch_g = $c0.g; $st.ch_b = $c0.b }
-    elseif ($id -match '^sc(\d+)$') { $st.saber_color = $SABER_COLORS[[int]$Matches[1]].n }
-    elseif ($id -in 'hiltL', 'hiltR') { $i = [array]::IndexOf($HILTS, $st.saber); $i = ($i + $(if ($id -eq 'hiltR') { 1 } else { -1 }) + $HILTS.Count) % $HILTS.Count; $st.saber = $HILTS[$i] }
-    Save-Stats; $script:charBmp = Build-Char
-}
-# the chosen character as single player settings (Character screen; defaults = Zabrak female, face 2, torso 2, orange single saber, first hilt)
+function Read-CharChoice {
+    $res = Join-Path $GAME 'base\jm_char.cfg'; if (-not (Test-Path -LiteralPath $res)) { Write-Log 'character: not changed'; return }
+    $keys = @{ g_char_model = 'ch_model'; g_char_skin_head = 'ch_head'; g_char_skin_torso = 'ch_torso'; g_char_skin_legs = 'ch_lower'; g_char_color_red = 'ch_r'; g_char_color_green = 'ch_g'; g_char_color_blue = 'ch_b'
+        g_saber = 'saber'; g_saber_color = 'saber_color'; g_saber_type = 'saber_type'; g_saber2 = 'saber2'; g_saber2_color = 'saber2_color' }
+    foreach ($m in [regex]::Matches((Get-Content -LiteralPath $res -Raw), '(?m)^seta? (\w+) "([^"]*)"')) { $k = $keys[$m.Groups[1].Value]; if ($k) { $v = $m.Groups[2].Value; if ($k -in 'ch_r', 'ch_g', 'ch_b') { $v = [int]$v }; $st[$k] = $v } }
+    Remove-Item -LiteralPath $res -Force; Save-Stats
+    Write-Log "character: $($st.ch_model) $($st.ch_head) $($st.ch_torso) $($st.ch_lower) colour $($st.ch_r),$($st.ch_g),$($st.ch_b); saber $($st.saber_type) $($st.saber) $($st.saber_color) $($st.saber2) $($st.saber2_color)"
+}# the chosen character as single player settings (Character screen; defaults = Zabrak female, face 2, torso 2, orange single saber, first hilt)
 function Get-CharArgs($mode) {
-    $sb = $st.saber; if ($mode -eq 'tutorial' -and $sb -notlike 'single_*') { $sb = 'single_1' }   # DECISIONS: in the Tutorial only, a single saber with the first hilt (your colour)
+    $sb = $st.saber; $ty = $st.saber_type; $s2 = $st.saber2; if ($mode -eq 'tutorial' -and ($sb -notlike 'single_*' -or $ty -ne 'single')) { $sb = 'single_1'; $ty = 'single'; $s2 = '' }   # DECISIONS: in the Tutorial only, a single saber with the first hilt (your colour)
     $sp = $SPECIES | Where-Object { $_.m -eq $st.ch_model } | Select-Object -First 1
-    "+set g_char_model $($st.ch_model) +set g_char_skin_head $($st.ch_head) +set g_char_skin_torso $($st.ch_torso) +set g_char_skin_legs $($st.ch_lower) +set g_char_color_red $($st.ch_r) +set g_char_color_green $($st.ch_g) +set g_char_color_blue $($st.ch_b) +set g_saber $sb +set g_saber_color $($st.saber_color) +set sex $($sp.sex) +set snd $($st.ch_model)"
+    "+set g_char_model $($st.ch_model) +set g_char_skin_head $($st.ch_head) +set g_char_skin_torso $($st.ch_torso) +set g_char_skin_legs $($st.ch_lower) +set g_char_color_red $($st.ch_r) +set g_char_color_green $($st.ch_g) +set g_char_color_blue $($st.ch_b) +set g_saber $sb +set g_saber_color $($st.saber_color) +set g_saber_type $ty +set g_saber2 `"$s2`" +set g_saber2_color $($st.saber2_color) +set sex $($sp.sex) +set snd $($st.ch_model)"
 }
 # Boba Fett (t3_bounty) and the sandworm desert (t1_danger) joined the mission list switched off (Marcin, 2026-12-06)
 if ($st.pool_v -lt 2) { $st.off_m = (@($st.off_m -split ',' | Where-Object { $_ }) + @('t3_bounty', 't1_danger') | Select-Object -Unique) -join ','; $st.pool_v = 2 }
@@ -395,24 +407,92 @@ $MISSION_NAMES = @{ t1_fatal = 'Bakura - Emergency Assistance'; t1_inter = 'Acad
     t3_byss = 'Byss - Force Theft'; t3_hevil = 'Yalara - Dismantle Device'; t3_rift = 'Chandrila - Cult Sighting'; t3_stamp = 'Tanaab - Cult Investigation'; t3_bounty = 'Boba Fett - Bounty Hunter'; t1_danger = 'Sandworm desert'
     hoth2 = 'Hoth - Base Under Attack'; hoth3 = 'Hoth - Escape'; vjun1 = 'Vjun - Approach'; vjun2 = 'Vjun - Inside the Base'; vjun3 = 'Vjun - Rosh'; taspir1 = 'Taspir - The Way In'; kor1 = 'Korriban - Valley'; kor2 = 'Korriban - Tomb' }
 function Get-Pool($all, $key) { $off = @($st[$key] -split ',' | Where-Object { $_ }); $on = @($all | Where-Object { $off -notcontains $_ }); if ($on) { $on } else { $all } }
+# Settings (Ania 2026-12-06): tabs. Game, Graphics, Sound, Controls (rebind keys), Missions, Arenas. Only what a casual
+# player cares about; everything else is set to its best value without asking (see Write-GameConfig).
+$SET_TABS = @(@{ id = 'game'; t = 'GAME' }, @{ id = 'gfx'; t = 'GRAPHICS' }, @{ id = 'snd'; t = 'SOUND' }, @{ id = 'keys'; t = 'CONTROLS' }, @{ id = 'mis'; t = 'MISSIONS' }, @{ id = 'arena'; t = 'ARENAS' })
+# modern screen sizes, only those that fit this screen (the game can use any size; "Your screen" = the desktop's)
+$RES_ALL = @('1280x720', '1366x768', '1600x900', '1920x1080', '1920x1200', '2560x1080', '2560x1440', '3440x1440', '3840x2160')
+$scrB = [Windows.Forms.Screen]::PrimaryScreen.Bounds
+$RES = @('desktop') + @($RES_ALL | Where-Object { $p = $_.Split('x'); [int]$p[0] -le $scrB.Width -and [int]$p[1] -le $scrB.Height -and $_ -ne "$($scrB.Width)x$($scrB.Height)" })
+$OPTS = @(
+    @{ tab = 'game'; id = 'music'; t = 'Menu music'; ty = 'check'; tip = @('The music in this menu.') }
+    @{ tab = 'game'; id = 'skipcin'; t = 'Skip cutscenes'; ty = 'check'; tip = @('Cutscenes in missions play fast and are over in a moment.', 'Off: watch them; Jump skips one.') }
+    @{ tab = 'game'; id = 'realsaber'; t = 'Realistic lightsabers'; ty = 'check'; tip = @('Lightsabers kill in a hit or two, yours and the enemies''.', 'Bosses and big monsters last a bit longer.') }
+    @{ tab = 'game'; id = 'limbs'; t = 'Lightsabers cut off limbs'; ty = 'check'; tip = @('Lightsaber hits can cut off arms, legs and heads.') }
+    @{ tab = 'game'; id = 'subs'; t = 'Subtitles'; ty = 'cycle'; v = @(0, 1); n = @('Off', 'On'); tip = @('Text at the bottom of the screen when people talk.') }
+    @{ tab = 'game'; id = 'fov'; t = 'Field of view'; ty = 'cycle'; v = @(80, 90, 100, 110); n = @('80 (original)', '90', '100', '110'); tip = @('How wide you see. Bigger shows more around you.') }
+    @{ tab = 'gfx'; id = 'windowed'; t = 'Screen'; ty = 'cycle'; v = @(0, 1); n = @('Full screen', 'Window'); tip = @('Window: the game runs in a window on your desktop.') }
+    @{ tab = 'gfx'; id = 'res'; t = 'Resolution'; ty = 'cycle'; v = $RES; n = @($RES | ForEach-Object { if ($_ -eq 'desktop') { "Your screen ($($scrB.Width) x $($scrB.Height))" } else { $_.Replace('x', ' x ') } }); tip = @('Smaller sizes run faster on weak computers.') }
+    @{ tab = 'gfx'; id = 'dist'; t = 'Draw distance'; ty = 'cycle'; v = @(0, 1, 2); n = @('Original', 'Far (4x)', 'Very far (8x)'); tip = @('How far away people and things are still drawn.') }
+    @{ tab = 'gfx'; id = 'gamma'; t = 'Brightness'; ty = 'bar'; min = 5; max = 20; tip = @('Click along the bar. The middle is the original brightness.') }
+    @{ tab = 'gfx'; id = 'glow'; t = 'Glow around lightsabers and lights'; ty = 'check'; tip = @('A soft glow, as in the films.') }
+    @{ tab = 'gfx'; id = 'shadows'; t = 'Shadows'; ty = 'cycle'; v = @(2, 1, 0); n = @('Detailed', 'Simple', 'Off'); tip = @('Shadows under people and things.') }
+    @{ tab = 'gfx'; id = 'vsync'; t = 'V-sync (no tearing)'; ty = 'check'; tip = @('Stops the picture from tearing when you turn fast.') }
+    @{ tab = 'gfx'; id = 'fps'; t = 'Frame limit'; ty = 'cycle'; v = @(60, 85, 120, 144); n = @('60', '85 (original)', '120', '144'); tip = @('The most pictures per second the game draws.') }
+    @{ tab = 'snd'; id = 'vol'; t = 'Sound effects'; ty = 'bar'; min = 0; max = 10; tip = @('Click along the bar to set the volume.') }
+    @{ tab = 'snd'; id = 'mvol'; t = 'Music'; ty = 'bar'; min = 0; max = 10; tip = @('Click along the bar to set the volume.') }
+    @{ tab = 'snd'; id = 'vvol'; t = 'Voices'; ty = 'bar'; min = 0; max = 10; tip = @('Click along the bar to set the volume.') }
+    @{ tab = 'keys'; id = 'sens'; t = 'Mouse speed'; ty = 'bar'; min = 1; max = 20; tip = @('Click along the bar. Right = faster turning.') }
+    @{ tab = 'keys'; id = 'invert'; t = 'Invert mouse (up looks down)'; ty = 'check'; tip = @('For flight-game fans.') })
+# keys: one or two per action. sp/mp = the game's command in missions / arenas (they differ a little)
+$ACTIONS = @(
+    @{ id = 'fwd'; t = 'Forward'; c = '+forward'; d = 'W UPARROW' }, @{ id = 'back'; t = 'Back'; c = '+back'; d = 'S DOWNARROW' },
+    @{ id = 'left'; t = 'Left'; c = '+moveleft'; d = 'A LEFTARROW' }, @{ id = 'right'; t = 'Right'; c = '+moveright'; d = 'D RIGHTARROW' },
+    @{ id = 'jump'; t = 'Jump / skip cutscene'; sp = '+moveup;+use;-use'; mp = '+moveup'; d = 'SPACE' }, @{ id = 'crouch'; t = 'Crouch'; c = '+movedown'; d = 'C CTRL' },
+    @{ id = 'walk'; t = 'Walk'; c = '+speed'; d = 'SHIFT' }, @{ id = 'attack'; t = 'Attack'; c = '+attack'; d = 'MOUSE1' },
+    @{ id = 'alt'; t = 'Second attack'; c = '+altattack'; d = 'MOUSE2' }, @{ id = 'use'; t = 'Use'; c = '+use'; d = 'E R' },
+    @{ id = 'force'; t = 'Use Force power'; c = '+useforce'; d = 'F' }, @{ id = 'fnext'; t = 'Next Force power'; c = 'forcenext'; d = 'X' },
+    @{ id = 'fprev'; t = 'Prev. Force power'; c = 'forceprev'; d = 'Z' }, @{ id = 'push'; t = 'Force Push'; c = 'force_throw'; d = 'Q F1' },
+    @{ id = 'pull'; t = 'Force Pull'; c = 'force_pull'; d = 'G F2' }, @{ id = 'speed'; t = 'Force Speed'; c = 'force_speed'; d = 'F3' },
+    @{ id = 'sight'; t = 'Force Sight'; sp = 'force_sight'; mp = 'force_seeing'; d = 'F4' }, @{ id = 'wnext'; t = 'Next weapon'; c = 'weapnext'; d = 'MWHEELDOWN' },
+    @{ id = 'wprev'; t = 'Prev. weapon'; c = 'weapprev'; d = 'MWHEELUP' }, @{ id = 'style'; t = 'Lightsaber style'; c = 'saberAttackCycle'; d = 'MOUSE3 L' },
+    @{ id = 'cam'; t = 'Camera (1st / 3rd person)'; c = 'cg_thirdperson !'; d = 'V' }, @{ id = 'info'; t = 'Objectives / score'; sp = 'datapad'; mp = '+scores'; d = 'TAB' })
+$KEY_NAMES = @{ MOUSE1 = 'Left mouse'; MOUSE2 = 'Right mouse'; MOUSE3 = 'Middle mouse'; MOUSE4 = 'Mouse 4'; MOUSE5 = 'Mouse 5'; MWHEELUP = 'Wheel up'; MWHEELDOWN = 'Wheel down'
+    UPARROW = 'Up'; DOWNARROW = 'Down'; LEFTARROW = 'Left'; RIGHTARROW = 'Right'; SPACE = 'Space'; SHIFT = 'Shift'; CTRL = 'Ctrl'; ALT = 'Alt'; TAB = 'Tab'; ENTER = 'Enter'; BACKSPACE = 'Backspace'; CAPSLOCK = 'Caps Lock'; INS = 'Insert'; DEL = 'Delete'; PGUP = 'Page Up'; PGDN = 'Page Down'; HOME = 'Home'; END = 'End' }
+function Get-KeyLabel($k) { if ($KEY_NAMES[$k]) { $KEY_NAMES[$k] } elseif ($k -like 'KP_*') { 'Num ' + $k.Substring(3) } else { $k } }
+# a key press in the menu -> the game's name for that key
+function Get-GameKey($kc) {
+    $s = [string]$kc
+    if ($s -match '^[A-Z]$') { return $s }; if ($s -match '^D(\d)$') { return $Matches[1] }; if ($s -match '^F(\d+)$') { return $s }
+    $m = @{ Space = 'SPACE'; ShiftKey = 'SHIFT'; LShiftKey = 'SHIFT'; RShiftKey = 'SHIFT'; ControlKey = 'CTRL'; LControlKey = 'CTRL'; RControlKey = 'CTRL'; Menu = 'ALT'; LMenu = 'ALT'; RMenu = 'ALT'; Tab = 'TAB'; Return = 'ENTER'; Back = 'BACKSPACE'; Capital = 'CAPSLOCK'
+        Up = 'UPARROW'; Down = 'DOWNARROW'; Left = 'LEFTARROW'; Right = 'RIGHTARROW'; Insert = 'INS'; Delete = 'DEL'; Home = 'HOME'; End = 'END'; PageUp = 'PGUP'; Next = 'PGDN'
+        OemSemicolon = ';'; Oemcomma = ','; OemPeriod = '.'; OemQuestion = '/'; OemMinus = '-'; Oemplus = '='; OemOpenBrackets = '['; Oem6 = ']'; Oem7 = "'"
+        NumPad0 = 'KP_INS'; NumPad1 = 'KP_END'; NumPad2 = 'KP_DOWNARROW'; NumPad3 = 'KP_PGDN'; NumPad4 = 'KP_LEFTARROW'; NumPad5 = 'KP_5'; NumPad6 = 'KP_RIGHTARROW'; NumPad7 = 'KP_HOME'; NumPad8 = 'KP_UPARROW'; NumPad9 = 'KP_PGUP' }
+    $m[$s]
+}
+function Get-Keys($a) { $v = $st["key_$($a.id)"]; if ($null -eq $v) { $v = $a.d }; @(([string]$v).Split(' ') | Where-Object { $_ }) }
+function Set-Key($aid, $slot, $key) {
+    # a key does one thing: it is taken off any other action first
+    foreach ($a in $ACTIONS) { $ks = [Collections.ArrayList]@(Get-Keys $a); if ($ks -contains $key) { $ks.Remove($key); $st["key_$($a.id)"] = $ks -join ' ' } }
+    $a = $ACTIONS | Where-Object { $_.id -eq $aid }; $ks = [Collections.ArrayList]@(Get-Keys $a)
+    if ($slot -lt $ks.Count) { $ks[$slot] = $key } else { [void]$ks.Add($key) }
+    $st["key_$aid"] = $ks -join ' '
+}
 function Get-SettingsButtons {
-    $l = @(); for ($i = 0; $i -lt $MISSIONS.Count; $i++) { $l += @{ id = "m$i"; r = @(34, (124 + $i * 23), 440, 22) } }
-    $l += @{ id = 'mall'; r = @(320, 98, 70, 22) }, @{ id = 'mnone'; r = @(400, 98, 80, 22) }
-    for ($i = 0; $i -lt $FFA.Count; $i++) { $l += @{ id = "f$i"; r = @((530 + ($i % 3) * 145), (124 + [Math]::Floor($i / 3) * 28), 140, 24) } }
-    for ($i = 0; $i -lt $DUEL.Count; $i++) { $l += @{ id = "d$i"; r = @((530 + ($i % 3) * 145), (232 + [Math]::Floor($i / 3) * 28), 140, 24) } }
-    $l += @{ id = 'music'; r = @(530, 420, 300, 26) }, @{ id = 'windowed'; r = @(530, 456, 420, 26) }, @{ id = 'skipcin'; r = @(530, 492, 420, 26) }, @{ id = 'realsaber'; r = @(530, 528, 420, 26) }, @{ id = 'back'; r = @(800, 680, 170, 46) }
+    $l = @(); for ($i = 0; $i -lt $SET_TABS.Count; $i++) { $l += @{ id = "tab_$($SET_TABS[$i].id)"; r = @((30 + $i * 158), 92, 150, 40) } }
+    $tab = $st.set_tab; $y = 160
+    foreach ($o in ($OPTS | Where-Object { $_.tab -eq $tab })) { $l += @{ id = $o.id; r = @(520, $y, 400, 34) }; $y += 50 }
+    if ($tab -eq 'keys') {
+        for ($i = 0; $i -lt $ACTIONS.Count; $i++) { $x = 30 + [Math]::Floor($i / 11) * 480; $yy = 280 + ($i % 11) * 34; $l += @{ id = "k_$($ACTIONS[$i].id)_0"; r = @(($x + 210), $yy, 120, 30) }, @{ id = "k_$($ACTIONS[$i].id)_1"; r = @(($x + 336), $yy, 120, 30) } }
+        $l += @{ id = 'keyreset'; r = @(30, 690, 220, 40) }
+    }
+    if ($tab -eq 'mis') { for ($i = 0; $i -lt $MISSIONS.Count; $i++) { $l += @{ id = "m$i"; r = @((40 + [Math]::Floor($i / 12) * 470), (196 + ($i % 12) * 38), 440, 30) } }; $l += @{ id = 'mall'; r = @(700, 150, 110, 30) }, @{ id = 'mnone'; r = @(830, 150, 120, 30) } }
+    if ($tab -eq 'arena') { for ($i = 0; $i -lt $FFA.Count; $i++) { $l += @{ id = "f$i"; r = @(40, (196 + $i * 40), 440, 32) } }; for ($i = 0; $i -lt $DUEL.Count; $i++) { $l += @{ id = "d$i"; r = @(510, (196 + $i * 40), 440, 32) } } }
+    $l += @{ id = 'back'; r = @(800, 690, 170, 46) }
     $l
 }
-# hover tips in Settings (one or two plain lines at the bottom of the right panel)
-$SET_TIPS = @{ music = @('The music in this menu.'); windowed = @('Play in a window (80% of your screen)', 'instead of full screen.')
-    skipcin = @('Cutscenes in missions play fast and are', 'over in a moment. Off: watch them as usual.')
-    realsaber = @('Lightsabers kill in a hit or two, yours and the', 'enemies''. Bosses and big monsters last a bit longer.')
-    mall = @('Tick every mission.'); mnone = @('Untick all missions but the first one.'); back = @('Back to the main menu.') }
-function Get-SetTip($id) { if ($SET_TIPS[$id]) { return $SET_TIPS[$id] }; if ($id -match '^m(\d+)$') { return @('Ticked: this mission can come up.') }; if ($id -match '^[fd](\d+)$') { return @('Ticked: this arena can come up.') }; $null }
+function Get-SetTip($id) {
+    $o = $OPTS | Where-Object { $_.id -eq $id } | Select-Object -First 1; if ($o) { return $o.tip }
+    if ($id -match '^tab_') { return @() }
+    if ($id -match '^k_') { return @('Click a box, then press a key or a mouse button (Esc: cancel,', 'Delete: clear). A key does only one thing.') }
+    $fixed = @{ keyreset = @('Put every key back the way it came.'); mall = @('Tick every mission.'); mnone = @('Untick all missions but the first one.'); back = @('Back to the main menu.') }
+    if ($fixed[$id]) { return $fixed[$id] }
+    if ($id -match '^m(\d+)$') { return @('Ticked: this mission can come up.') }; if ($id -match '^[fd](\d+)$') { return @('Ticked: this arena can come up.') }; $null
+}
 function Draw-Check($g, $x, $y, $on, $text, $px = 15) {
     Draw-Frame $g $x ($y + 2) 18 18 $img.small $GOLD 1 0.95
     if ($on) { $pen = New-Object Drawing.Pen $GOLD, 3; $g.DrawLines($pen, [Drawing.PointF[]]@((New-Object Drawing.PointF ($x + 3), ($y + 11)), (New-Object Drawing.PointF ($x + 8), ($y + 16)), (New-Object Drawing.PointF ($x + 16), ($y + 4)))) }
-    $ergo.Text($g, $x + 28, $y + 1, $text, $px / $ergo.pt, $(if ($on) { $WHITE } else { $GREY }), 1, $true)
+    if ($text) { $ergo.Text($g, $x + 28, $y + 1, $text, $px / $ergo.pt, $(if ($on) { $WHITE } else { $GREY }), 1, $true) }
 }
 function Build-Settings {
     $b = New-Object Drawing.Bitmap $SW, $SH; $g = [Drawing.Graphics]::FromImage($b); $g.InterpolationMode = 'HighQualityBicubic'; $g.SmoothingMode = 'AntiAlias'
@@ -420,21 +500,43 @@ function Build-Settings {
     $g.FillRectangle((New-Object Drawing.SolidBrush ($C::FromArgb(150, 0, 0, 10))), 0, 0, $SW, $SH)
     $sc = 1 / $ergo.pt
     $hope.Text($g, 30, 22, 'SETTINGS', 46 / $hope.pt, $GOLD, 1, $true)
-    $ergo.Text($g, 370, 42, 'Ticked = can come up. At least one always stays on.', 15 * $sc, $GREY, 1, $true)
-    Draw-Frame $g 20 92 474 576 $img.small $BLUE 1 0.85; $ergo.Text($g, 34, 100, 'MISSIONS', 18 * $sc, $YEL, 1, $true)
-    Draw-Frame $g 320 98 70 22 $img.small $GOLD 1 0.95; Draw-Label $g $hope 320 101 70 'ALL' 13 $GOLD
-    Draw-Frame $g 400 98 80 22 $img.small $GOLD 1 0.95; Draw-Label $g $hope 400 101 80 'NONE' 13 $GOLD
-    $off = @($st.off_m -split ','); for ($i = 0; $i -lt $MISSIONS.Count; $i++) { $m = $MISSIONS[$i]; Draw-Check $g 34 (124 + $i * 23) ($off -notcontains $m) $MISSION_NAMES[$m] 14 }
-    Draw-Frame $g 506 92 474 576 $img.small $BLUE 1 0.85; $ergo.Text($g, 520, 100, 'FREE ARENA MAPS', 18 * $sc, $YEL, 1, $true)
-    $off = @($st.off_f -split ','); for ($i = 0; $i -lt $FFA.Count; $i++) { Draw-Check $g (530 + ($i % 3) * 145) (124 + [Math]::Floor($i / 3) * 28) ($off -notcontains $FFA[$i]) "Arena $($i + 1)" 14 }
-    $ergo.Text($g, 520, 208, 'DUEL ARENA MAPS', 18 * $sc, $YEL, 1, $true)
-    $off = @($st.off_d -split ','); for ($i = 0; $i -lt $DUEL.Count; $i++) { Draw-Check $g (530 + ($i % 3) * 145) (232 + [Math]::Floor($i / 3) * 28) ($off -notcontains $DUEL[$i]) "Duel $($i + 1)" 14 }
-    $ergo.Text($g, 520, 392, 'GAME', 18 * $sc, $YEL, 1, $true)
-    Draw-Check $g 530 420 ([bool]$st.music) 'Menu music'
-    Draw-Check $g 530 456 ([bool]$st.windowed) 'Play in a window (off = full screen)'
-    Draw-Check $g 530 492 ([bool]$st.skipcin) 'Skip cutscenes'
-    Draw-Check $g 530 528 ([bool]$st.realsaber) 'Realistic lightsabers'
-    Draw-Frame $g 800 680 170 46 $img.big $GOLD 2 1; Draw-Label $g $hope 800 690 170 'BACK' 26 $GOLD
+    $tab = $st.set_tab
+    for ($i = 0; $i -lt $SET_TABS.Count; $i++) { $on = $SET_TABS[$i].id -eq $tab; Draw-Frame $g (30 + $i * 158) 92 150 40 $(if ($on) { $img.big } else { $img.small }) $(if ($on) { $GOLD } else { $BLUE }) $(if ($on) { 2 } else { 1 }) 0.95; Draw-Label $g $hope (30 + $i * 158) 102 150 $SET_TABS[$i].t 18 $(if ($on) { $GOLD } else { $GREY }) }
+    Draw-Frame $g 20 144 960 532 $img.small $BLUE 1 0.6
+    $y = 160
+    foreach ($o in ($OPTS | Where-Object { $_.tab -eq $tab })) {
+        $ergo.Text($g, 60, $y + 5, $o.t, 21 * $sc, $WHITE, 1, $true); $v = $st[$o.id]
+        if ($o.ty -eq 'check') { Draw-Check $g 520 ($y + 4) ([bool]$v) $(if ($v) { 'On' } else { 'Off' }) 20 }
+        elseif ($o.ty -eq 'cycle') { $i = [Array]::IndexOf(@($o.v | ForEach-Object { [string]$_ }), [string]$v); if ($i -lt 0) { $i = 0 }; Draw-Frame $g 520 $y 400 34 $img.big $GOLD 1 0.95; Draw-Label $g $ergo 520 ($y + 6) 400 $o.n[$i] 19 $GOLD; $ergo.Text($g, 892, $y + 5, '>', 20 * $sc, $GREY, 1, $true) }
+        else { Draw-Frame $g 520 ($y + 6) 400 22 $img.small $GOLD 1 0.95; $f = ([double]$v - $o.min) / ($o.max - $o.min); $g.FillRectangle((New-Object Drawing.SolidBrush ($C::FromArgb(200, $GOLD))), 522, ($y + 8), [float](396 * $f), 18); $ergo.Text($g, 930, $y + 5, [string]$v, 18 * $sc, $GREY, 1, $true) }
+        $y += 50
+    }
+    if ($tab -eq 'keys') {
+        $ergo.Text($g, 40, 252, 'KEYS', 18 * $sc, $YEL, 1, $true); $ergo.Text($g, 120, 254, 'Click a box, then press the key or mouse button you want.', 15 * $sc, $GREY, 1, $true)
+        for ($i = 0; $i -lt $ACTIONS.Count; $i++) {
+            $a = $ACTIONS[$i]; $x = 30 + [Math]::Floor($i / 11) * 480; $yy = 280 + ($i % 11) * 34; $ks = @(Get-Keys $a)
+            $ergo.Text($g, $x + 10, $yy + 5, $a.t, 16 * $sc, $WHITE, 1, $true)
+            foreach ($s in 0, 1) {
+                $wait = $script:keyWait -and $script:keyWait.a -eq $a.id -and $script:keyWait.s -eq $s
+                Draw-Frame $g ($x + 210 + $s * 126) $yy 120 30 $img.small $(if ($wait) { $YEL } else { $BLUE }) 1 0.95
+                $kt = $(if ($wait) { 'PRESS A KEY' } elseif ($s -lt $ks.Count) { Get-KeyLabel $ks[$s] } else { '-' })
+                Draw-Label $g $ergo ($x + 210 + $s * 126) ($yy + 6) 120 $kt 14 $(if ($wait) { $YEL } elseif ($s -lt $ks.Count) { $GOLD } else { $GREY })
+            }
+        }
+        Draw-Frame $g 30 690 220 40 $img.small $GOLD 1 0.95; Draw-Label $g $hope 30 700 220 'DEFAULT KEYS' 17 $GOLD
+    }
+    if ($tab -eq 'mis') {
+        $ergo.Text($g, 40, 156, 'Ticked = can come up. At least one always stays on.', 16 * $sc, $GREY, 1, $true)
+        Draw-Frame $g 700 150 110 30 $img.small $GOLD 1 0.95; Draw-Label $g $hope 700 156 110 'ALL' 16 $GOLD
+        Draw-Frame $g 830 150 120 30 $img.small $GOLD 1 0.95; Draw-Label $g $hope 830 156 120 'NONE' 16 $GOLD
+        $off = @($st.off_m -split ','); for ($i = 0; $i -lt $MISSIONS.Count; $i++) { $m = $MISSIONS[$i]; Draw-Check $g (40 + [Math]::Floor($i / 12) * 470) (196 + ($i % 12) * 38) ($off -notcontains $m) $MISSION_NAMES[$m] 18 }
+    }
+    if ($tab -eq 'arena') {
+        $ergo.Text($g, 40, 160, 'FREE ARENA', 18 * $sc, $YEL, 1, $true); $ergo.Text($g, 510, 160, 'DUEL ARENA', 18 * $sc, $YEL, 1, $true)
+        $off = @($st.off_f -split ','); for ($i = 0; $i -lt $FFA.Count; $i++) { Draw-Check $g 40 (196 + $i * 40) ($off -notcontains $FFA[$i]) (Get-ArenaName $FFA[$i]) 18 }
+        $off = @($st.off_d -split ','); for ($i = 0; $i -lt $DUEL.Count; $i++) { Draw-Check $g 510 (196 + $i * 40) ($off -notcontains $DUEL[$i]) (Get-ArenaName $DUEL[$i]) 18 }
+    }
+    Draw-Frame $g 800 690 170 46 $img.big $GOLD 2 1; Draw-Label $g $hope 800 700 170 'BACK' 26 $GOLD
     $g.Dispose(); $b
 }
 function Switch-Off($key, $all, $name) {
@@ -442,17 +544,47 @@ function Switch-Off($key, $all, $name) {
     if ($off -contains $name) { $off.Remove($name) } elseif ($off.Count -lt $all.Count - 1) { [void]$off.Add($name) } else { Show-Note @((Line 'ONE MUST STAY ON' 30 $GOLD)) 2; return }
     $st[$key] = $off -join ','
 }
-function Invoke-SettingsClick($id) {
-    if ($id -match '^m(\d+)$') { Switch-Off 'off_m' $MISSIONS $MISSIONS[[int]$Matches[1]] }
+function Invoke-SettingsClick($id, $ex) {
+    $o = $OPTS | Where-Object { $_.id -eq $id } | Select-Object -First 1
+    if ($id -match '^tab_(.+)$') { $st.set_tab = $Matches[1]; $script:keyWait = $null; $script:btns = Get-SettingsButtons }
+    elseif ($o -and $o.ty -eq 'check') { $st[$id] = 1 - [int]$st[$id] }
+    elseif ($o -and $o.ty -eq 'cycle') { $vs = @($o.v | ForEach-Object { [string]$_ }); $i = [Array]::IndexOf($vs, [string]$st[$id]); $nv = $o.v[($i + 1) % $vs.Count]; $st[$id] = $nv }   # one button: each click goes to the next choice
+    elseif ($o -and $o.ty -eq 'bar') { $f = [Math]::Max(0, [Math]::Min(1, ($ex - 522) / 396.0)); $st[$id] = [int][Math]::Round($o.min + $f * ($o.max - $o.min)) }
+    elseif ($id -match '^k_(\w+)_(\d)$') { $script:keyWait = @{ a = $Matches[1]; s = [int]$Matches[2] } }
+    elseif ($id -eq 'keyreset') { foreach ($a in $ACTIONS) { $st.Remove("key_$($a.id)") }; $script:keyWait = $null }
+    elseif ($id -match '^m(\d+)$') { Switch-Off 'off_m' $MISSIONS $MISSIONS[[int]$Matches[1]] }
     elseif ($id -eq 'mall') { $st.off_m = '' }
     elseif ($id -eq 'mnone') { $st.off_m = ($MISSIONS | Select-Object -Skip 1) -join ',' }
     elseif ($id -match '^f(\d+)$') { Switch-Off 'off_f' $FFA $FFA[[int]$Matches[1]] }
     elseif ($id -match '^d(\d+)$') { Switch-Off 'off_d' $DUEL $DUEL[[int]$Matches[1]] }
-    elseif ($id -eq 'music') { $st.music = 1 - $st.music; if ($st.music) { $music.Play() } else { $music.Pause() } }
-    elseif ($id -eq 'windowed') { $st.windowed = 1 - $st.windowed }
-    elseif ($id -eq 'skipcin') { $st.skipcin = 1 - $st.skipcin }
-    elseif ($id -eq 'realsaber') { $st.realsaber = 1 - $st.realsaber }
+    if ($id -eq 'music') { if ($st.music) { $music.Play() } else { $music.Pause() } }
     Save-Stats; $script:setBmp = Build-Settings
+}
+# a key or mouse button pressed while a key box waits for one
+function Set-WaitedKey($key) {
+    $w = $script:keyWait; $script:keyWait = $null
+    if ($key -eq 'DEL') { $a = $ACTIONS | Where-Object { $_.id -eq $w.a }; $ks = [Collections.ArrayList]@(Get-Keys $a); if ($w.s -lt $ks.Count) { $ks.RemoveAt($w.s) }; $st["key_$($w.a)"] = $ks -join ' ' }
+    elseif ($key) { Set-Key $w.a $w.s $key }
+    Save-Stats; $script:setBmp = Build-Settings; $form.Invalidate()
+}
+# What the game reads at start: its own config file (jaconfig.cfg / jampconfig.cfg in the private copy) gets our keys and
+# settings before it starts, so even the picture settings that need a restart are right from the first frame.
+# Not asked, always best (the game's defaults were made for 2003 computers): full-size, uncompressed textures, 44 kHz sound.
+function Write-GameConfig($which) {
+    $file = Join-Path $GAME $(if ($which -eq 'sp') { 'base\jaconfig.cfg' } else { 'base\jampconfig.cfg' })
+    $v = [ordered]@{ r_picmip = 0; r_texturebits = 32; r_ext_compress_textures = 0; r_detailtextures = 1; r_textureMode = 'GL_LINEAR_MIPMAP_LINEAR'; r_ext_texture_filter_anisotropic = 16; s_khz = 44
+        r_lodbias = 0; r_lodscale = @(10, 40, 80)[$st.dist]; r_DynamicGlow = $st.glow; cg_shadows = $st.shadows; r_swapInterval = $st.vsync; com_maxfps = $st.fps
+        r_gamma = [string]::Format([Globalization.CultureInfo]::InvariantCulture, '{0:0.0}', $st.gamma / 10.0)
+        s_volume = [string]::Format([Globalization.CultureInfo]::InvariantCulture, '{0:0.0}', $st.vol / 10.0); s_musicvolume = [string]::Format([Globalization.CultureInfo]::InvariantCulture, '{0:0.0}', $st.mvol / 10.0); s_volumeVoice = [string]::Format([Globalization.CultureInfo]::InvariantCulture, '{0:0.0}', $st.vvol / 10.0)
+        sensitivity = $st.sens; m_pitch = $(if ($st.invert) { '-0.022' } else { '0.022' }); cg_fov = $st.fov; con_notifytime = 0 }
+    if ($which -eq 'sp') { $v.g_subtitles = $st.subs }
+    $names = @($v.Keys | ForEach-Object { $_.ToLower() })
+    $old = @(); if (Test-Path -LiteralPath $file) { $old = @(Get-Content -LiteralPath $file | Where-Object { $_ -notmatch '^\s*(unbindall|bind\s)' -and -not ($_ -match '^\s*seta?\s+(\S+)' -and $names -contains $Matches[1].ToLower()) }) }
+    $out = @('unbindall')
+    foreach ($a in $ACTIONS) { $cmd = $(if ($a.c) { $a.c } elseif ($which -eq 'sp') { $a.sp } else { $a.mp }); foreach ($k in Get-Keys $a) { $out += "bind $k `"$cmd`"" } }
+    foreach ($n in 1..9) { $out += "bind $n `"weapon $n`"" }; $out += 'bind 0 "weapon 0"'   # number keys pick weapons, as in the original game
+    foreach ($k in $v.Keys) { $out += "seta $k `"$($v[$k])`"" }
+    Set-Content -LiteralPath $file -Value ($out + $old) -Encoding ASCII
 }
 # ---------------------------------------------------------------- end screen (4:3, after every match)
 # The match's last screenshot, blurred and darkened, behind the result (DECISIONS: dark background with the map's screenshot blurred).
@@ -526,7 +658,6 @@ function Set-View($v) {
     $script:view = $v; $script:hover = $null; $script:note = $null
     if ($v -eq 'end') { $script:VW = $SW; $script:VH = $SH; $script:btns = @(@{ id = 'continue'; r = @(400, 640, 200, 56) }); $script:endBmp = Build-End $script:result; $script:Z = [Math]::Min(1.0, [Math]::Min(($wa.Height - 60) / $SH, ($wa.Width - 40) / $SW)) }
     elseif ($v -eq 'brief') { $script:VW = $SW; $script:VH = $SH; $script:btns = @(@{ id = 'go'; r = @(0, 0, $SW, $SH) }); $script:briefBmp = Build-ArenaBrief $script:pick.mode $script:pick.map; $script:Z = [Math]::Min(1.0, [Math]::Min(($wa.Height - 60) / $SH, ($wa.Width - 40) / $SW)) }
-    elseif ($v -eq 'char') { if (-not $script:speciesIcon) { $script:speciesIcon = @{}; foreach ($s in $SPECIES) { $script:speciesIcon[$s.m] = [JM]::Load("models/players/$($s.m)/icon_head_a1") } }; $script:VW = $SW; $script:VH = $SH; $script:btns = Get-CharButtons; $script:charBmp = Build-Char; $script:Z = [Math]::Min(1.0, [Math]::Min(($wa.Height - 60) / $SH, ($wa.Width - 40) / $SW)) }
     elseif ($v -eq 'set') { $script:VW = $SW; $script:VH = $SH; $script:btns = Get-SettingsButtons; $script:setBmp = Build-Settings; $script:Z = [Math]::Min(1.0, [Math]::Min(($wa.Height - 60) / $SH, ($wa.Width - 40) / $SW)) }
     elseif ($v -eq 'shop') { $script:VW = $SW; $script:VH = $SH; $script:btns = Get-ShopButtons; $script:shopBmp = Build-Shop; $script:Z = [Math]::Min(1.0, [Math]::Min(($wa.Height - 60) / $SH, ($wa.Width - 40) / $SW)) }
     else { $script:VW = $LW; $script:VH = $LH; $script:btns = $buttons; $script:menuBmp = Build-Menu; $script:Z = [Math]::Min(1.0, ($wa.Height - 60) / $LH) }
@@ -542,14 +673,14 @@ $form.Add_Shown({ [void][JM]::ShowWindow($form.Handle, 5); $form.Activate() })
 try { $form.Icon = [Drawing.Icon]::ExtractAssociatedIcon((Join-Path $GAME 'jasp.exe')) } catch {}
 $form.Add_Paint({
         $g = $_.Graphics; $g.ScaleTransform($script:Z, $script:Z); $g.InterpolationMode = 'Bilinear'
-        $g.DrawImageUnscaled($(switch ($script:view) { 'shop' { $script:shopBmp } 'char' { $script:charBmp } 'set' { $script:setBmp } 'end' { $script:endBmp } 'brief' { $script:briefBmp } default { $script:menuBmp } }), 0, 0)
+        $g.DrawImageUnscaled($(switch ($script:view) { 'shop' { $script:shopBmp } 'set' { $script:setBmp } 'end' { $script:endBmp } 'brief' { $script:briefBmp } default { $script:menuBmp } }), 0, 0)
         $kx = $script:VW / $LW; $ky = $script:VH / $LH
         $t = [Environment]::TickCount / 1000.0
         foreach ($p in $parts) {
             $a = 0.55 + 0.45 * [Math]::Sin($t * 2 + $p.p); $col = $(if ($p.gold) { $GOLD } else { $C::FromArgb(140, 190, 255) })
             foreach ($k in 4, 2, 1) { $g.FillEllipse((New-Object Drawing.SolidBrush ($C::FromArgb([int](60 / $k * $a), $col))), [float]($p.x * $kx - $p.r * $k), [float]($p.y * $ky - $p.r * $k), [float]($p.r * $k * 2), [float]($p.r * $k * 2)) }
         }
-        if ($script:view -eq 'set' -and $script:hover) { $tip = Get-SetTip $script:hover.id; if ($tip) { $yy = 590; foreach ($tl in $tip) { $ergo.Text($g, 522, $yy, $tl, 15 / $ergo.pt, $C::FromArgb(255, 235, 200), 1, $true); $yy += 24 } } }
+        if ($script:view -eq 'set' -and $script:hover) { $tip = Get-SetTip $script:hover.id; if ($tip) { $yy = 690; foreach ($tl in $tip) { $ergo.Text($g, 268, $yy, $tl, 15 / $ergo.pt, $C::FromArgb(255, 235, 200), 1, $true); $yy += 24 } } }
         if ($script:hover) { $r = $script:hover.r; $g.DrawRectangle((New-Object Drawing.Pen ($C::FromArgb(200, 255, 255, 255)), 2), $r[0] - 2, $r[1] - 2, $r[2] + 4, $r[3] + 4) }
         if ($script:note -and [datetime]::Now -lt $script:noteUntil) {
             $y0 = $script:VH / 2 - 120
@@ -564,12 +695,25 @@ function Show-Note($lines, $sec = 4) { $script:note = $lines; $script:noteUntil 
 function Line($t, $px = 30, $col = $WHITE, $f = $null) { @{ t = $t; px = $px; c = $col; f = $(if ($f) { $f } else { $hope }) } }
 
 # ---------------------------------------------------------------- starting the game
-function Get-ScreenSize { $b = [Windows.Forms.Screen]::PrimaryScreen.Bounds; if ($st.windowed) { $w = [int]($b.Width * 0.8); @($w, [int]($w * $b.Height / $b.Width)) } else { @($b.Width, $b.Height) } }   # Settings: a window at 80% of the screen
+function Get-ScreenSize {   # Settings: Resolution (your screen or a modern size); a window as big as the screen becomes 80% of it
+    $b = [Windows.Forms.Screen]::PrimaryScreen.Bounds; $w = $b.Width; $h = $b.Height; if ($st.res -match '^(\d+)x(\d+)$') { $w = [int]$Matches[1]; $h = [int]$Matches[2] }
+    if ($st.windowed -and ($w -ge $b.Width -or $h -ge $b.Height)) { $w = [int]($b.Width * 0.8); $h = [int]($w * $b.Height / $b.Width) }
+    @($w, $h)
+}
+# Keys: Settings > Controls, written by Write-GameConfig. Tested 2026-12-06: the game skips a cutscene only with the Use key (Jump,
+# Attack and Forward did not), so Jump is bound as Jump + a tap of Use (skips a cutscene, jumps otherwise). Enter no longer uses things
+# (it skipped cutscenes by accident). Esc can't be given a job: the game keeps it for its own menu.
 function Start-JA($exe, $cfgName, $cfgText, $extra) {
     $s = Get-ScreenSize
-    Set-Content -LiteralPath (Join-Path $GAME "base\$cfgName") -Value $cfgText -Encoding ASCII
+    try { Write-GameConfig $(if ($exe -eq 'jasp.exe') { 'sp' } else { 'mp' }) } catch { Write-Log "game settings: $_" }
+    # The original game reads only a short command line (tested 2026-12-06: 948 characters were dropped whole, so the game
+    # opened its own main menu; it broke when the folder sat one level deeper). Only the folders go on the command line;
+    # every other setting goes first into the start file, which runs before the level loads.
+    $sets = @([regex]::Matches([string]$extra, '\+set (\S+) ("[^"]*"|\S+)') | ForEach-Object { "set $($_.Groups[1].Value) $($_.Groups[2].Value)" })
+    Set-Content -LiteralPath (Join-Path $GAME "base\$cfgName") -Value ((($sets | ForEach-Object { "$_`r`n" }) -join '') + $cfgText) -Encoding ASCII
     foreach ($f in 'base\qconsole.log', 'base\games.log') { $p = Join-Path $GAME $f; if (Test-Path -LiteralPath $p) { Remove-Item -LiteralPath $p } }
-    $args = "+set fs_cdpath `"$JA`" +set fs_basepath `"$GAME`" $(if ($exe -eq 'jasp.exe') { "+set r_mode -1 +set r_customwidth $($s[0]) +set r_customheight $($s[1]) +set r_fullscreen $(1 - $st.windowed)" } else { '+set r_mode 4 +set r_fullscreen 0' }) $extra +exec $cfgName"
+    $home2 = ''; if ($exe -eq 'jamp.exe') { $home2 = '+set fs_homepath "' + $GAME + '" ' }
+    $args = "+set fs_cdpath `"$JA`" +set fs_basepath `"$GAME`" $home2$(if ($exe -eq 'jasp.exe') { "+set r_mode -1 +set r_customwidth $($s[0]) +set r_customheight $($s[1]) +set r_fullscreen $(1 - $st.windowed)" } else { '+set r_mode 4 +set r_fullscreen 0' }) +exec $cfgName"
     Write-Log "start $exe $args"
     $env:__COMPAT_LAYER = 'HighDpiAware'
     $p = Start-Process -FilePath (Join-Path $GAME $exe) -WorkingDirectory $GAME -ArgumentList $args -PassThru
@@ -758,11 +902,32 @@ function Set-LevelEnd($map, $next) {
     $md = Join-Path $GAME 'base\maps'; New-Item -ItemType Directory -Force -Path $md | Out-Null
     $bytes = [JM]::Raw("maps/$map.bsp"); $l1 = [Text.Encoding]::GetEncoding(28591)
     $ents = Read-Ents ($l1.GetString($bytes, [BitConverter]::ToInt32($bytes, 8), [BitConverter]::ToInt32($bytes, 12)))
-    foreach ($e in $ents) { if ($e['classname'] -eq 'target_level_change') { $e['mapname'] = $next } }
-    $nb = $l1.GetBytes((Write-Ents $ents)); $pad = (4 - $bytes.Length % 4) % 4
+    if ($next) { foreach ($e in $ents) { if ($e['classname'] -eq 'target_level_change') { $e['mapname'] = $next } } }
+    Save-Level $map $bytes $ents
+}
+# Settings > Draw distance (Ania: "at least 4x"): the level's own cut-off distance for drawing ("distancecull" in its first
+# entry; when a level has none the game uses its default, taken here as 6000 units) times 4 or 8, in our private copy.
+function Set-DrawDistance($ents) {
+    if (-not $st.dist) { return }; $w = $ents[0]; if ($w['classname'] -ne 'worldspawn') { return }
+    $k = $(foreach ($key in @($w.Keys)) { if ($key -ieq 'distancecull') { $key } }) | Select-Object -First 1
+    $d = 6000.0; if ($k) { $d = [double]$w[$k]; $w.Remove($k) }
+    $w['distancecull'] = [string][int]($d * @(1, 4, 8)[$st.dist])
+}
+# writes our private copy of a level: the game's file with a new list of who and what is where (appended; the header points to it)
+function Save-Level($map, $bytes, $ents) {
+    Set-DrawDistance $ents
+    $p = Join-Path $GAME "base\maps\$map.bsp"; New-Item -ItemType Directory -Force -Path (Split-Path $p) | Out-Null
+    $l1 = [Text.Encoding]::GetEncoding(28591); $nb = $l1.GetBytes((Write-Ents $ents)); $pad = (4 - $bytes.Length % 4) % 4
     $out = New-Object byte[] ($bytes.Length + $pad + $nb.Length); [Array]::Copy($bytes, $out, $bytes.Length); [Array]::Copy($nb, 0, $out, $bytes.Length + $pad, $nb.Length)
     [Array]::Copy([BitConverter]::GetBytes([int]($bytes.Length + $pad)), 0, $out, 8, 4); [Array]::Copy([BitConverter]::GetBytes([int]$nb.Length), 0, $out, 12, 4)
-    [IO.File]::WriteAllBytes((Join-Path $md "$map.bsp"), $out)
+    [IO.File]::WriteAllBytes($p, $out)
+}
+# arenas: a private copy only for the draw distance (multiplayer reads it from the same place); none with Original
+function Write-ArenaLevel($map) {
+    Get-ChildItem -LiteralPath (Join-Path $GAME 'base\maps\mp') -Filter *.bsp -ErrorAction SilentlyContinue | Remove-Item -Force
+    if (-not $st.dist) { return }
+    $bytes = [JM]::Raw("maps/$map.bsp"); $l1 = [Text.Encoding]::GetEncoding(28591)
+    Save-Level $map $bytes (Read-Ents ($l1.GetString($bytes, [BitConverter]::ToInt32($bytes, 8), [BitConverter]::ToInt32($bytes, 12))))
 }
 # Tutorial (DECISIONS): the game's intro series yavin1 -> yavin1b -> yavin2 (Force training), unchanged except:
 # yavin1b goes straight to yavin2 (the talk-only academy1 is left out), and the end of yavin2 loads academy2,
@@ -780,7 +945,7 @@ $SPEAKER = @{   # model, skin, rect, mins, maxs (from the game's menus); Enemies
     prot = @('protocol', 'menu', '426 317 116 116', '15 -20 17', '60 20 50'); wedge = @('rebel_pilot', 'default', '426 317 116 116', '15 -20 18', '60 20 50')
 }
 $SPEAKER_REP = @{ kyle = @('desann', 'default'); luke = @('reborn_twin', 'default'); wedge = @('imperial', 'officer') }
-function Write-Briefing($map, $mode, $swap, $after) {
+function Write-Briefing($map, $mode, $swap, $after, $map0 = 'map') {
     $l1 = [Text.Encoding]::GetEncoding(28591); $ud = Join-Path $GAME 'base\ui'; New-Item -ItemType Directory -Force -Path $ud | Out-Null
     $q = { param($s) '"' + ($s -replace '"', "'") + '"' }
     $title = $(if ($mode -eq 'tutorial') { 'TUTORIAL - FORCE TRAINING' } elseif ($MISSION_NAMES[$map]) { $MISSION_NAMES[$map].ToUpper() } else { $map.ToUpper() })
@@ -807,15 +972,14 @@ function Write-Briefing($map, $mode, $swap, $after) {
     }
     $items += "itemDef { name scan style WINDOW_STYLE_SHADER rect 0 0 640 640 background `"gfx/menus/scanlines`" forecolor 1 1 1 1 visible 1 decoration }"   # scrolling scanlines, as on the mission-choice screen
     $items += "itemDef { name press type ITEM_TYPE_TEXT rect 395 440 202 20 text `"PRESS ANYWHERE TO CONTINUE`" font 2 forecolor 1 .682 0 1 textscale .7 textalign ITEM_ALIGN_CENTER textalignx 101 textaligny -1 visible 1 decoration }"
-    $go = "play `"sound/interface/button1.wav`" uiScript startmap `"$map;exec $after`""
+    $go = $(if ($map0 -eq 'devmap') { "play `"sound/interface/button1.wav`" exec `"devmap $map;exec $after`"" } else { "play `"sound/interface/button1.wav`" uiScript startmap `"$map;exec $after`"" })
     $items += "itemDef { name go type ITEM_TYPE_BUTTON rect 0 0 640 480 visible 1 action { $go } }"
     $open = $(if ($voice) { "stopVoice playVoice `"$voice`"" } else { 'stopVoice' })
     $menu = "{`r`nmenuDef {`r`nname `"jm_brief`" fullScreen 1 rect 0 0 640 480 visible 1 focusColor 1 1 1 1`r`nonOpen { $open }`r`nonESC { $go }`r`nonAccept { $go }`r`n" + ($items -join "`r`n") + "`r`n}`r`n}`r`n"
     [IO.File]::WriteAllText((Join-Path $ud 'jm_brief.menu'), $menu, $l1)
-    $list = $l1.GetString([JM]::Raw('ui/menus.txt')); $i = $list.LastIndexOf('}')
-    [IO.File]::WriteAllText((Join-Path $ud 'menus.txt'), $list.Substring(0, $i) + "`tloadMenu { `"ui/jm_brief.menu`" }`r`n}`r`n", $l1)
+    Write-MenuList @('jm_brief')
 }
-function Build-Tutorial { Remove-LevelCopies; Set-LevelEnd 'yavin1b' 'yavin2'; Set-LevelEnd 'yavin2' 'academy2' }
+function Build-Tutorial { Remove-LevelCopies; Set-LevelEnd 'yavin1' $null; Set-LevelEnd 'yavin1b' 'yavin2'; Set-LevelEnd 'yavin2' 'academy2' }
 # Push-capable enemies away from cliffs (DECISIONS 2026-12-05, a heuristic): the level's kill zones (trigger_hurt boxes, e.g. pits
 # and chasms) are read from the level file; an enemy standing within 384 units of one that lies below its feet never becomes a Force user.
 function Get-KillZones($bytes, $ents) {
@@ -871,10 +1035,7 @@ function Build-MissionLevel($map, $side, $swapCutscenes) {
     }
     foreach ($cat in $runners.Keys) { $x = New-Object Collections.Specialized.OrderedDictionary; $x['classname'] = 'target_scriptrunner'; $x['targetname'] = "jm_k$cat"; $x['usescript'] = "jm_k$cat"; $x['count'] = '-1'; $x['origin'] = '0 0 0'; [void]$ents.Add($x) }
     # the new list goes at the end of the file; the header points to it
-    $nb = $l1.GetBytes((Write-Ents $ents)); $pad = (4 - $bytes.Length % 4) % 4
-    $out = New-Object byte[] ($bytes.Length + $pad + $nb.Length); [Array]::Copy($bytes, $out, $bytes.Length); [Array]::Copy($nb, 0, $out, $bytes.Length + $pad, $nb.Length)
-    [Array]::Copy([BitConverter]::GetBytes([int]($bytes.Length + $pad)), 0, $out, 8, 4); [Array]::Copy([BitConverter]::GetBytes([int]$nb.Length), 0, $out, 12, 4)
-    [IO.File]::WriteAllBytes((Join-Path $md "$map.bsp"), $out)
+    Save-Level $map $bytes $ents
     Write-Log ("mission level {0} ({1}): {2} enemies changed ({3} soldiers, {4} Force users); death reports: {5} Force, {6} soldiers, {7} droids, {8} not counted{9}" -f $map, $side, $cand.Count, $made.soldier, $made.force, $hooked.force, $hooked.soldier, $hooked.droid, $hooked.none, $(if ($swapCutscenes) { '; cutscene swap on' }))
 }# the secret duel's Sith Rosh: the game's bot list (from your install) plus our one entry, as a private copy
 $FFA_SIZE = @{ 'mp/ffa1' = 0; 'mp/ffa2' = 1; 'mp/ffa3' = 1; 'mp/ffa4' = 1; 'mp/ffa5' = 2 }   # map size from the level's bounds (Vjun Sentinel small ... Taspir 2 large)
@@ -901,22 +1062,25 @@ function Start-Mode($mode) {
         # our level scripts (Mod\scripts\*.IBI) into the private copy
         $sd = Join-Path $DATA 'Mod\scripts'; if (Test-Path -LiteralPath $sd) { $gd = Join-Path $GAME 'base\scripts'; New-Item -ItemType Directory -Force -Path $gd | Out-Null; Copy-Item -Path (Join-Path $sd '*.IBI') -Destination $gd -Force }
         $buy = $null; if ($mode -eq 'mission') { $buy = Use-MissionPurchases $map }   # the training keeps the purchases for later
-        $cfg = "set logfile 2`r`nset developer 1`r`nset com_maxfps 85`r`nset g_dismemberment 3`r`n"   # a fixed frame rate (jumps and physics depend on it in this engine); dismemberment on (DESIGN)
-        $after = ''   # what runs once the level is up (jm_after.cfg)
+        $cfg = "set logfile 2`r`nset developer 1`r`nset con_notifytime 0`r`nset com_maxfps $($st.fps)`r`nset g_dismemberment $(if ($st.limbs) { 3 } else { 0 })`r`n$(if ($st.limbs) { "set helpusobi 1`r`nset g_saberMoreRealistic 1`r`n" })"   # Settings > Lightsabers cut off limbs: the game's own limb switches (g_saberMoreRealistic can only be set before the level loads)   # developer 1 writes what the menu reads to the log; con_notifytime 0 keeps those lines off the screen   # a fixed frame rate (jumps and physics depend on it in this engine); dismemberment on (DESIGN)
+        $after = $(if ($st.limbs) { "wait 100`r`ng_saberRealisticCombat 1`r`n" } else { '' })   # what runs once the level is up (jm_after.cfg); with limbs on, also the cheat Ania found (Steam cheat guide: g_saberrealisticcombat, more gore with higher values; in single player it is a command the game takes only with cheats on)
+        # Lightsabers cut off limbs: the game's switch (g_saberMoreRealistic) holds only while cheats are on (tested: turning them
+        # off sets it back to 0), so with this setting the level loads as a "dev" level and cheats stay on; $map0 is the load command
+        $map0 = $(if ($st.limbs) { 'devmap' } else { 'map' }); $cheatsOff = $(if ($st.limbs) { '' } else { "helpusobi 0`r`n" })
         if ($buy -and ($buy.give -or $buy.ask)) {
             # after the level is up (loading a level switches cheats off): ask the levels, then run jm_give.cfg (the menu rewrites it once it read the answers), then cheats off
             [void](Write-GiveCfg $buy @{})
-            $after += "wait 200`r`nhelpusobi 1`r`nwait 30`r`n" + (($buy.ask | ForEach-Object { "$_`r`n" }) -join '') + "wait 150`r`nexec jm_give.cfg`r`nwait 100`r`nhelpusobi 0`r`n"
+            $after += "wait 200`r`nhelpusobi 1`r`nwait 30`r`n" + (($buy.ask | ForEach-Object { "$_`r`n" }) -join '') + "wait 150`r`nexec jm_give.cfg`r`nwait 100`r`n$cheatsOff"
         }
         if ($env:JM_TESTCFG) { $after += $env:JM_TESTCFG.Replace(';', "`r`n") + "`r`n" }   # automatic tests only
         Set-Content -LiteralPath (Join-Path $GAME 'base\jm_after.cfg') -Value $after -Encoding ASCII
         # the briefing screen starts the level when the player clicks (automatic tests can skip it with JM_NOBRIEF)
-        if ($env:JM_NOBRIEF) { $cfg += "map $map`r`nexec jm_after.cfg`r`n" } else { Write-Briefing $map $mode ($mode -eq 'mission' -and $side -eq 'Republic') 'jm_after.cfg'; $cfg += "uimenu jm_brief`r`n" }
+        if ($env:JM_NOBRIEF) { $cfg += "$map0 $map`r`nexec jm_after.cfg`r`n" } else { Write-Briefing $map $mode ($mode -eq 'mission' -and $side -eq 'Republic') 'jm_after.cfg' $map0; $cfg += "wait 30`r`nuimenu jm_brief`r`n" }   # the game opens its own main menu a few frames after start (tested: at once it lost, after 5 frames ours stayed)
         $p = Start-JA 'jasp.exe' 'jm_start.cfg' $cfg "+set g_spskill $diff $char"
     } else {
         if (-not $script:pick -or $script:pick.mode -ne $mode) { $script:pick = Get-ArenaPick $mode }; $map = $script:pick.map; $skill = $diff + 2   # bot skill 2-5 from Difficulty
         $sz = Get-ScreenSize
-        foreach ($u in 'menus.txt', 'jm_brief.menu') { $up = Join-Path $GAME "base\ui\$u"; if (Test-Path -LiteralPath $up) { Remove-Item -LiteralPath $up -Force } }   # the mission briefing's private menu files are single player only
+        foreach ($u in 'menus.txt', 'jm_brief.menu', 'jm_char.menu', 'jm_saber.menu') { $up = Join-Path $GAME "base\ui\$u"; if (Test-Path -LiteralPath $up) { Remove-Item -LiteralPath $up -Force } }   # the mission briefing's private menu files are single player only
         # our multiplayer rules (Mod\jm_rules.pk3, built from Rules/): owned weapons and powers, kill target, lives, Duel Arena waves
         $pk = Join-Path $DATA 'Mod\jm_rules.pk3'; $useRules = Test-Path -LiteralPath $pk
         if ($useRules) {
@@ -942,12 +1106,13 @@ function Start-Mode($mode) {
             $rules = $(if ($mode -eq 'ffa') { '+set fraglimit 20' } else { '+set fraglimit 1 +set duel_fraglimit 10' })
         }
         Write-BotList
+        try { Write-ArenaLevel $map } catch { Write-Log "arena draw distance: $_" }
         $botCmds = ''
         if ($n) { $pool = @($BOTS[$side] | Get-Random -Count 99); while ($pool.Count -lt $n) { $pool += $BOTS[$side] | Get-Random }; $botCmds = ($pool[0..($n - 1)] | ForEach-Object { "addbot `"$_`" $skill" }) -join "`r`n" }
         # multiplayer crashes if it starts in a custom (widescreen) mode, so it starts small and switches after the map is up (tested)
-        $cfg = "set logfile 2`r`nset g_log games.log`r`nset g_logSync 1`r`nset com_maxfps 85`r`nset g_dismember 100`r`nset cg_dismember 2`r`nmap $map`r`nwait 200`r`n$botCmds`r`nset r_mode -1`r`nset r_customwidth $($sz[0])`r`nset r_customheight $($sz[1])`r`nset r_fullscreen $(1 - $st.windowed)`r`nvid_restart`r`nwait 100`r`nteam $team`r`n"
+        $cfg = "set logfile 2`r`nset g_log games.log`r`nset g_logSync 1`r`nset con_notifytime 0`r`nset com_maxfps $($st.fps)`r`nset g_dismember 100`r`nset cg_dismember 2`r`nmap $map`r`nwait 200`r`n$botCmds`r`nset r_mode -1`r`nset r_customwidth $($sz[0])`r`nset r_customheight $($sz[1])`r`nset r_fullscreen $(1 - $st.windowed)`r`nvid_restart`r`nwait 100`r`nteam $team`r`n"
         if ($env:JM_TESTCFG) { $cfg += $env:JM_TESTCFG.Replace(';', "`r`n") + "`r`n" }   # automatic tests only: extra game commands
-        $p = Start-JA 'jamp.exe' 'jm_start.cfg' $cfg "+set fs_homepath `"$GAME`" +set g_gametype $gt +set timelimit 0 +set g_doWarmup 0 +set g_weaponDisable 524279 +set g_duelWeaponDisable 524279 +set g_spskill $skill +set g_forcerespawn 3 +set name Player +set model $($st.ch_model) +set char_color_red $($st.ch_r) +set char_color_green $($st.ch_g) +set char_color_blue $($st.ch_b) +set saber1 $($st.saber) +set color1 $([array]::IndexOf(@($SABER_COLORS | ForEach-Object { $_.n }), $st.saber_color)) $rules"   # back in 3 s after a death
+        $p = Start-JA 'jamp.exe' 'jm_start.cfg' $cfg "+set g_gametype $gt +set timelimit 0 +set g_doWarmup 0 +set g_weaponDisable 524279 +set g_duelWeaponDisable 524279 +set g_spskill $skill +set g_forcerespawn 3 +set name Player +set model $($st.ch_model) +set char_color_red $($st.ch_r) +set char_color_green $($st.ch_g) +set char_color_blue $($st.ch_b) +set saber1 $($st.saber) +set color1 $([array]::IndexOf(@($SABER_COLORS | ForEach-Object { $_.n }), $st.saber_color)) +set saber2 $(if ($st.saber_type -eq 'dual' -and $st.saber2) { $st.saber2 } else { 'none' }) +set color2 $([Math]::Max(0, [array]::IndexOf(@($SABER_COLORS | ForEach-Object { $_.n }), $st.saber2_color))) $rules"   # back in 3 s after a death
     }    $script:run = @{ p = $p; mode = $mode; map = $map; seen = 0; done = $false; kills = 0; earned = 0; won = $false; died = $false; started = (Get-Date); endAt = $null; rules = ($mode -in 'ffa', 'duel' -and $useRules); secret = [bool]$secret; buy = $buy; lvSeen = @{}; gave = $false; kf = 0; ks = 0; kd = 0 }
     $script:pick = $null; $form.Hide()
 }
@@ -962,6 +1127,7 @@ function Save-ScreenShot {
 function Read-New($file) { if (-not (Test-Path -LiteralPath $file)) { return '' }; $fs = [IO.File]::Open($file, 'Open', 'Read', 'ReadWrite'); try { if ($fs.Length -le $script:run.seen) { return '' }; $fs.Position = $script:run.seen; $sr = New-Object IO.StreamReader($fs); $t = $sr.ReadToEnd(); $script:run.seen = $fs.Length; $t } finally { $fs.Close() } }
 function Watch-Game {
     $gm = $script:run; if (-not $gm) { return }
+    if ($gm.mode -eq 'char') { if ($gm.p.HasExited) { $script:run = $null; Read-CharChoice; Set-View 'menu'; $form.Show(); [void][JM]::ShowWindow($form.Handle, 5); $form.Activate(); if ($st.music) { $music.Play() } }; return }
     if ($gm.mode -in 'ffa', 'duel') {
         $t = Read-New (Join-Path $GAME 'base\games.log')
         if ($gm.rules) { $gm.kills += [regex]::Matches($t, 'JM_Kill: ').Count; foreach ($em in [regex]::Matches($t, 'JM_(?:Kill|End): .*earned (\d+)')) { $gm.earned = [int]$em.Groups[1].Value }; if ($t -match 'JM_End: (won|lost)') { $gm.won = ($Matches[1] -eq 'won'); $gm.died = -not $gm.won }; if ($t -match 'JM_End: won.* secret') { $gm.secretWon = $true } }   # our rules count the kills that pay
@@ -1031,14 +1197,15 @@ function Get-ArenaPick($mode) {
 }
 function Start-Brief { $m = $script:pick.mode; Set-View 'menu'; try { Start-Mode $m } catch { $script:pick = $null; Write-Log ("start failed: $_ at " + $_.InvocationInfo.PositionMessage); $form.Show(); if ($st.music) { $music.Play() }; Show-Note @((Line 'COULD NOT START' 34 $RED2), (Line 'Details are in launcher.log.' 20 $WHITE $ergo)) 4 } }
 $form.Add_MouseClick({
-        $ev = $_; $b = Find-Button $ev; if (-not $b) { return }; $sndClick.Fire()
+        $ev = $_
+        if ($script:keyWait) { $mb = @{ Left = 'MOUSE1'; Right = 'MOUSE2'; Middle = 'MOUSE3'; XButton1 = 'MOUSE4'; XButton2 = 'MOUSE5' }[[string]$ev.Button]; $sndClick.Fire(); Set-WaitedKey $mb; return }   # Settings: a key box waits for a key or mouse button
+        $b = Find-Button $ev; if (-not $b) { return }; $sndClick.Fire()
         if ($script:view -eq 'end') { Set-View 'menu'; return }
         if ($script:view -eq 'brief') { Start-Brief; return }
         if ($script:view -eq 'shop') { if ($b.id -eq 'back') { Set-View 'menu' } else { Invoke-ShopClick $b.id }; return }
-        if ($script:view -eq 'set') { if ($b.id -eq 'back') { Set-View 'menu' } else { Invoke-SettingsClick $b.id }; return }
-        if ($script:view -eq 'char') { if ($b.id -eq 'back') { Set-View 'menu' } else { Invoke-CharClick $b.id }; return }
-        switch ($b.id) {
-            'diff' { $d = $(if ($ev.X / $script:Z -lt 160) { -1 } else { 1 }); $st.diff = [Math]::Max(0, [Math]::Min(3, $st.diff + $d)); Save-Stats; $script:menuBmp = Build-Menu }
+        if ($script:view -eq 'set') { if ($b.id -eq 'back') { $script:keyWait = $null; Set-View 'menu' } else { Invoke-SettingsClick $b.id ($ev.X / $script:Z) }; return }
+                switch ($b.id) {
+            'diff' { $st.diff = ($st.diff + 1) % 4; Save-Stats; $script:menuBmp = Build-Menu }   # one button: each click goes to the next level, after Jedi Master back to Padawan (Ania)
             'enemy' { $st.enemy = $(switch ($st.enemy) { 'Sith' { 'Republic' } 'Republic' { 'Random' } default { 'Sith' } }); Save-Stats; $script:menuBmp = Build-Menu }
             'reset' {
                 $a = [Windows.Forms.MessageBox]::Show("Erase all your stats (kills, wins and credits)? This can't be undone.", 'Reset Stats', 'YesNo', 'Warning')
@@ -1047,14 +1214,15 @@ $form.Add_MouseClick({
             { $_ -in 'ffa', 'duel' } { $script:pick = Get-ArenaPick $b.id; Set-View 'brief' }
             { $_ -in 'mission', 'tutorial' } { try { Start-Mode $b.id } catch { Write-Log ("start failed: $_ at " + $_.InvocationInfo.PositionMessage); $form.Show(); if ($st.music) { $music.Play() }; Show-Note @((Line 'COULD NOT START' 34 $RED2), (Line 'Details are in launcher.log.' 20 $WHITE $ergo)) 4 } }
             'shop' { Set-View 'shop' }
-            'character' { Set-View 'char' }
+            'character' { Start-Character }
             'settings' { Set-View 'set' }
             'credits' { Show-Note @((Line 'JEDI MILLENIUM' 34 $GOLD), (Line 'by Marcin Tomala' 22 $WHITE $ergo), (Line 'Uses your own copy of Star Wars' 18 $GREY $ergo), (Line 'Jedi Knight: Jedi Academy (Raven / LucasArts)' 18 $GREY $ergo)) 6 }
             'exit' { $form.Close() }
         }
     })
 $form.KeyPreview = $true
-$form.Add_KeyDown({ if ($script:view -eq 'brief') { if ($_.KeyCode -eq 'Escape') { $sndClick.Fire(); $script:pick = $null; Set-View 'menu' } elseif ($_.KeyCode -in 'Return', 'Space') { $sndClick.Fire(); Start-Brief }; return }; if ($_.KeyCode -in 'Escape', 'Return', 'Space' -and $script:view -eq 'end') { $sndClick.Fire(); Set-View 'menu'; return }; if ($_.KeyCode -eq 'Escape' -and $script:view -in 'shop', 'char', 'set') { $sndClick.Fire(); Set-View 'menu' } })
+$form.Add_MouseWheel({ if ($script:keyWait) { Set-WaitedKey $(if ($_.Delta -gt 0) { 'MWHEELUP' } else { 'MWHEELDOWN' }) } })
+$form.Add_KeyDown({ if ($script:keyWait) { if ($_.KeyCode -eq 'Escape') { $script:keyWait = $null; $script:setBmp = Build-Settings; $form.Invalidate() } else { $k = Get-GameKey $_.KeyCode; if ($k) { Set-WaitedKey $k } }; $_.SuppressKeyPress = $true; return }; if ($script:view -eq 'brief') { if ($_.KeyCode -eq 'Escape') { $sndClick.Fire(); $script:pick = $null; Set-View 'menu' } elseif ($_.KeyCode -in 'Return', 'Space') { $sndClick.Fire(); Start-Brief }; return }; if ($_.KeyCode -in 'Escape', 'Return', 'Space' -and $script:view -eq 'end') { $sndClick.Fire(); Set-View 'menu'; return }; if ($_.KeyCode -eq 'Escape' -and $script:view -in 'shop', 'char', 'set') { $sndClick.Fire(); Set-View 'menu' } })
 $timer = New-Object Windows.Forms.Timer; $timer.Interval = 50
 $timer.Add_Tick({
         if ($script:run) { Watch-Game; return }
@@ -1065,7 +1233,8 @@ $timer.Add_Tick({
 $timer.Start()
 Write-Log 'menu up'
 if ($env:JM_TESTBRIEF) { $script:pick = Get-ArenaPick $env:JM_TESTBRIEF; Set-View 'brief'; $script:briefBmp.Save((Join-Path $DATA 'brief_test.png')); Write-Log 'test: arena briefing saved' }   # automatic tests only
-if ($env:JM_TESTVIEW -eq 'char') { Set-View 'char'; $script:charBmp.Save((Join-Path $DATA 'char_test.png')); Write-Log 'test: character screen saved' }   # automatic tests only
-if ($env:JM_TESTSTART) { $form.Add_Shown({ Start-Mode $env:JM_TESTSTART }) }   # automatic tests only: start a mode right away
+if ($env:JM_TESTVIEW -eq 'set') { foreach ($t in $SET_TABS) { $st.set_tab = $t.id; Set-View 'set'; $script:setBmp.Save((Join-Path $DATA "set_test_$($t.id).png")) }; $script:menuBmp.Save((Join-Path $DATA 'menu_test.png')); Write-Log 'test: settings tabs saved'; exit }   # automatic tests only
+if ($env:JM_TESTVIEW -eq 'shop') { foreach ($t in 'force', 'guns') { $st.shop_tab = $t; Set-View 'shop'; $script:shopBmp.Save((Join-Path $DATA "shop_test_$t.png")) }; Write-Log 'test: shop tabs saved'; exit }   # automatic tests only
+if ($env:JM_TESTSTART -eq 'char') { $form.Add_Shown({ Start-Character }) } elseif ($env:JM_TESTSTART) { $form.Add_Shown({ Start-Mode $env:JM_TESTSTART }) }   # automatic tests only: start a mode right away
 [Windows.Forms.Application]::Run($form)
 $music.Close()
