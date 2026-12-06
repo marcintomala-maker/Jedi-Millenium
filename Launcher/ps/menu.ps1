@@ -916,6 +916,8 @@ function Set-DrawDistance($ents) {
 # writes our private copy of a level: the game's file with a new list of who and what is where (appended; the header points to it)
 function Save-Level($map, $bytes, $ents) {
     Set-DrawDistance $ents
+    # no checkpoints (Ania): the game's checkpoint saves and their popups come from target_autosave; there is no loading anyway
+    for ($i = $ents.Count - 1; $i -ge 0; $i--) { if ($ents[$i]['classname'] -eq 'target_autosave') { $ents.RemoveAt($i) } }
     $p = Join-Path $GAME "base\maps\$map.bsp"; New-Item -ItemType Directory -Force -Path (Split-Path $p) | Out-Null
     $l1 = [Text.Encoding]::GetEncoding(28591); $nb = $l1.GetBytes((Write-Ents $ents)); $pad = (4 - $bytes.Length % 4) % 4
     $out = New-Object byte[] ($bytes.Length + $pad + $nb.Length); [Array]::Copy($bytes, $out, $bytes.Length); [Array]::Copy($nb, 0, $out, $bytes.Length + $pad, $nb.Length)
@@ -978,6 +980,14 @@ function Write-Briefing($map, $mode, $swap, $after, $map0 = 'map') {
     $menu = "{`r`nmenuDef {`r`nname `"jm_brief`" fullScreen 1 rect 0 0 640 480 visible 1 focusColor 1 1 1 1`r`nonOpen { $open }`r`nonESC { $go }`r`nonAccept { $go }`r`n" + ($items -join "`r`n") + "`r`n}`r`n}`r`n"
     [IO.File]::WriteAllText((Join-Path $ud 'jm_brief.menu'), $menu, $l1)
     Write-MenuList @('jm_brief')
+}
+# The game's own death / mission failed screen shows Load buttons for a moment before the menu closes the game (Ania): a
+# private copy of that screen (from your install) keeps only its title and the reason.
+function Write-FailMenu {
+    $l1 = [Text.Encoding]::GetEncoding(28591); $ud = Join-Path $GAME 'base\ui'; New-Item -ItemType Directory -Force -Path $ud | Out-Null
+    $t = $l1.GetString([JM]::Raw('ui/missionfailed.menu'))
+    foreach ($n in 'button_glow', 'restartauto', 'loadsave', 'instantload', 'missionselect') { while ($r = Get-MenuItemRange $t $n) { $t = $t.Remove($r[0], $r[1]) } }
+    [IO.File]::WriteAllText((Join-Path $ud 'missionfailed.menu'), $t, $l1)
 }
 function Build-Tutorial { Remove-LevelCopies; Set-LevelEnd 'yavin1' $null; Set-LevelEnd 'yavin1b' 'yavin2'; Set-LevelEnd 'yavin2' 'academy2' }
 # Push-capable enemies away from cliffs (DECISIONS 2026-12-05, a heuristic): the level's kill zones (trigger_hurt boxes, e.g. pits
@@ -1058,6 +1068,7 @@ function Start-Mode($mode) {
         if ($env:JM_TESTMAP -and $mode -eq 'mission') { $map = $env:JM_TESTMAP }   # automatic tests only
         Set-SkipCutscenes ([bool]$st.skipcin)
         try { Set-FailReports } catch { Write-Log "fail reports: $_" }
+        try { Write-FailMenu } catch { Write-Log "fail screen: $_" }
         if ($mode -eq 'mission') { Build-MissionLevel $map $side ($side -eq 'Republic') } else { Build-Tutorial }
         # our level scripts (Mod\scripts\*.IBI) into the private copy
         $sd = Join-Path $DATA 'Mod\scripts'; if (Test-Path -LiteralPath $sd) { $gd = Join-Path $GAME 'base\scripts'; New-Item -ItemType Directory -Force -Path $gd | Out-Null; Copy-Item -Path (Join-Path $sd '*.IBI') -Destination $gd -Force }
@@ -1234,6 +1245,7 @@ $timer.Start()
 Write-Log 'menu up'
 if ($env:JM_TESTBRIEF) { $script:pick = Get-ArenaPick $env:JM_TESTBRIEF; Set-View 'brief'; $script:briefBmp.Save((Join-Path $DATA 'brief_test.png')); Write-Log 'test: arena briefing saved' }   # automatic tests only
 if ($env:JM_TESTVIEW -eq 'set') { foreach ($t in $SET_TABS) { $st.set_tab = $t.id; Set-View 'set'; $script:setBmp.Save((Join-Path $DATA "set_test_$($t.id).png")) }; $script:menuBmp.Save((Join-Path $DATA 'menu_test.png')); Write-Log 'test: settings tabs saved'; exit }   # automatic tests only
+if ($env:JM_TESTBUILD) { Build-MissionLevel $env:JM_TESTBUILD 'Sith' $false; Write-FailMenu; Write-Log 'test: level and fail screen built'; exit }   # automatic tests only: no game is started
 if ($env:JM_TESTVIEW -eq 'shop') { foreach ($t in 'force', 'guns') { $st.shop_tab = $t; Set-View 'shop'; $script:shopBmp.Save((Join-Path $DATA "shop_test_$t.png")) }; Write-Log 'test: shop tabs saved'; exit }   # automatic tests only
 if ($env:JM_TESTSTART -eq 'char') { $form.Add_Shown({ Start-Character }) } elseif ($env:JM_TESTSTART) { $form.Add_Shown({ Start-Mode $env:JM_TESTSTART }) }   # automatic tests only: start a mode right away
 [Windows.Forms.Application]::Run($form)

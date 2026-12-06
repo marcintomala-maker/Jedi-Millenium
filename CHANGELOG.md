@@ -1,5 +1,8 @@
 # Changelog
 
+## 2026-12-06 (late: death screen, checkpoints)
+- The game's own death / mission failed screen no longer flashes its Load buttons (a private copy of that screen keeps only the title and the reason).
+- No checkpoints: the game's checkpoint saves (target_autosave, which also show the checkpoint popup) are taken out of every private level copy. Tested without starting the game: the Vjun 1 copy has none left and the screen file is complete. Not tested in a running game yet (the computer was in use).
 ## 2026-12-06 (night: Ania's playtest list)
 - Arena, Mission and Tutorial start again (they only opened the game's main menu). Cause: the original game ignores a long start line (948 characters failed), so the start settings were dropped. Now only the folders go on the start line; everything else is in the start file. Missions also wait 30 frames before opening the briefing, because the game opens its own main menu a few frames in. Tested: Free Arena, Duel Arena, the Vjun 2 mission (briefing, real click, level) and the Tutorial, from the real menu.
 - No more console text on screen in game (`con_notifytime 0`; the log the menu reads is still written). Tested: in-game screenshot.
