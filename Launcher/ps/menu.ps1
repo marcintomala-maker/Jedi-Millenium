@@ -524,8 +524,8 @@ function Start-JA($exe, $cfgName, $cfgText, $extra) {
 # game's own files) with a new list of who is where. Everything a mission needs (names, scripts, keys,
 # bosses, allies) stays as it was; only the enemy types change, and every enemy reports its death.
 # Cutscene swap (Enemies: Republic): the good guys of a mission are shown as Sith side people (Marcin's picks).
-$SWAP_PICK = @{ kyle = 'desann'; luke = 'reborn_twin'; rosh_penin = 'reborn'; jedi = 'cultist'; jedi2 = 'cultist'; prisoner = 'imperial' }
-$SWAP_NAME = @{ kyle = 'jmky'; luke = 'jmlu'; rosh_penin = 'jm_rosh_pn'; jedi = 'jmje'; jedi2 = 'jmje2'; prisoner = 'jm_priso' }
+$SWAP_PICK = @{ kyle = 'desann'; luke = 'reborn_twin'; rosh_penin = 'reborn'; rosh_penin_noforce = 'reborn'; jedi = 'cultist'; jedi2 = 'cultist'; prisoner = 'imperial' }
+$SWAP_NAME = @{ kyle = 'jmky'; luke = 'jmlu'; rosh_penin = 'jm_rosh_pn'; rosh_penin_noforce = 'jm_rosh_nf'; jedi = 'jmje'; jedi2 = 'jmje2'; prisoner = 'jm_priso' }
 # Random enemies (DECISIONS 2026-12-05): every swappable enemy becomes a soldier of the chosen side, then
 # 10-20% of them (rounded up) become Force users, never more than 2 in one group. In kor1/kor2 all of them are Force users.
 $RAND = @{
@@ -559,7 +559,7 @@ function Get-NpcTable {
 # our extra characters: the cutscene look-alikes and the Jedi that fight you (Enemies: Republic)
 function Write-OurNpcs {
     $nd = Join-Path $GAME 'base\ext_data\npcs'; New-Item -ItemType Directory -Force -Path $nd | Out-Null
-    $p = Join-Path $nd 'jm_swap.npc'; $ver = '// Jedi Millenium characters v2'
+    $p = Join-Path $nd 'jm_swap.npc'; $ver = '// Jedi Millenium characters v3'
     if ((Test-Path -LiteralPath $p) -and ((Get-Content -LiteralPath $p -TotalCount 1) -eq $ver)) { return }
     Get-NpcTable; $out = "$ver`r`n"
     $block = { param($name) $m = [regex]::Match($script:npcText, "(?ims)^\s*$name\s*\{([^{}]*)\}"); if ($m.Success) { $m.Groups[1].Value } }
@@ -570,7 +570,30 @@ function Write-OurNpcs {
         if ($b -notmatch '(?im)^\s*playerTeam') { $b += "`r`n`tplayerTeam`tTEAM_ENEMY`r`n`tenemyTeam`tTEAM_PLAYER`r`n" }
         $out += "$j`r`n{" + $b + "}`r`n`r`n"
     }
+    # the secret Sith Lord: Tavion's fighting style and powers, Rosh's looks in red, red saber, Rosh's boss voice, Jedi Master strength
+    $b = & $block 'tavion'
+    if ($b) { $b = $b -replace '(?im)^(\s*playerModel\s+)\S+', '${1}rosh_penin' -replace '(?im)^(\s*sex\s+)\S+', '${1}male' -replace '(?im)^(\s*(snd|sndcombat|sndjedi)\s+)\S+', '${1}rosh_boss' -replace '(?im)^(\s*health\s+)\S+', '${1}700'; $out += "jm_sith_rosh`r`n{" + $b + "`tcustomSkin`tred`r`n}`r`n`r`n" }
     [IO.File]::WriteAllText($p, $out, [Text.Encoding]::GetEncoding(28591))
+}
+# Who an ally entity is (the class names its type unless NPC_type does); $null if we leave it alone
+function Get-AllyType($e) {
+    $ty = $e['NPC_type']; $sf = [int]$e['spawnflags']
+    switch ($e['classname']) {
+        'NPC_Kyle' { if (-not ($sf -band 1)) { return 'kyle' }; return $null }
+        'NPC_Luke' { return 'luke' }
+        'NPC_Rosh_Penin' { if ($sf -band 1) { return $null }; if ($sf -band 2) { return 'rosh_penin_noforce' }; return 'rosh_penin' }
+        'NPC_Jedi' { if ($ty) { return $ty }; if ($sf -band 7) { return $null }; return @('jedi', 'jedi2') | Get-Random }
+        'NPC_Prisoner' { if ($ty) { return $ty }; if ($sf -band 1) { return $null }; return 'prisoner' }
+    }
+    $ty
+}
+# Show allies as their look-alikes (only the ones named in $keys)
+function Set-LookAlikes($ents, $keys) {
+    foreach ($e in $ents) {
+        $c = $e['classname']; if (-not $c -or -not $c.StartsWith('NPC_')) { continue }
+        $ty = Get-AllyType $e; if (-not $ty) { continue }; $k = $ty.ToLower()
+        if ($keys -contains $k -and $SWAP_NAME[$k]) { $e['NPC_type'] = $SWAP_NAME[$k]; if ($c -ne 'NPC_spawner') { $e['classname'] = 'NPC_spawner'; $e['spawnflags'] = [string]([int]$e['spawnflags'] -band -bnot 15) } }
+    }
 }
 # what an entity is: $null (not a fighting enemy) or @{ type; cat = force/soldier/droid; swap = can be randomized }
 function Get-EnemyKind($e) {
@@ -595,12 +618,13 @@ function Read-Ents($txt) {
 function Write-Ents($l) { $sb = New-Object Text.StringBuilder; foreach ($e in $l) { [void]$sb.Append("{`n"); foreach ($k in $e.Keys) { [void]$sb.Append("`"$k`" `"$($e[$k])`"`n") }; [void]$sb.Append("}`n") }; [void]$sb.Append([char]0); $sb.ToString() }
 function Build-MissionLevel($map, $side, $swapCutscenes) {
     $md = Join-Path $GAME 'base\maps'; New-Item -ItemType Directory -Force -Path $md | Out-Null
-    foreach ($m in $MISSIONS + @('yavin2')) { $p = Join-Path $md "$m.bsp"; if (Test-Path -LiteralPath $p) { Remove-Item -LiteralPath $p -Force } }   # only ever our copies
+    foreach ($m in $MISSIONS + @('yavin2', 'yavin1b')) { $p = Join-Path $md "$m.bsp"; if (Test-Path -LiteralPath $p) { Remove-Item -LiteralPath $p -Force } }   # only ever our copies
     Get-NpcTable; Write-OurNpcs
     $bytes = [JM]::Raw("maps/$map.bsp"); $l1 = [Text.Encoding]::GetEncoding(28591)
     $ofs = [BitConverter]::ToInt32($bytes, 8); $len = [BitConverter]::ToInt32($bytes, 12)
     $ents = Read-Ents ($l1.GetString($bytes, $ofs, $len))
-    if ($swapCutscenes) { foreach ($e in $ents) { $ty = $e['NPC_type']; if ($ty -and $SWAP_NAME[$ty.ToLower()]) { $e['NPC_type'] = $SWAP_NAME[$ty.ToLower()] } } }
+    if ($swapCutscenes) { Set-LookAlikes $ents @($SWAP_NAME.Keys) }
+    elseif ($map -eq 'yavin1b') { Set-LookAlikes $ents @('rosh_penin', 'rosh_penin_noforce') }   # secret mission: the friendly Rosh looks like Marcin's pick, so there is only one Rosh
     # who can be randomized, and their groups (spawned together = same name; else close together)
     $cand = @(); $hooked = @{ force = 0; soldier = 0; droid = 0; none = 0 }
     foreach ($e in $ents) {
@@ -620,7 +644,9 @@ function Build-MissionLevel($map, $side, $swapCutscenes) {
         else { $ty = $r.soldier | Get-Random; $made.soldier++; $e['jm_cat'] = 'soldier' }
         $e['classname'] = 'NPC_spawner'; $e['NPC_type'] = $ty; $e['spawnflags'] = [string]([int]$e['spawnflags'] -band -bnot 15)   # low flags only chose the type
     }
-    # every enemy reports its death (a script prints an invisible line the menu reads): its death script, or else the thing it fires when it dies
+    # secret mission (yavin1b): the last fighter (the cultist whose death starts the ending) is the Sith Lord; his death wins, the ending cutscene never runs
+    if ($map -eq 'yavin1b') { foreach ($e in $ents) { if ($e['NPC_targetname'] -eq 'cultist_01') { $e['classname'] = 'NPC_spawner'; $e['NPC_type'] = 'jm_sith_rosh'; $e['spawnflags'] = '0'; $e.Remove('NPC_target'); $e['deathscript'] = 'jm_secretwin'; $e['jm_cat'] = 'force' } } }
+    # every enemy reports its death' (a script prints an invisible line the menu reads): its death script, or else the thing it fires when it dies
     $runners = @{}
     foreach ($e in $ents) {
         $cat = $e['jm_cat']; if (-not $cat) { continue }; $e.Remove('jm_cat')
@@ -649,6 +675,7 @@ function Start-Mode($mode) {
     $diff = $st.diff; $map = $null
     if ($mode -in 'mission', 'tutorial') {
         $map = $(if ($mode -eq 'tutorial') { 'yavin2' } else { Get-Pool $MISSIONS 'off_m' | Get-Random })
+        if ($mode -eq 'mission' -and $st.w_mission -ge 10 -and (Get-Random -Maximum 20) -eq 0) { $map = 'yavin1b'; Write-Log 'secret mission' }   # secret mission (DECISIONS): after 10 won missions, rarely
         $char = Get-CharArgs
         if ($env:JM_TESTMAP -and $mode -eq 'mission') { $map = $env:JM_TESTMAP }   # automatic tests only
         if ($mode -eq 'mission') { Build-MissionLevel $map $st.enemy ($st.enemy -eq 'Republic') } else { Build-MissionLevel $map 'none' $false }
@@ -725,7 +752,7 @@ function Watch-Game {
         if (-not $gm.endAt -and $gm.mode -eq 'mission' -and $t -match '(?m)(mapname|Server:)\s*academy') { $gm.won = $true; $gm.endAt = [datetime]::Now.AddSeconds(1) }
         if ($gm.mode -eq 'mission') {
             # deaths our level copy reports (invisible center lines), and the player's own death (the game switches to its "death" music)
-            foreach ($m in [regex]::Matches($t, 'cp "\^(\d)\^(\d)\^\d"')) { switch ($m.Groups[1].Value + $m.Groups[2].Value) { '12' { $gm.kf++ } '23' { $gm.ks++ } '34' { $gm.kd++ } } }
+            foreach ($m in [regex]::Matches($t, 'cp "\^(\d)\^(\d)\^\d"')) { switch ($m.Groups[1].Value + $m.Groups[2].Value) { '12' { $gm.kf++ } '23' { $gm.ks++ } '34' { $gm.kd++ } '56' { if (-not $gm.endAt) { $gm.won = $true; $gm.secretWon = $true; $gm.endAt = [datetime]::Now.AddSeconds(4); Write-Log 'secret Sith Lord defeated' } } } }
             if (-not $gm.endAt -and -not $gm.won -and $t -match 'cs \d+ "death"') { $gm.died = $true; $gm.endAt = [datetime]::Now.AddSeconds(3); Write-Log 'player died (one life)' }
         }
         if ($gm.buy -and $gm.buy.ask) {
@@ -749,7 +776,7 @@ function End-Game {
         # money for kills (DESIGN: Force users 10-15, soldiers 3-6, droids 2-4) and 300 for the mission
         for ($i = 0; $i -lt $gm.kf; $i++) { $earn += $rnd.Next(10, 16) }; for ($i = 0; $i -lt $gm.ks; $i++) { $earn += $rnd.Next(3, 7) }; for ($i = 0; $i -lt $gm.kd; $i++) { $earn += $rnd.Next(2, 5) }
         $st.k_force += $gm.kf; $st.k_soldier += $gm.ks; $st.k_droid += $gm.kd; $gm.kills = $gm.kf + $gm.ks + $gm.kd
-        if ($gm.won) { $earn += 300; $st.w_mission++; $title = 'MISSION CLEARED'; $tc = $GOLD } elseif ($gm.died) { $title = 'YOU DIED'; $tc = $RED2 } else { $title = 'MISSION OVER'; $tc = $WHITE }
+        if ($gm.won) { $earn += $(if ($gm.secretWon) { 1000 } else { 300 }); $st.w_mission++; $title = $(if ($gm.secretWon) { 'SECRET SITH LORD DEFEATED' } else { 'MISSION CLEARED' }); $tc = $GOLD } elseif ($gm.died) { $title = 'YOU DIED'; $tc = $RED2 } else { $title = 'MISSION OVER'; $tc = $WHITE }
         $rows += @{ t = ("Force users {0}   Soldiers {1}   Droids {2}" -f $gm.kf, $gm.ks, $gm.kd); c = $WHITE }
     }
     $st.credits += $earn
