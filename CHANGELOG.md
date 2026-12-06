@@ -1,5 +1,7 @@
 # Changelog
 
+## 2026-12-06 (briefing layout fix)
+- Briefing screens (missions and arenas): the text box no longer runs past the panel (the text now sits straight on the game's grid panel, as on the original mission-choice screen) and PRESS ANYWHERE TO CONTINUE sits in the slot under the speaker instead of across the frame. Tested: in-game screenshots of Bakura and Nar Kreeta at 1280x720 windowed, and the Free and Duel Arena screens.
 ## 2026-12-06 (secret mission removed)
 - The secret Sith Lord mission (yavin1b, 0.1% of mission starts after 10 wins) is gone: its pick, level changes, Sith Rosh and student Rosh characters, win script, briefing text and end-screen title. Leftover files from earlier versions are removed when a mission starts. The secret duel (Sith Rosh as the last Duel Arena wave) stays. Tested: a Tatooine mission level builds for both enemy sides and its briefing is written; not tested in a running game.
 ## 2026-12-06 (later: briefing screen, Random enemies, mission powers, and the rest of the list)

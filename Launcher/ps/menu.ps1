@@ -498,14 +498,14 @@ function Build-ArenaBrief($mode, $map) {
     $g.DrawRectangle((New-Object Drawing.Pen ($C::FromArgb(255, 0, 0, 204)), 2), $sr.X, $sr.Y, $sr.Width, $sr.Height)
     $title = "$(if ($mode -eq 'ffa') { 'FREE ARENA' } else { 'DUEL ARENA' }) - $((Get-ArenaName $map).ToUpper())"
     Draw-Label $g $ergo 0 (20 * $k) $SW $title 26 $C::FromArgb(140, 218, 255)
-    $box = & $R 42 314 340 120; $g.FillRectangle((New-Object Drawing.SolidBrush ($C::FromArgb(178, 0, 0, 90))), $box); $g.DrawRectangle((New-Object Drawing.Pen ($C::FromArgb(255, 0, 0, 204)), 1), $box.X, $box.Y, $box.Width, $box.Height)
+    $box = & $R 42 314 320 114   # text straight on the game's grid panel, as on the mission-choice screen
     $lines = $(if ($mode -eq 'ffa') { @('A free-for-all fight against the enemy side''s', 'Force users. Everyone fights everyone.', '', 'Reach the kill target before you run out of', '5 lives. Only your own kills count.') } else { @('The enemy side''s Force users come at you in', 'waves of 1, 2 or 3.', '', 'Defeat 10 or 15 of them before you run out of', '3 lives. The next wave comes 3 s after the last.') })
     $y = $box.Y + 10; foreach ($l in $lines) { $ergo.Text($g, $box.X + 12, $y, $l, 17 / $ergo.pt, $WHITE, 1, $true); $y += 26 }
     $side = $st.enemy; $ic = $(if ($side -eq 'Republic') { $img.rep } elseif ($side -eq 'Sith') { $img.sith } else { $null })
     $pr = & $R 415 312 149 100
     if ($ic) { Draw-Icon $g $ic ($pr.X + $pr.Width / 2 - 60) ($pr.Y + 4) 120 } else { Draw-Icon $g $img.sith ($pr.X + 10) ($pr.Y + 20) 80; Draw-Icon $g $img.rep ($pr.X + $pr.Width - 90) ($pr.Y + 20) 80 }
     Draw-Label $g $ergo $pr.X ($pr.Y + $pr.Height + 8) $pr.Width "ENEMIES: $($side.ToUpper())" 14 $GREY
-    Draw-Label $g $hope 0 (440 * $k * $SH / $SW / 0.75) $SW 'PRESS ANYWHERE TO CONTINUE' 30 $C::FromArgb(255, 174, 0)
+    $pa = & $R 395 440 202 20; Draw-Label $g $hope $pa.X ($pa.Y - 1) $pa.Width 'PRESS ANYWHERE TO CONTINUE' 13 $C::FromArgb(255, 174, 0)
     $g.Dispose(); $b
 }
 
@@ -777,7 +777,7 @@ function Write-Briefing($map, $mode, $swap, $after) {
     if ($pic) { $items += "itemDef { name planet style WINDOW_STYLE_FILLED rect 192 20 256 256 background `"$pic`" backcolor 1 1 1 1 visible 1 decoration }" }
     else { $items += "itemDef { name shot style WINDOW_STYLE_FILLED rect 176 44 288 216 background `"$shot`" backcolor 1 1 1 1 border 1 bordercolor 0 0 .8 1 visible 1 decoration }" }
     $items += "itemDef { name title type ITEM_TYPE_TEXT rect 20 22 600 20 text $(& $q $title) font 2 forecolor .549 .854 1 1 textscale 1 textalign ITEM_ALIGN_CENTER textalignx 300 textaligny -1 visible 1 decoration }"
-    $items += "itemDef { name boxbg style WINDOW_STYLE_FILLED rect 42 314 340 120 backcolor 0 0 .35 .7 border 1 bordercolor 0 0 .8 1 visible 1 decoration }"
+   # no box of our own: the text sits on the game's grid panel, as on the mission-choice screen
     $items += "itemDef { name brief type ITEM_TYPE_TEXTSCROLL rect 46 316 312 116 text $text font 4 forecolor 1 1 1 1 textscale .7 textalign ITEM_ALIGN_LEFT textalignx 0 textaligny -1 lineHeight 14 visible 1 autowrapped decoration }"
     $voice = $null
     if ($b[1]) {
@@ -786,7 +786,7 @@ function Write-Briefing($map, $mode, $swap, $after) {
         $items += "itemDef { name speaker type ITEM_TYPE_MODEL rect $($sp[2]) model_g2anim `"BOTH_STAND1_TALK2`" model_g2skin `"models/players/$mdl/model_$skin.skin`" asset_model `"models/players/$mdl/model.glm`" model_angle 180 model_g2mins $($sp[3]) model_g2maxs $($sp[4]) model_rotation 0 model_fovx 10 model_fovy 10 isCharacter 1 visible 1 decoration }"
         $voice = "sound/chars/$($b[2]).mp3"
     }
-    $items += "itemDef { name press type ITEM_TYPE_TEXT rect 0 440 640 24 text `"PRESS ANYWHERE TO CONTINUE`" font 2 forecolor 1 .682 0 1 textscale 1 textalign ITEM_ALIGN_CENTER textalignx 320 textaligny -1 visible 1 decoration }"
+    $items += "itemDef { name press type ITEM_TYPE_TEXT rect 395 440 202 20 text `"PRESS ANYWHERE TO CONTINUE`" font 2 forecolor 1 .682 0 1 textscale .7 textalign ITEM_ALIGN_CENTER textalignx 101 textaligny -1 visible 1 decoration }"
     $go = "play `"sound/interface/button1.wav`" uiScript startmap `"$map;exec $after`""
     $items += "itemDef { name go type ITEM_TYPE_BUTTON rect 0 0 640 480 visible 1 action { $go } }"
     $open = $(if ($voice) { "stopVoice playVoice `"$voice`"" } else { 'stopVoice' })
