@@ -6,6 +6,7 @@ Why things are the way they are. Newest first.
 - **No concussion rifle mercenary** in the random enemies (too strong).
 - **No Skip cutscenes setting**: Space skips; More Force users on by default.
 - **Enemies: Republic look rules apply to the Tutorial too**; the protocol droid becomes the Imperial protocol droid (Republic only, Claude's reading).
+- **Tutorial Force keys on screen**: a looping level script prints them (the game's centre text, upper middle). It also shows during the Tutorial's cutscenes; the game has no other place to put lasting text from our files.
 - **Cutscene skip**: developer mode (needed for our enemy death and mission-failed notes in the log) is switched off while a cutscene camera is on, through the menu command scripts can send ("uimenu jm_dev;set developer 0"; the game ignores the menu part during cutscenes; jm_dev only closes itself if it ever opens). A death during a cutscene is not counted. No black "Skipping..." screen: not possible with Route A.
 - **Chewbacca on Enemies: Republic is a Trandoshan** (the game's own model; keeps the growls).
 - **Baron Durago**: one bot entry written per match for the chosen side (orange for Republic, red for Sith), so he can be in both pools. No team looks in Duel Arena any more, or the team look would hide his colours. Kyle's voice isn't possible: in multiplayer the voice comes from the model.

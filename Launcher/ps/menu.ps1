@@ -293,8 +293,20 @@ function Write-SaberScript {
     $bw.Flush(); $gd = Join-Path $GAME 'base\scripts'; New-Item -ItemType Directory -Force -Path $gd | Out-Null
     [IO.File]::WriteAllBytes((Join-Path $gd 'jm_saber.IBI'), $ms.ToArray())
 }
-function Use-MissionPurchases($map) {
-    $give = @(); $ask = @(); $lv = @{}
+# Tutorial: the Force keys at the top middle of the screen (Ania 2026-12-07). A level script prints them every 2 seconds
+# (the game's own on-screen text, shown at the upper middle, medium size; it fades after 3 seconds without a new print).
+function Write-HintScript {
+    $k = { param($id) $a = $ACTIONS | Where-Object { $_.id -eq $id }; $ks = @(Get-Keys $a); if ($ks.Count) { Get-KeyLabel $ks[0] } else { '(none)' } }
+    $txt = "!Choose Force Power = $(& $k 'fnext')/$(& $k 'fprev')`nUse Force Power = $(& $k 'force')"   # "!" = show this text as it is
+    $ms = New-Object IO.MemoryStream; $bw = New-Object IO.BinaryWriter($ms); $bw.Write([byte[]](73, 66, 73, 0)); $bw.Write([single]1.57)
+    $bw.Write([int]27); $bw.Write([int]1); $bw.Write([byte]0); $bw.Write([int]6); $bw.Write([int]4); $bw.Write([single]-1)   # loop forever
+    $b = [Text.Encoding]::ASCII.GetBytes($txt + [char]0); $bw.Write([int]29); $bw.Write([int]1); $bw.Write([byte]0); $bw.Write([int]4); $bw.Write([int]$b.Length); $bw.Write($b)   # print
+    $bw.Write([int]23); $bw.Write([int]1); $bw.Write([byte]0); $bw.Write([int]6); $bw.Write([int]4); $bw.Write([single]2000)   # wait 2 s
+    $bw.Write([int]25); $bw.Write([int]0); $bw.Write([byte]0)   # end of the loop
+    $bw.Flush(); $gd = Join-Path $GAME 'base\scripts'; New-Item -ItemType Directory -Force -Path $gd | Out-Null
+    [IO.File]::WriteAllBytes((Join-Path $gd 'jm_hint.IBI'), $ms.ToArray())
+}
+function Use-MissionPurchases($map) {    $give = @(); $ask = @(); $lv = @{}
     if ($NO_WEAPON_START -contains $map) { $give += 'runscript jm_saber' }   # our level script (Mission\scripts): sets the saber the way the game's own scripts do (picking up the saber item crashed the game)
     # Ania 2026-12-07: the blaster pistol is always yours, in missions too (the game's own weapon screen, which gave it, is skipped)
     $gunCmds = @('give weapon_blaster_pistol'); foreach ($w in $GUNS) { if ($st.buy_w -band (1 -shl $w.b)) { $gunCmds += "give $($SP_GUN[$w.b])" } }   # picks the weapon up, as if found in the level
@@ -1193,6 +1205,7 @@ function Start-Mode($mode) {
             [void](Write-GiveCfg $buy @{})
             $after += "wait 200`r`nhelpusobi 1`r`nwait 30`r`n" + (($buy.ask | ForEach-Object { "$_`r`n" }) -join '') + "wait 150`r`nexec jm_give.cfg`r`nwait 100`r`n$cheatsOff"
         }
+        if ($mode -eq 'tutorial') { Write-HintScript; $after += "wait 200`r`nhelpusobi 1`r`nwait 30`r`nrunscript jm_hint`r`nwait 30`r`n$cheatsOff" }   # the Force keys on screen (runscript needs cheats on for a moment)
         if ($env:JM_TESTCFG) { $after += $env:JM_TESTCFG.Replace(';', "`r`n") + "`r`n" }   # automatic tests only
         Set-Content -LiteralPath (Join-Path $GAME 'base\jm_after.cfg') -Value $after -Encoding ASCII
         # the briefing screen starts the level when the player clicks (automatic tests can skip it with JM_NOBRIEF)
