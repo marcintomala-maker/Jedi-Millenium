@@ -9,7 +9,7 @@
 - More Force Users off by default; "Lightsabers cut off limbs" is now "Dismemberment"; subtitles on by default (set once for existing players too).
 - Main menu: More Force Users and Dismemberment checkboxes under Character/Settings, smaller Difficulty/Enemies panels, title higher with "by Marcin "Durago" Tomala". Rendered offline and checked.
 - Win a Mission or Arena and you keep what you bought in the shop (a loss or quitting empties it). The shop says so.
-- Arenas: a bought weapon that the arena map doesn't have (Rocket Launcher on a duel map) broke the picture: in a test the level went black/red when the rocket flew. The rules now put owned weapons on the game's "items in use" list at level start, so the game loads their look with the level. Reproduced in the game before the fix; the fix needs the rules build and is not tested in the game yet.
+- Arenas: a flying rocket (and a flechette shell) blacked out the level in our on-screen code (the game's own draws them fine; tested). Their spinning in flight was the only thing that differed: they now point along their flight without spinning. Tested in a test Duel Arena: rocket and flechette fly with the level visible; the other weapons were fine before too. Bought weapons are also put on the level's list of items in use, so their look loads with the level.
 - Arena bots: Force users no longer run from the player (the stock bots run to look for a gun when they only have a lightsaber; our arenas have none). A bot with no enemy in sight heads for the player along the map's bot routes and fights anyone it meets on the way. Not tested in the game yet.
 ## 2026-12-07 (night: Ania's tweaks)
 - Random enemies: the mercenary with the concussion rifle (exploding blue shots) is out of the Republic soldier pool.
