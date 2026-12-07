@@ -1,4 +1,4 @@
-# Jedi Millenium main menu (portrait window). Runs as "Jedi Millenium Data\Mod\menu.txt"
+﻿# Jedi Millenium main menu (portrait window). Runs as "Jedi Millenium Data\Mod\menu.txt"
 # through iex, so no new program file is needed (Smart App Control friendly).
 # Pictures, fonts and sounds are read from the player's own Jedi Academy install.
 # Env: JM_DATA (data folder), JM_GAME (private game folder), JM_JA (Jedi Academy GameData).
@@ -211,17 +211,25 @@ foreach ($w in $GUNS) { $simg[$w.i] = [JM]::Load("gfx/hud/$($w.i)") }
 foreach ($p in $POWERS) { $simg[$p.i] = [JM]::Load("gfx/mp/$($p.i)") }
 foreach ($a in $ALWAYS) { $simg[$a] = [JM]::Load("gfx/mp/$a") }
 # level circles from the multiplayer Force menu: grey = not yours, white = always yours, yellow = bought
-foreach ($k in 1..3) { $ci = [JM]::Load("gfx/menus/forcecircle$k"); $simg["c$k"] = @{ off = [JM]::Tint($ci, $C::FromArgb(95, 95, 110), $true); base = [JM]::Tint($ci, $WHITE, $true); buy = [JM]::Tint($ci, $YEL, $true) } }
+foreach ($k in 1..3) { $ci = [JM]::Load("gfx/menus/forcecircle$k"); $simg["c$k"] = @{ off = [JM]::Tint($ci, $C::FromArgb(95, 95, 110), $true); base = [JM]::Tint($ci, $WHITE, $true); buy = [JM]::Tint($ci, $YEL, $true); lock = [JM]::Tint($ci, $C::FromArgb(45, 45, 55), $true) } }
+$simg.glow = [JM]::Load('gfx/menus/menu_buttonback')   # the game's own blue button glow (its menus show it behind the button under the mouse)
 
 function Get-Bought($p) { if ($st.buy_f.Length -gt $p) { [int][string]$st.buy_f[$p] } else { 0 } }
 function Set-Bought($p, $lvl) { $d = ($st.buy_f.PadRight(18, '0')).ToCharArray(); $d[$p] = [char](48 + $lvl); $s = -join $d; $st.buy_f = $(if ($s -match '^0+$') { '' } else { $s }) }
 function Get-Level($p) { [Math]::Max($BASE_FORCE[$p], (Get-Bought $p)) }
+# a level circle: always yours, bought, next to buy, or locked (Ania: level 3 only after level 2, so it is nearly black and can't be clicked)
+function Get-CircleState($i, $k) { $p = $POWERS[$i].p; if ($k -le $BASE_FORCE[$p]) { 'base' } elseif ($k -le (Get-Bought $p)) { 'buy' } elseif ($k -gt (Get-Level $p) + 1) { 'lock' } else { 'off' } }
+function Draw-Circle($g, $i, $k, $glow = $false) {
+    $x = 30 + [Math]::Floor($i / 6) * 476 + 290 + ($k - 1) * 56; $y = 160 + ($i % 6) * 84 + 14; $s = Get-CircleState $i $k
+    if ($glow) { [JM]::Draw($g, $simg.glow, $x - 6, $y - 6, 62, 62, 1.0); $g.DrawRectangle((New-Object Drawing.Pen ($C::FromArgb(160, 120, 190, 255)), 1), $x - 6, $y - 6, 62, 62) }
+    Draw-Icon $g $simg["c$k"][$s] $x $y 50 $(if ($s -eq 'lock') { 0.55 } else { 1 })
+}
 
 # Shop in two tabs, FORCE and WEAPONS (Ania 2026-12-06: the small text and icons were hard to read), so everything can be big.
 function Get-ShopButtons {
     $l = @(@{ id = 'tab_force'; r = @(30, 92, 300, 44) }, @{ id = 'tab_guns'; r = @(340, 92, 300, 44) })
     if ($st.shop_tab -eq 'guns') { for ($i = 0; $i -lt $GUNS.Count; $i++) { $j = $i + 1; $l += @{ id = "w$i"; r = @((30 + ($j % 3) * 316), (160 + [Math]::Floor($j / 3) * 128), 300, 120) } } }
-    else { for ($i = 0; $i -lt $POWERS.Count; $i++) { $x = 30 + [Math]::Floor($i / 6) * 476; $y = 160 + ($i % 6) * 84; foreach ($k in 2, 3) { $l += @{ id = "f$i-$k"; r = @(($x + 290 + ($k - 1) * 56), ($y + 14), 50, 50) } } } }
+    else { for ($i = 0; $i -lt $POWERS.Count; $i++) { $x = 30 + [Math]::Floor($i / 6) * 476; $y = 160 + ($i % 6) * 84; foreach ($k in 2, 3) { if ((Get-CircleState $i $k) -eq 'lock') { continue }; $l += @{ id = "f$i-$k"; r = @(($x + 290 + ($k - 1) * 56), ($y + 14), 50, 50) } } } }
     $l + @{ id = 'back'; r = @(800, 690, 170, 46) }
 }
 function Build-Shop {
@@ -229,9 +237,9 @@ function Build-Shop {
     $g.DrawImage($img.bg, 0, -125, 1000, 1000); [JM]::Draw($g, $img.stars, 0, 0, 2000, 1000, 0.55)
     $g.FillRectangle((New-Object Drawing.SolidBrush ($C::FromArgb(150, 0, 0, 10))), 0, 0, $SW, $SH)
     $sc = 1 / $ergo.pt
-    $hope.Text($g, 30, 22, 'SHOP', 46 / $hope.pt, $GOLD, 1, $true)    # help, at the top (Marcin)
-    $ergo.Text($g, 200, 24, 'Click to buy. Click again to get your money back.', 17 * $sc, $WHITE, 1, $true)
-    $ergo.Text($g, 200, 50, 'You keep what you bought until you die or fail a match.', 17 * $sc, $GREY, 1, $true)
+    $hope.Text($g, 30, 22, 'SHOP', 46 / $hope.pt, $GOLD, 1, $true)    # help, at the top, centred and bigger (Ania)
+    Draw-Label $g $ergo 0 18 $SW 'Click to buy or refund an upgrade or weapon.' 21 $WHITE
+    Draw-Label $g $ergo 0 50 $SW 'You keep what you bought until you die or fail a match.' 21 $GREY
     $txt = [string]::Format([Globalization.CultureInfo]::InvariantCulture, '{0:N0}', $st.credits); $tw = $ergo.Width($txt, 34 * $sc); Draw-Icon $g $img.money (970 - $tw - 54) 26 42; $ergo.Text($g, 970 - $tw, 28, $txt, 34 * $sc, $GOLD, 1, $true)
     $tab = $(if ($st.shop_tab -eq 'guns') { 'guns' } else { 'force' })
     foreach ($t in @(@{ id = 'force'; x = 30; n = 'FORCE' }, @{ id = 'guns'; x = 340; n = 'WEAPONS' })) { $on = $t.id -eq $tab; Draw-Frame $g $t.x 92 300 44 $(if ($on) { $img.big } else { $img.small }) $(if ($on) { $GOLD } else { $BLUE }) $(if ($on) { 2 } else { 1 }) 0.95; Draw-Label $g $hope $t.x 101 300 $t.n 24 $(if ($on) { $GOLD } else { $GREY }) }
@@ -259,7 +267,7 @@ function Build-Shop {
             Draw-Icon $g $simg[$pw.i] ($x + 8) ($y + 7) 64; $ergo.Text($g, $x + 84, $y + 8, $pw.n, 24 * $sc, $WHITE, 1, $true)
             if ($lv -lt 3) { Draw-Icon $g $img.money ($x + 84) ($y + 44) 26; $ergo.Text($g, $x + 116, $y + 45, "$($FORCE_STEP[$lv + 1])", 20 * $sc, $GOLD, 1, $true) }
             else { $ergo.Text($g, $x + 84, $y + 46, 'FULL', 19 * $sc, $YEL, 1, $true) }
-            foreach ($k in 1..3) { $s = $(if ($k -le $BASE_FORCE[$pw.p]) { 'base' } elseif ($k -le $bought) { 'buy' } else { 'off' }); Draw-Icon $g $simg["c$k"][$s] ($x + 290 + ($k - 1) * 56) ($y + 14) 50 }
+            foreach ($k in 1..3) { Draw-Circle $g $i $k }
         }
         $x = 30; foreach ($a in $ALWAYS) { Draw-Icon $g $simg[$a] $x 688 40; $x += 46 }
         $ergo.Text($g, 222, 696, 'Jump and lightsaber skills are always full.', 18 * $sc, $GREY, 1, $true)
@@ -275,12 +283,12 @@ function Invoke-ShopClick($id) {
         elseif ($st.credits -lt $GUN_PRICE) { Show-Note @((Line 'NOT ENOUGH CREDITS' 34 $GOLD), (Line "This costs $GUN_PRICE." 22 $WHITE $ergo)) 2; return }
         else { $st.buy_w = $st.buy_w -bor $bit; $st.credits -= $GUN_PRICE }
     } elseif ($id -match '^f(\d+)-(\d)$') {
-        $p = $POWERS[[int]$Matches[1]].p; $k = [int]$Matches[2]; $lv = Get-Level $p
+        $p = $POWERS[[int]$Matches[1]].p; $k = [int]$Matches[2]; $lv = Get-Level $p; if ($k -gt $lv + 1) { return }   # locked: buy the level before it first
         if ($k -le $lv) { $new = $k - 1; for ($l = $lv; $l -gt [Math]::Max($new, $BASE_FORCE[$p]); $l--) { $st.credits += $FORCE_STEP[$l] } }   # click a lit circle: give back down to the one before it
         else { $cost = 0; for ($l = $lv + 1; $l -le $k; $l++) { $cost += $FORCE_STEP[$l] }; if ($st.credits -lt $cost) { Show-Note @((Line 'NOT ENOUGH CREDITS' 34 $GOLD), (Line "This costs $cost." 22 $WHITE $ergo)) 2; return }; $st.credits -= $cost; $new = $k }
         Set-Bought $p $(if ($new -le $BASE_FORCE[$p]) { 0 } else { $new })
     }
-    Save-Stats; $script:shopBmp = Build-Shop
+    Save-Stats; $script:btns = Get-ShopButtons; $script:hover = $null; $script:shopBmp = Build-Shop
 }
 # the loadout an arena match gets: what is always yours plus what was bought (kept after a win, lost otherwise: see End-Game)
 function Use-Purchases {
@@ -538,6 +546,29 @@ function Get-SetTip($id) {
     if ($fixed[$id]) { return $fixed[$id] }
     if ($id -match '^m(\d+)$') { return @('Ticked: this mission can come up.') }; if ($id -match '^[fd](\d+)$') { return @('Ticked: this arena can come up.') }; $null
 }
+# main menu tips (Ania: some buttons had none; the main menu had no tips at all)
+$MENU_TIP = @{
+    reset = @('Erase your kills, wins and credits.')
+    diff = @('How tough the enemies are. Click to change.')
+    enemy = @('Who you fight. Click to change.', 'Sith is the normal game. Republic Jedi are harder.')
+    shop = @('Spend your credits on weapons and Force upgrades.', 'They are yours in missions and arenas.')
+    character = @('Choose how you look and your lightsaber.')
+    settings = @('Game, picture, sound and key settings.')
+    mission = @('Play a random story mission.', 'Winning it pays 1200 credits.')
+    ffa = @('Everyone fights everyone. Reach the kill target', 'before you lose all 5 lives.')
+    duel = @('Enemy Force users come at you in small waves.', 'Beat 10 or 15 of them before you lose all 3 lives.')
+    tutorial = @('Practise your Force powers and lightsaber.')
+    credits = @('Who made Jedi Millenium.')
+    exit = @('Close Jedi Millenium.')
+}
+function Get-MenuTip($id) { if ($id -match '^m_(.+)$') { return Get-SetTip $Matches[1] }; $MENU_TIP[$id] }
+function Draw-Tip($g, $lines, $r) {
+    $sc = 16 / $ergo.pt; $w = 24 + ($lines | ForEach-Object { $ergo.Width($_, $sc) } | Measure-Object -Maximum).Maximum; $h = 12 + $lines.Count * 24
+    $x = [Math]::Max(6, [Math]::Min($script:VW - $w - 6, $r[0] + $r[2] / 2 - $w / 2)); $y = $r[1] + $r[3] + 8; if ($y + $h -gt $script:VH - 6) { $y = $r[1] - 8 - $h }
+    $g.FillRectangle((New-Object Drawing.SolidBrush ($C::FromArgb(235, 0, 0, 14))), [float]$x, [float]$y, [float]$w, [float]$h)
+    $g.DrawRectangle((New-Object Drawing.Pen ($C::FromArgb(200, $GOLD)), 1), [float]$x, [float]$y, [float]$w, [float]$h)
+    $yy = $y + 6; foreach ($tl in $lines) { $ergo.Text($g, $x + 12, $yy, $tl, $sc, $C::FromArgb(255, 235, 200), 1, $true); $yy += 24 }
+}
 function Draw-Check($g, $x, $y, $on, $text, $px = 15) {
     Draw-Frame $g $x ($y + 2) 18 18 $img.small $GOLD 1 0.95
     if ($on) { $pen = New-Object Drawing.Pen $GOLD, 3; $g.DrawLines($pen, [Drawing.PointF[]]@((New-Object Drawing.PointF ($x + 3), ($y + 11)), (New-Object Drawing.PointF ($x + 8), ($y + 16)), (New-Object Drawing.PointF ($x + 16), ($y + 4)))) }
@@ -721,6 +752,13 @@ $form.ClientSize = New-Object Drawing.Size ([int]($LW * $script:Z)), ([int]($LH 
 # started hidden (no console): Windows hides the first window too, so show it again
 $form.Add_Shown({ [void][JM]::ShowWindow($form.Handle, 5); $form.Activate() })
 try { $form.Icon = [Drawing.Icon]::ExtractAssociatedIcon((Join-Path $GAME 'jasp.exe')) } catch {}
+# what the mouse is over: highlight and tip
+function Draw-HoverLayer($g) {
+    if ($script:view -eq 'set' -and $script:hover) { $tip = Get-SetTip $script:hover.id; if ($tip) { $yy = 690; foreach ($tl in $tip) { $ergo.Text($g, 268, $yy, $tl, 15 / $ergo.pt, $C::FromArgb(255, 235, 200), 1, $true); $yy += 24 } } }
+    if ($script:view -eq 'shop' -and $script:hover -and $script:hover.id -match '^f(\d+)-(\d)$') { Draw-Circle $g ([int]$Matches[1]) ([int]$Matches[2]) $true }   # level circles: the game's own button glow (Ania)
+    elseif ($script:hover) { $r = $script:hover.r; $g.DrawRectangle((New-Object Drawing.Pen ($C::FromArgb(200, 255, 255, 255)), 2), $r[0] - 2, $r[1] - 2, $r[2] + 4, $r[3] + 4) }
+    if ($script:view -eq 'menu' -and $script:hover) { $tip = Get-MenuTip $script:hover.id; if ($tip) { Draw-Tip $g $tip $script:hover.r } }   # main menu: a small box under the button (Ania: tips were missing there)
+}
 $form.Add_Paint({
         $g = $_.Graphics; $g.ScaleTransform($script:Z, $script:Z); $g.InterpolationMode = 'Bilinear'
         $g.DrawImageUnscaled($(switch ($script:view) { 'shop' { $script:shopBmp } 'set' { $script:setBmp } 'end' { $script:endBmp } 'brief' { $script:briefBmp } default { $script:menuBmp } }), 0, 0)
@@ -730,8 +768,7 @@ $form.Add_Paint({
             $a = 0.55 + 0.45 * [Math]::Sin($t * 2 + $p.p); $col = $(if ($p.gold) { $GOLD } else { $C::FromArgb(140, 190, 255) })
             foreach ($k in 4, 2, 1) { $g.FillEllipse((New-Object Drawing.SolidBrush ($C::FromArgb([int](60 / $k * $a), $col))), [float]($p.x * $kx - $p.r * $k), [float]($p.y * $ky - $p.r * $k), [float]($p.r * $k * 2), [float]($p.r * $k * 2)) }
         }
-        if ($script:view -eq 'set' -and $script:hover) { $tip = Get-SetTip $script:hover.id; if ($tip) { $yy = 690; foreach ($tl in $tip) { $ergo.Text($g, 268, $yy, $tl, 15 / $ergo.pt, $C::FromArgb(255, 235, 200), 1, $true); $yy += 24 } } }
-        if ($script:hover) { $r = $script:hover.r; $g.DrawRectangle((New-Object Drawing.Pen ($C::FromArgb(200, 255, 255, 255)), 2), $r[0] - 2, $r[1] - 2, $r[2] + 4, $r[3] + 4) }
+        Draw-HoverLayer $g
         if ($script:note -and [datetime]::Now -lt $script:noteUntil) {
             $y0 = $script:VH / 2 - 120
             $g.FillRectangle((New-Object Drawing.SolidBrush ($C::FromArgb(225, 0, 0, 0))), 0, $y0, $script:VW, 240)
@@ -1416,6 +1453,10 @@ if ($env:JM_TESTVIEW -eq 'set') { foreach ($t in $SET_TABS) { $st.set_tab = $t.i
 if ($env:JM_TESTCLICK) { $st.set_tab = 'gfx'; Set-View 'set'; foreach ($t in $env:JM_TESTCLICK.Split(';')) { $a = $t.Split(','); Invoke-SettingsClick $a[0] ([double]$a[1]); Write-Log "test click $t -> $($st[$a[0]])" }; exit }   # automatic tests only
 if ($env:JM_TESTBOTS) { Write-BotList $env:JM_TESTBOTS; Write-Log 'test: bot list written'; exit }   # automatic tests only
 if ($env:JM_TESTBUILD) { if ($env:JM_TESTBUILD -eq 'tutorial') { Build-Tutorial $true } else { Build-MissionLevel $env:JM_TESTBUILD $(if ($env:JM_TESTSIDE) { $env:JM_TESTSIDE } else { 'Sith' }) ($env:JM_TESTSIDE -eq 'Republic') }; Write-FailMenu; Write-PauseMenus; Write-SaberScript; $ql = @(Set-QuietSkip); Set-DarkPath ($env:JM_TESTDARK -eq '1') $ql; Write-Log 'test: level, fail and pause screens built'; exit }   # automatic tests only: no game is started
+if ($env:JM_TESTHOVER) {   # automatic tests only: "view:id;view:id" saves hover_<id>.png with the highlight and tip drawn
+    foreach ($h in $env:JM_TESTHOVER.Split(';')) { $v, $id = $h.Split(':'); if ($v -eq 'shop') { $st.shop_tab = 'force' }; Set-View $v; $script:hover = $script:btns | Where-Object { $_.id -eq $id } | Select-Object -First 1
+        $bm = New-Object Drawing.Bitmap $script:VW, $script:VH; $gg = [Drawing.Graphics]::FromImage($bm); $gg.DrawImageUnscaled($(if ($v -eq 'shop') { $script:shopBmp } else { $script:menuBmp }), 0, 0); Draw-HoverLayer $gg; $gg.Dispose(); $bm.Save((Join-Path $DATA "hover_$id.png")) }
+    Write-Log 'test: hover pictures saved'; exit }
 if ($env:JM_TESTVIEW -eq 'shop') { foreach ($t in 'force', 'guns') { $st.shop_tab = $t; Set-View 'shop'; $script:shopBmp.Save((Join-Path $DATA "shop_test_$t.png")) }; Write-Log 'test: shop tabs saved'; exit }   # automatic tests only
 if ($env:JM_TESTSTART -eq 'char') { $form.Add_Shown({ Start-Character }) } elseif ($env:JM_TESTSTART) { $form.Add_Shown({ Start-Mode $env:JM_TESTSTART }) }   # automatic tests only: start a mode right away
 [Windows.Forms.Application]::Run($form)
