@@ -123,3 +123,23 @@ void JM_DrawHud( void ) {
 		jmTxt[3] = 1;
 	}
 }
+
+/* loading screen in our arenas: our own rules instead of the game's lines ("Duel", force rank, "saber only"),
+   which don't fit (Ania, third list). Called from CG_DrawInformation; returns 0 outside our arenas. */
+static int JM_CvarInt( const char *name ) {
+	char buf[16];
+	trap_Cvar_VariableStringBuffer( name, buf, sizeof( buf ) );
+	return atoi( buf );
+}
+
+int JM_DrawArenaInfo( int y ) {
+	int mode = JM_CvarInt( "jm_mode" ), target = JM_CvarInt( "jm_target" ), lives = JM_CvarInt( "jm_lives" );
+	const int step = 22, flags = UI_CENTER | UI_INFOFONT | UI_DROPSHADOW;
+	if ( mode != 1 && mode != 2 ) return 0;
+	UI_DrawProportionalString( 320, y, mode == 1 ? "FREE ARENA" : "DUEL ARENA", flags, colorWhite ); y += step + 6;
+	UI_DrawProportionalString( 320, y, mode == 1 ? va( "Everyone fights everyone. Get %i kills to win.", target )
+		: va( "Enemies come in waves. Defeat %i of them to win.", target ), flags, colorWhite ); y += step;
+	UI_DrawProportionalString( 320, y, va( "You have %i lives.", lives ), flags, colorWhite ); y += step;
+	UI_DrawProportionalString( 320, y, "Your weapons and Force powers from the shop are with you.", flags, colorWhite );
+	return 1;
+}

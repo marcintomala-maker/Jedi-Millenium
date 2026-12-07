@@ -10,6 +10,7 @@
 - Main menu: More Force Users and Dismemberment checkboxes under Character/Settings, smaller Difficulty/Enemies panels, title higher with "by Marcin "Durago" Tomala". Rendered offline and checked.
 - Win a Mission or Arena and you keep what you bought in the shop (a loss or quitting empties it). The shop says so.
 - Arenas: a flying rocket (and a flechette shell) blacked out the level in our on-screen code (the game's own draws them fine; tested). Their spinning in flight was the only thing that differed: they now point along their flight without spinning. Tested in a test Duel Arena: rocket and flechette fly with the level visible; the other weapons were fine before too. Bought weapons are also put on the level's list of items in use, so their look loads with the level.
+- Arena loading screens show our own rules (mode, kills to win, lives, your shop items) instead of the game's lines about Force rank and saber only, which were wrong for our arenas.
 - Arena bots: Force users no longer run from the player (the stock bots run to look for a gun when they only have a lightsaber; our arenas have none). A bot with no enemy in sight heads for the player along the map's bot routes and fights anyone it meets on the way. Not tested in the game yet.
 ## 2026-12-07 (night: Ania's tweaks)
 - Random enemies: the mercenary with the concussion rifle (exploding blue shots) is out of the Republic soldier pool.
