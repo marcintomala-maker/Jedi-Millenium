@@ -1,5 +1,22 @@
 # Changelog
 
+## 2026-12-07 (Ania's second playtest list)
+Checked without starting the game (Ania is using the computer and does the playtesting): script parse, offline builds of the level, pause screens and saber script, and the rules edits run against the OpenJK source. Nothing below was run in the game yet.
+- Use key no longer stuck. Space was "jump + tap of Use", but the game's key code never let go of a Use pressed that way, so Use stayed held: things got used on their own, the "use" pose stuck, strafing without moving forward leaned instead (the game leans while Use is held), and cutscenes started their skip by themselves. Space now presses and releases Use with its own key number. Most likely also behind the cutscenes that could not be skipped, the video cut short on Korriban and odd cutscene camera moves.
+- Settings sliders work again (a rounding bug turned every click into 0 or 1).
+- Mission start error with Skip cutscenes + limbs on (an empty enemy list in a level made the randomizer fail) fixed.
+- Tutorial starts at Kyle's Force training (yavin2) and goes to the Academy next.
+- Shop: a weapon costs 100; Force levels 100 / 200 / 300.
+- Field of view 90 is the default (also set once for existing players).
+- Free Arena: 7 bots on every map, kill target 10, 15 or 20 at random.
+- Arenas use the look from the Character screen (model, head, torso, legs, colour); it is set again after the multiplayer join screen, which picked Desann.
+- Duel Arena: you keep your own look, colour and lightsaber colours; only the enemies get team colours (rules change: needs the rules build on GitHub after a push).
+- The mission that takes your lightsaber gives back the one you chose (hilt, second saber, colours), not a plain single saber.
+- Blaster pistol: always given in missions too. In arenas it was already given (the game log shows it); it is on the mouse wheel.
+- Esc in a mission or arena: the pause screen has RESUME and MAIN MENU; MAIN MENU closes the game and our menu comes back. Save, Load, Controls and Setup are gone from it.
+- Grey Sith with white stripes: three enemy types from the original game whose looks are missing (RebornAcrobat, RebornFencer, RebornForceUser) are out of the enemy pool.
+- New setting: More Force users (Game tab): half of the swappable enemies in a mission use the Force; enemies the story needs are untouched. Offline check on Dosuun: 33 of 65 instead of 7.
+
 ## 2026-12-06 (late: death screen, checkpoints)
 - The game's own death / mission failed screen no longer flashes its Load buttons (a private copy of that screen keeps only the title and the reason).
 - No checkpoints: the game's checkpoint saves (target_autosave, which also show the checkpoint popup) are taken out of every private level copy. Tested without starting the game: the Vjun 1 copy has none left and the screen file is complete. Not tested in a running game yet (the computer was in use).

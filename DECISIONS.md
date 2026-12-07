@@ -2,6 +2,17 @@
 
 Why things are the way they are. Newest first.
 
+## 2026-12-07 (Ania's second playtest list)
+- **Playtesting is Ania's**: Claude checks with files and scripts and doesn't run the game on her computer unless nothing else can check it.
+- **Esc = pause screen with RESUME and MAIN MENU** (as in UT Millenium, the way back to our menu); MAIN MENU closes the game. No Save / Load / Controls / Setup there: our menu sets those up at each start.
+- **Duel Arena**: the player keeps their own look and lightsaber colours; enemies keep the red team colours.
+- **Shop prices**: weapon 100, Force levels 100 / 200 / 300.
+- **Field of view 90** by default.
+- **Free Arena**: always 7 bots; kill target 10, 15 or 20 at random.
+- **More Force users** (setting, off by default): 50% of the swappable mission enemies; no limit per group; cliff edges and story enemies untouched.
+- **Blaster pistol always yours**, in missions too.
+- **Enemy pool**: RebornAcrobat, RebornFencer and RebornForceUser are out (their looks don't exist in Jedi Academy; they showed grey with white stripes).
+
 
 ## 2026-12-06 (Ania's playtest list, night)
 - **Character screen = the game's own** two-step creator (character, lightsaber) with 3D models, opened in the game; our drawn screen is gone. New colours first, red saber, all saber types.
