@@ -10,6 +10,7 @@ Why things are the way they are. Newest first.
 - **Field of view 90** by default.
 - **Free Arena**: always 7 bots; kill target 10, 15 or 20 at random.
 - **More Force users** (setting, off by default): 50% of the swappable mission enemies; no limit per group; cliff edges and story enemies untouched.
+- **Enemies: Republic = the dark side ending**; Jedi keep their own lightsaber colours, the Sith side's people (cultists) look like Desann with red lightsabers.
 - **Blaster pistol always yours**, in missions too.
 - **Enemy pool**: RebornAcrobat, RebornFencer and RebornForceUser are out (their looks don't exist in Jedi Academy; they showed grey with white stripes).
 

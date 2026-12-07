@@ -15,6 +15,7 @@ Checked without starting the game (Ania is using the computer and does the playt
 - Blaster pistol: always given in missions too. In arenas it was already given (the game log shows it); it is on the mouse wheel.
 - Esc in a mission or arena: the pause screen has RESUME and MAIN MENU; MAIN MENU closes the game and our menu comes back. Save, Load, Controls and Setup are gone from it.
 - Grey Sith with white stripes: three enemy types from the original game whose looks are missing (RebornAcrobat, RebornFencer, RebornForceUser) are out of the enemy pool.
+- Enemies: Republic (Ania): the Korriban missions follow the dark side ending (the scripts that choose it first mark the light side as failed, as the game's own Taspir script does when you turn). The Sith side's people shown in place of the Jedi students now look like Desann and carry red lightsabers; the Jedi enemies keep their own colours. Offline check: the 10 Korriban script copies start with the dark-side line and are taken away again with Enemies: Sith.
 - New setting: More Force users (Game tab): half of the swappable enemies in a mission use the Force; enemies the story needs are untouched. Offline check on Dosuun: 33 of 65 instead of 7.
 
 ## 2026-12-06 (late: death screen, checkpoints)

@@ -744,7 +744,7 @@ function Start-JA($exe, $cfgName, $cfgText, $extra) {
 # game's own files) with a new list of who is where. Everything a mission needs (names, scripts, keys,
 # bosses, allies) stays as it was; only the enemy types change, and every enemy reports its death.
 # Cutscene swap (Enemies: Republic): the good guys of a mission are shown as Sith side people (Marcin's picks).
-$SWAP_PICK = @{ kyle = 'desann'; luke = 'reborn_twin'; rosh_penin = 'reborn'; rosh_penin_noforce = 'reborn'; jedi = 'cultist'; jedi2 = 'cultist'; prisoner = 'imperial' }
+$SWAP_PICK = @{ kyle = 'desann'; luke = 'reborn_twin'; rosh_penin = 'reborn'; rosh_penin_noforce = 'reborn'; jedi = 'desann'; jedi2 = 'desann'; prisoner = 'imperial' }   # Ania 2026-12-07: the Sith side's people (cultists) all look like Desann
 $SWAP_NAME = @{ kyle = 'jmky'; luke = 'jmlu'; rosh_penin = 'jm_rosh_pn'; rosh_penin_noforce = 'jm_rosh_nf'; jedi = 'jmje'; jedi2 = 'jmje2'; prisoner = 'jm_priso' }
 # Random enemies (DECISIONS 2026-12-05): every swappable enemy becomes a soldier of the chosen side, then
 # 10-20% of them (rounded up) become Force users, never more than 2 in one group. In kor1/kor2 all of them are Force users.
@@ -780,11 +780,11 @@ function Get-NpcTable {
 # our extra characters: the cutscene look-alikes and the Jedi that fight you (Enemies: Republic)
 function Write-OurNpcs {
     $nd = Join-Path $GAME 'base\ext_data\npcs'; New-Item -ItemType Directory -Force -Path $nd | Out-Null
-    $p = Join-Path $nd 'jm_swap.npc'; $ver = '// Jedi Millenium characters v4'
+    $p = Join-Path $nd 'jm_swap.npc'; $ver = '// Jedi Millenium characters v5'
     if ((Test-Path -LiteralPath $p) -and ((Get-Content -LiteralPath $p -TotalCount 1) -eq $ver)) { return }
     Get-NpcTable; $out = "$ver`r`n"
     $block = { param($name) $m = [regex]::Match($script:npcText, "(?ims)^\s*$name\s*\{([^{}]*)\}"); if ($m.Success) { $m.Groups[1].Value } }
-    foreach ($k in $SWAP_NAME.Keys) { $b = & $block $k; if (-not $b) { continue }; $b = $b -replace '(?im)^\s*customSkin\s+\S+\s*$', '' -replace '(?im)^(\s*playerModel\s+)\S+', "`${1}$($SWAP_PICK[$k])"; $out += "$($SWAP_NAME[$k])`r`n{" + $b + "}`r`n`r`n" }
+    foreach ($k in $SWAP_NAME.Keys) { $b = & $block $k; if (-not $b) { continue }; $b = $b -replace '(?im)^\s*customSkin\s+\S+\s*$', '' -replace '(?im)^(\s*playerModel\s+)\S+', "`${1}$($SWAP_PICK[$k])" -replace '(?im)^\s*saber2?Color\d?\s+\S+\s*$', ''; if ($b -match '(?im)^\s*saber\s') { $b += "`r`n`tsaberColor`tred`r`n`tsaberColor2`tred`r`n`tsaber2Color`tred`r`n" }; $out += "$($SWAP_NAME[$k])`r`n{" + $b + "}`r`n`r`n" }
     foreach ($j in $RAND.Republic.force + $RAND.Republic.elite) {
         $b = & $block ($j.Substring(4)); if (-not $b) { continue }
         $b = $b -replace '(?im)^(\s*playerTeam\s+)\S+', '${1}TEAM_ENEMY' -replace '(?im)^(\s*enemyTeam\s+)\S+', '${1}TEAM_PLAYER'
@@ -833,6 +833,24 @@ function Set-SkipCutscenes($on) {
         $dst = Join-Path $GAME ('base\' + $e.Replace('/', '\'))
         if ($on) { New-Item -ItemType Directory -Force -Path (Split-Path $dst) | Out-Null; Copy-Item -LiteralPath (Join-Path $cd $e.Replace('/', '\')) -Destination $dst -Force }
         elseif (Test-Path -LiteralPath $dst) { Remove-Item -LiteralPath $dst -Force }
+    }
+}
+# Enemies: Republic follows the dark side ending (Ania 2026-12-07). The Korriban levels choose light or dark by the
+# light-side objective (failed = dark, as the game's own taspir2/setdark script sets it). Private copies of the scripts that
+# check it first set it failed, the way setdark does; with Enemies: Sith the copies are taken away again.
+# Run after Set-SkipCutscenes: a script that is also a skip copy gets the line on top of that copy.
+$DARK_SCRIPTS = @('scripts/kor1/intro.ibi', 'scripts/kor1/memad.ibi', 'scripts/kor1/spawn_ambush1.ibi', 'scripts/kor1/spawn_npc13.ibi', 'scripts/kor1/spawn_npc14.ibi', 'scripts/kor1/spawn_npc6.ibi',
+    'scripts/kor2/encounter1.ibi', 'scripts/kor2/master.ibi', 'scripts/kor2/start.ibi', 'scripts/kor2/stormtroopers.ibi')
+function Set-DarkPath($on, $skipList) {
+    foreach ($e in $DARK_SCRIPTS) {
+        $dst = Join-Path $GAME ('base\' + $e.Replace('/', '\'))
+        if (-not $on) { if ((Test-Path -LiteralPath $dst) -and $skipList -notcontains $e) { Remove-Item -LiteralPath $dst -Force }; continue }
+        $b = $(if ($skipList -contains $e -and (Test-Path -LiteralPath $dst)) { [IO.File]::ReadAllBytes($dst) } else { [JM]::Raw($e) })
+        $ms = New-Object IO.MemoryStream; $w = New-Object IO.BinaryWriter($ms); $w.Write($b, 0, 8)
+        $w.Write([int]26); $w.Write([int]2); $w.Write([byte]0)   # set SET_OBJECTIVE_FAILED "LIGHTSIDE_OBJ"
+        foreach ($s in 'SET_OBJECTIVE_FAILED', 'LIGHTSIDE_OBJ') { $sb = [Text.Encoding]::ASCII.GetBytes($s + [char]0); $w.Write([int]4); $w.Write([int]$sb.Length); $w.Write($sb) }
+        $w.Write($b, 8, $b.Length - 8); $w.Flush()
+        New-Item -ItemType Directory -Force -Path (Split-Path $dst) | Out-Null; [IO.File]::WriteAllBytes($dst, $ms.ToArray())
     }
 }
 # Realistic lightsabers: every lightsaber of the game (ext_data/sabers/*.sab, private copies) does 30x damage, for you and the enemies
@@ -1105,6 +1123,7 @@ function Start-Mode($mode) {
         $char = Get-CharArgs $mode
         if ($env:JM_TESTMAP -and $mode -eq 'mission') { $map = $env:JM_TESTMAP }   # automatic tests only
         Set-SkipCutscenes ([bool]$st.skipcin)
+        try { $sl = @(Get-Content -LiteralPath (Join-Path $DATA 'Cache\skipcin\list.txt') -ErrorAction SilentlyContinue); Set-DarkPath ($mode -eq 'mission' -and $side -eq 'Republic') $sl } catch { Write-Log "dark side ending: $_" }
         try { Set-FailReports } catch { Write-Log "fail reports: $_" }
         try { Write-FailMenu } catch { Write-Log "fail screen: $_" }
         try { Write-PauseMenus } catch { Write-Log "pause screen: $_" }
@@ -1291,7 +1310,7 @@ Write-Log 'menu up'
 if ($env:JM_TESTBRIEF) { $script:pick = Get-ArenaPick $env:JM_TESTBRIEF; Set-View 'brief'; $script:briefBmp.Save((Join-Path $DATA 'brief_test.png')); Write-Log 'test: arena briefing saved' }   # automatic tests only
 if ($env:JM_TESTVIEW -eq 'set') { foreach ($t in $SET_TABS) { $st.set_tab = $t.id; Set-View 'set'; $script:setBmp.Save((Join-Path $DATA "set_test_$($t.id).png")) }; $script:menuBmp.Save((Join-Path $DATA 'menu_test.png')); Write-Log 'test: settings tabs saved'; exit }   # automatic tests only
 if ($env:JM_TESTCLICK) { $st.set_tab = 'gfx'; Set-View 'set'; foreach ($t in $env:JM_TESTCLICK.Split(';')) { $a = $t.Split(','); Invoke-SettingsClick $a[0] ([double]$a[1]); Write-Log "test click $t -> $($st[$a[0]])" }; exit }   # automatic tests only
-if ($env:JM_TESTBUILD) { Build-MissionLevel $env:JM_TESTBUILD 'Sith' $false; Write-FailMenu; Write-PauseMenus; Write-SaberScript; Write-Log 'test: level, fail and pause screens built'; exit }   # automatic tests only: no game is started
+if ($env:JM_TESTBUILD) { Build-MissionLevel $env:JM_TESTBUILD 'Sith' $false; Write-FailMenu; Write-PauseMenus; Write-SaberScript; Set-DarkPath ($env:JM_TESTDARK -eq '1') @(); Write-Log 'test: level, fail and pause screens built'; exit }   # automatic tests only: no game is started
 if ($env:JM_TESTVIEW -eq 'shop') { foreach ($t in 'force', 'guns') { $st.shop_tab = $t; Set-View 'shop'; $script:shopBmp.Save((Join-Path $DATA "shop_test_$t.png")) }; Write-Log 'test: shop tabs saved'; exit }   # automatic tests only
 if ($env:JM_TESTSTART -eq 'char') { $form.Add_Shown({ Start-Character }) } elseif ($env:JM_TESTSTART) { $form.Add_Shown({ Start-Mode $env:JM_TESTSTART }) }   # automatic tests only: start a mode right away
 [Windows.Forms.Application]::Run($form)
