@@ -836,6 +836,48 @@ function Set-SkipCutscenes($on) {
         elseif (Test-Path -LiteralPath $dst) { Remove-Item -LiteralPath $dst -Force }
     }
 }
+# Quiet cutscene skip (Ania 2026-12-07): the game's own skip (Space) freezes the picture, shows "Skipping..." and stops the
+# voices, but only when the game's "developer" switch is off. We keep it on in single player, because the enemy death and
+# mission-failed notes only reach the log file with it. So private copies of every script that switches the camera on and off
+# turn it off while the camera is on and back on before the camera goes off.
+# Scripts can't type game commands; the one way out is the menu command ("uimenu jm_dev;..."): the game ignores the menu
+# part during a cutscene and runs the rest. Should it ever run outside one, jm_dev only closes itself.
+function Edit-QuietSkip([byte[]]$b) {
+    $blk = { param($id, $strs) $o = New-Object IO.MemoryStream; $w = New-Object IO.BinaryWriter($o); $w.Write([int]$id); $w.Write([int]$strs.Count); $w.Write([byte]0); foreach ($s in $strs) { $sb = [Text.Encoding]::ASCII.GetBytes($s + [char]0); $w.Write([int]4); $w.Write([int]$sb.Length); $w.Write($sb) }; $w.Flush(); , $o.ToArray() }
+    $off = & $blk 26 @('SET_MENU_SCREEN', 'jm_dev;set developer 0')
+    $on = & $blk 26 @('SET_MENU_SCREEN', 'jm_dev;set developer 1')
+    $wt = New-Object IO.MemoryStream; $w = New-Object IO.BinaryWriter($wt); $w.Write([int]23); $w.Write([int]1); $w.Write([byte]0); $w.Write([int]6); $w.Write([int]4); $w.Write([single]50); $w.Flush(); $wait = $wt.ToArray()   # wait 50: the command runs while the camera is still on
+    $ms = New-Object IO.MemoryStream; $ms.Write($b, 0, 8); $p = 8; $hit = $false
+    while ($p -lt $b.Length) {
+        $start = $p; $id = [BitConverter]::ToInt32($b, $p); $n = [BitConverter]::ToInt32($b, $p + 4); $p += 9; $f0 = $null
+        for ($i = 0; $i -lt $n; $i++) {
+            $ty = [BitConverter]::ToInt32($b, $p); $sz = [BitConverter]::ToInt32($b, $p + 4); $p += 8
+            if ($ty -eq 6 -and $i -eq 0) { $f0 = [BitConverter]::ToSingle($b, $p) }
+            $p += $sz
+        }
+        if ($id -eq 35 -and $f0 -eq 63) { $ms.Write($on, 0, $on.Length); $ms.Write($wait, 0, $wait.Length); $hit = $true }   # camera off
+        $ms.Write($b, $start, $p - $start)
+        if ($id -eq 35 -and $f0 -eq 62) { $ms.Write($off, 0, $off.Length); $hit = $true }   # camera on
+    }
+    if ($hit) { , $ms.ToArray() } else { $null }
+}
+function Set-QuietSkip {
+    $cd = Join-Path $DATA 'Cache\quietskip'; $list = Join-Path $cd 'list_v2.txt'
+    if (-not (Test-Path -LiteralPath $list)) {
+        if (Test-Path -LiteralPath $cd) { Remove-Item -LiteralPath $cd -Recurse -Force }
+        New-Item -ItemType Directory -Force -Path $cd | Out-Null; $names = @()
+        foreach ($e in [JM]::Entries('scripts/')) {
+            if ($e -notmatch '\.ibi$') { continue }; $nb = Edit-QuietSkip ([JM]::Raw($e)); if (-not $nb) { continue }
+            $dst = Join-Path $cd $e.Replace('/', '\'); New-Item -ItemType Directory -Force -Path (Split-Path $dst) | Out-Null; [IO.File]::WriteAllBytes($dst, $nb); $names += $e
+        }
+        Set-Content -LiteralPath $list -Value $names -Encoding ASCII; Write-Log "quiet skip: $($names.Count) cutscene scripts prepared"
+    }
+    $names = @(Get-Content -LiteralPath $list)
+    foreach ($e in $names) { $dst = Join-Path $GAME ('base\' + $e.Replace('/', '\')); New-Item -ItemType Directory -Force -Path (Split-Path $dst) | Out-Null; Copy-Item -LiteralPath (Join-Path $cd $e.Replace('/', '\')) -Destination $dst -Force }
+    $ud = Join-Path $GAME 'base\ui'; New-Item -ItemType Directory -Force -Path $ud | Out-Null
+    [IO.File]::WriteAllText((Join-Path $ud 'jm_dev.menu'), "{`r`nmenuDef`r`n{`r`nname `"jm_dev`"`r`nfullScreen 0`r`nrect 0 0 640 480`r`nvisible 1`r`nonOpen { uiScript closeingame }`r`n}`r`n}`r`n", [Text.Encoding]::ASCII)
+    $names
+}
 # Enemies: Republic follows the dark side ending (Ania 2026-12-07). The Korriban levels choose light or dark by the
 # light-side objective (failed = dark, as the game's own taspir2/setdark script sets it). Private copies of the scripts that
 # check it first set it failed, the way setdark does; with Enemies: Sith the copies are taken away again.
@@ -1021,7 +1063,7 @@ function Write-Briefing($map, $mode, $swap, $after, $map0 = 'map') {
     $open = $(if ($voice) { "stopVoice playVoice `"$voice`"" } else { 'stopVoice' })
     $menu = "{`r`nmenuDef {`r`nname `"jm_brief`" fullScreen 1 rect 0 0 640 480 visible 1 focusColor 1 1 1 1`r`nonOpen { $open }`r`nonESC { $go }`r`nonAccept { $go }`r`n" + ($items -join "`r`n") + "`r`n}`r`n}`r`n"
     [IO.File]::WriteAllText((Join-Path $ud 'jm_brief.menu'), $menu, $l1)
-    Write-MenuList @('jm_brief')
+    Write-MenuList @('jm_brief', 'jm_dev')
 }
 # The game's own death / mission failed screen shows Load buttons for a moment before the menu closes the game (Ania): a
 # private copy of that screen (from your install) keeps only its title and the reason.
@@ -1131,7 +1173,8 @@ function Start-Mode($mode) {
         $char = Get-CharArgs $mode
         if ($env:JM_TESTMAP -and $mode -eq 'mission') { $map = $env:JM_TESTMAP }   # automatic tests only
         Set-SkipCutscenes $false   # the Skip cutscenes setting is gone (Ania 2026-12-07: Space skips one); this takes away old copies
-        try { $sl = @(Get-Content -LiteralPath (Join-Path $DATA 'Cache\skipcin\list.txt') -ErrorAction SilentlyContinue); Set-DarkPath ($mode -eq 'mission' -and $side -eq 'Republic') $sl } catch { Write-Log "dark side ending: $_" }
+        $sl = @(); try { $sl = @(Set-QuietSkip) } catch { Write-Log "quiet skip: $_" }
+        try { Set-DarkPath ($mode -eq 'mission' -and $side -eq 'Republic') $sl } catch { Write-Log "dark side ending: $_" }
         try { Set-FailReports } catch { Write-Log "fail reports: $_" }
         try { Write-FailMenu } catch { Write-Log "fail screen: $_" }
         try { Write-PauseMenus } catch { Write-Log "pause screen: $_" }
@@ -1158,7 +1201,7 @@ function Start-Mode($mode) {
     } else {
         if (-not $script:pick -or $script:pick.mode -ne $mode) { $script:pick = Get-ArenaPick $mode }; $map = $script:pick.map; $skill = $diff + 2   # bot skill 2-5 from Difficulty
         $sz = Get-ScreenSize
-        foreach ($u in 'menus.txt', 'jm_brief.menu', 'jm_char.menu', 'jm_saber.menu') { $up = Join-Path $GAME "base\ui\$u"; if (Test-Path -LiteralPath $up) { Remove-Item -LiteralPath $up -Force } }   # the mission briefing's private menu files are single player only
+        foreach ($u in 'menus.txt', 'jm_brief.menu', 'jm_char.menu', 'jm_saber.menu', 'jm_dev.menu') { $up = Join-Path $GAME "base\ui\$u"; if (Test-Path -LiteralPath $up) { Remove-Item -LiteralPath $up -Force } }   # the mission briefing's private menu files are single player only
         # our multiplayer rules (Mod\jm_rules.pk3, built from Rules/): owned weapons and powers, kill target, lives, Duel Arena waves
         $pk = Join-Path $DATA 'Mod\jm_rules.pk3'; $useRules = Test-Path -LiteralPath $pk
         if ($useRules) {
@@ -1319,7 +1362,7 @@ if ($env:JM_TESTBRIEF) { $script:pick = Get-ArenaPick $env:JM_TESTBRIEF; Set-Vie
 if ($env:JM_TESTVIEW -eq 'set') { foreach ($t in $SET_TABS) { $st.set_tab = $t.id; Set-View 'set'; $script:setBmp.Save((Join-Path $DATA "set_test_$($t.id).png")) }; $script:menuBmp.Save((Join-Path $DATA 'menu_test.png')); Write-Log 'test: settings tabs saved'; exit }   # automatic tests only
 if ($env:JM_TESTCLICK) { $st.set_tab = 'gfx'; Set-View 'set'; foreach ($t in $env:JM_TESTCLICK.Split(';')) { $a = $t.Split(','); Invoke-SettingsClick $a[0] ([double]$a[1]); Write-Log "test click $t -> $($st[$a[0]])" }; exit }   # automatic tests only
 if ($env:JM_TESTBOTS) { Write-BotList $env:JM_TESTBOTS; Write-Log 'test: bot list written'; exit }   # automatic tests only
-if ($env:JM_TESTBUILD) { if ($env:JM_TESTBUILD -eq 'tutorial') { Build-Tutorial $true } else { Build-MissionLevel $env:JM_TESTBUILD $(if ($env:JM_TESTSIDE) { $env:JM_TESTSIDE } else { 'Sith' }) ($env:JM_TESTSIDE -eq 'Republic') }; Write-FailMenu; Write-PauseMenus; Write-SaberScript; Set-DarkPath ($env:JM_TESTDARK -eq '1') @(); Write-Log 'test: level, fail and pause screens built'; exit }   # automatic tests only: no game is started
+if ($env:JM_TESTBUILD) { if ($env:JM_TESTBUILD -eq 'tutorial') { Build-Tutorial $true } else { Build-MissionLevel $env:JM_TESTBUILD $(if ($env:JM_TESTSIDE) { $env:JM_TESTSIDE } else { 'Sith' }) ($env:JM_TESTSIDE -eq 'Republic') }; Write-FailMenu; Write-PauseMenus; Write-SaberScript; $ql = @(Set-QuietSkip); Set-DarkPath ($env:JM_TESTDARK -eq '1') $ql; Write-Log 'test: level, fail and pause screens built'; exit }   # automatic tests only: no game is started
 if ($env:JM_TESTVIEW -eq 'shop') { foreach ($t in 'force', 'guns') { $st.shop_tab = $t; Set-View 'shop'; $script:shopBmp.Save((Join-Path $DATA "shop_test_$t.png")) }; Write-Log 'test: shop tabs saved'; exit }   # automatic tests only
 if ($env:JM_TESTSTART -eq 'char') { $form.Add_Shown({ Start-Character }) } elseif ($env:JM_TESTSTART) { $form.Add_Shown({ Start-Mode $env:JM_TESTSTART }) }   # automatic tests only: start a mode right away
 [Windows.Forms.Application]::Run($form)
