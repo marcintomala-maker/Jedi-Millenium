@@ -15,6 +15,13 @@ public static class JM {
   [System.Runtime.InteropServices.DllImport("user32.dll")] public static extern bool SetProcessDPIAware(); [System.Runtime.InteropServices.DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr h, int c);
   public static void Open(string baseDir){ foreach(var f in Directory.GetFiles(baseDir,"assets*.pk3")){ var z=ZipFile.OpenRead(f); foreach(var e in z.Entries) idx[e.FullName.ToLower()]=e; } }
   public static byte[] Raw(string p){ var e=idx[p.ToLower()]; using(var s=e.Open()) using(var m=new MemoryStream()){ s.CopyTo(m); return m.ToArray(); } }
+  // Screen brightness (Ania 2026-12-07): the game raises the screen's brightness curve and puts it back only when it closes by itself.
+  // When our menu ends a game (end of a mission) the curve stayed bright, so the menu keeps the curve from before the game and puts it back.
+  [System.Runtime.InteropServices.DllImport("user32.dll")] static extern IntPtr GetDC(IntPtr h); [System.Runtime.InteropServices.DllImport("user32.dll")] static extern int ReleaseDC(IntPtr h, IntPtr dc);
+  [System.Runtime.InteropServices.DllImport("gdi32.dll")] static extern bool GetDeviceGammaRamp(IntPtr dc, ushort[] r); [System.Runtime.InteropServices.DllImport("gdi32.dll")] static extern bool SetDeviceGammaRamp(IntPtr dc, ushort[] r);
+  static ushort[] gamma;
+  public static void SaveGamma(){ var r=new ushort[768]; var dc=GetDC(IntPtr.Zero); bool ok=GetDeviceGammaRamp(dc,r); ReleaseDC(IntPtr.Zero,dc); if(!ok) return; if(r[128]>36000||r[384]>36000||r[640]>36000){ for(int i=0;i<256;i++){ r[i]=r[i+256]=r[i+512]=(ushort)(i*257); } } gamma=r; }   // a curve left bright by an earlier game becomes the normal one
+  public static void RestoreGamma(){ if(gamma==null) return; var dc=GetDC(IntPtr.Zero); SetDeviceGammaRamp(dc,gamma); ReleaseDC(IntPtr.Zero,dc); }
   public static bool Has(string p){ return idx.ContainsKey(p.ToLower()); }
   public static string[] Entries(string prefix){ var l=new List<string>(); foreach(var k in idx.Keys) if(k.StartsWith(prefix)) l.Add(k); l.Sort(); return l.ToArray(); }
   public static Bitmap Load(string p){
@@ -745,6 +752,7 @@ function Start-JA($exe, $cfgName, $cfgText, $extra) {
     foreach ($f in 'base\qconsole.log', 'base\games.log') { $p = Join-Path $GAME $f; if (Test-Path -LiteralPath $p) { Remove-Item -LiteralPath $p } }
     $home2 = ''; if ($exe -eq 'jamp.exe') { $home2 = '+set fs_homepath "' + $GAME + '" ' }
     $args = "+set fs_cdpath `"$JA`" +set fs_basepath `"$GAME`" $home2$(if ($exe -eq 'jasp.exe') { "+set r_mode -1 +set r_customwidth $($s[0]) +set r_customheight $($s[1]) +set r_fullscreen $(1 - $st.windowed)" } else { '+set r_mode 4 +set r_fullscreen 0' }) +exec $cfgName"
+    try { [JM]::SaveGamma() } catch { }
     Write-Log "start $exe $args"
     $env:__COMPAT_LAYER = 'HighDpiAware'
     $p = Start-Process -FilePath (Join-Path $GAME $exe) -WorkingDirectory $GAME -ArgumentList $args -PassThru
@@ -1266,7 +1274,7 @@ function Save-ScreenShot {
 function Read-New($file) { if (-not (Test-Path -LiteralPath $file)) { return '' }; $fs = [IO.File]::Open($file, 'Open', 'Read', 'ReadWrite'); try { if ($fs.Length -le $script:run.seen) { return '' }; $fs.Position = $script:run.seen; $sr = New-Object IO.StreamReader($fs); $t = $sr.ReadToEnd(); $script:run.seen = $fs.Length; $t } finally { $fs.Close() } }
 function Watch-Game {
     $gm = $script:run; if (-not $gm) { return }
-    if ($gm.mode -eq 'char') { if ($gm.p.HasExited) { $script:run = $null; Read-CharChoice; Set-View 'menu'; $form.Show(); [void][JM]::ShowWindow($form.Handle, 5); $form.Activate(); if ($st.music) { $music.Play() } }; return }
+    if ($gm.mode -eq 'char') { if ($gm.p.HasExited) { $script:run = $null; try { [JM]::RestoreGamma() } catch { }; Read-CharChoice; Set-View 'menu'; $form.Show(); [void][JM]::ShowWindow($form.Handle, 5); $form.Activate(); if ($st.music) { $music.Play() } }; return }
     if ($gm.mode -in 'ffa', 'duel') {
         $t = Read-New (Join-Path $GAME 'base\games.log')
         if ($gm.rules) { $gm.kills += [regex]::Matches($t, 'JM_Kill: ').Count; foreach ($em in [regex]::Matches($t, 'JM_(?:Kill|End): .*earned (\d+)')) { $gm.earned = [int]$em.Groups[1].Value }; if ($t -match 'JM_End: (won|lost)') { $gm.won = ($Matches[1] -eq 'won'); $gm.died = -not $gm.won }; if ($t -match 'JM_End: won.* secret') { $gm.secretWon = $true } }   # our rules count the kills that pay
@@ -1294,7 +1302,7 @@ function Watch-Game {
     if ($gm.p.HasExited) { End-Game }
 }
 function End-Game {
-    $gm = $script:run; $script:run = $null
+    $gm = $script:run; $script:run = $null; try { [JM]::RestoreGamma() } catch { }
     $earn = 0; $rows = @(); $title = 'GAME OVER'; $tc = $WHITE
     if ($gm.mode -in 'ffa', 'duel') {
         if ($gm.rules) { $earn += $gm.earned }   # our rules rolled the money (it was shown in the game)
