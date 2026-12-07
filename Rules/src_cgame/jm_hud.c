@@ -4,6 +4,7 @@
    ("kills target lives maxLives wave money", one server in the same game).
    Layout from the approved mockup (Tools/hud_mockup.py), in 640x480 units. */
 #include "cg_local.h"
+#include "ui/ui_public.h"
 
 /* the game's join screen (player setup) flashed up for a moment before every arena match: the player joins a team
    from our start file anyway, so in our arenas the screen code doesn't open it (cg_local.h points the game's calls here) */
