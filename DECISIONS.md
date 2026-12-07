@@ -2,6 +2,11 @@
 
 Why things are the way they are. Newest first.
 
+## 2026-12-07 (night: Ania's tweaks)
+- **No concussion rifle mercenary** in the random enemies (too strong).
+- **No Skip cutscenes setting**: Space skips; More Force users on by default.
+- **Enemies: Republic look rules apply to the Tutorial too**; the protocol droid becomes the Imperial protocol droid (Republic only, Claude's reading).
+
 ## 2026-12-07 (Ania's second playtest list)
 - **Playtesting is Ania's**: Claude checks with files and scripts and doesn't run the game on her computer unless nothing else can check it.
 - **Esc = pause screen with RESUME and MAIN MENU** (as in UT Millenium, the way back to our menu); MAIN MENU closes the game. No Save / Load / Controls / Setup there: our menu sets those up at each start.

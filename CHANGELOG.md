@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-07 (night: Ania's tweaks)
+- Random enemies: the mercenary with the concussion rifle (exploding blue shots) is out of the Republic soldier pool.
+- Skip cutscenes setting removed (Space skips a cutscene); old private script copies are cleaned up at the next start.
+- More Force users is on by default (also switched on once for existing players).
+- Enemies: Republic in the Tutorial too: Kyle, Luke and Rosh are shown as their Sith-side look-alikes, as in missions; the briefing speaker as well.
+- Enemies: Republic: the protocol droid is the game's own black Imperial protocol droid (same body, so its scenes still work), in levels and on the briefing.
+- Offline checks: the Tutorial level copy has 8 look-alikes (Kyle, Luke, Rosh); a Republic t1_sour copy has 2 Imperial droids and no concussion mercenary. Nothing run in the game.
+
 ## 2026-12-07 (Ania's second playtest list)
 Checked without starting the game (Ania is using the computer and does the playtesting): script parse, offline builds of the level, pause screens and saber script, and the rules edits run against the OpenJK source. Nothing below was run in the game yet.
 - Use key no longer stuck. Space was "jump + tap of Use", but the game's key code never let go of a Use pressed that way, so Use stayed held: things got used on their own, the "use" pose stuck, strafing without moving forward leaned instead (the game leans while Use is held), and cutscenes started their skip by themselves. Space now presses and releases Use with its own key number. Most likely also behind the cutscenes that could not be skipped, the video cut short on Korriban and odd cutscene camera moves.
