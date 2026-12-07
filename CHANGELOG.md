@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-07 (Ania's fourth list)
+- The Academy interlude (t1_inter, only a cutscene) is no longer a mission.
+- No pre-rendered videos play at all (mission start videos included). Checked offline: none of the 154 prepared scripts has a video left.
+- Mid-air spawn points (where a Force user jumps in) only get Force users, so no soldier falls to its death there. Checked offline on every mission level: such spots found in t2_rogue (2), t3_stamp (1), vjun3 (8), taspir1 (1). Not played.
+- Default Brightness is 8 (existing players too).
+- NVIDIA overlay popup at game start: for the first minute the menu puts the game back in front when it is minimized or the overlay is in front. Not tested with the overlay.
+- A won mission now ends with our MISSION CLEARED screen: the game's own story screen and mission choice no longer come up (the level's end loads the Academy, which the menu catches, as in the Tutorial). Checked offline that the level copies are changed; not played to the end.
 ## 2026-12-07 (Ania's third list)
 - Missions without More Force users: 15-25% of the swappable enemies are Force users (was 10-20%).
 - Shop: help text "Click to buy or refund an upgrade or weapon." and the keep-until-you-die line, centred and bigger. Force level circles: the mouse shows the game's own blue button glow (gfx/menus/menu_buttonback) behind them; a level whose level before it isn't bought (level 3 before level 2) is nearly black and can't be clicked. Rendered offline and checked.

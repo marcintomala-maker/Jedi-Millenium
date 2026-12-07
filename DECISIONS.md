@@ -2,6 +2,13 @@
 
 Why things are the way they are. Newest first.
 
+## 2026-12-07 (Ania's fourth list)
+- **No pre-rendered videos** (Ania): the private script copies leave out every video command (replaces the start-video rule below).
+- **t1_inter is out of the mission pool**: it is the Academy interlude, only a cutscene.
+- **Mid-air spawn points stay Force users**: where the game's own Force user appears with nothing solid within 384 units below (read from the level's blocks), only a Force user may appear. Curved floors are not blocks, so a few ground spots count too; that only adds a few Force users.
+- **Won missions end in the Academy**: the tier missions' end opens the game's own story and mission-choice screens ("+ingameMissionSelect"); our level copy loads academy2 instead, which the menu catches.
+- **NVIDIA overlay**: for the first minute of a game the menu puts the game back in front if it is minimized or the NVIDIA overlay is in front. A player who Alt-Tabs out in that minute is put back too.
+- **Default Brightness 8** (set once for existing players too).
 ## 2026-12-07 (Ania's third list)
 - **Cutscene skip goes through the video command** ("inGameCinematic jm_none;set developer 0"), not the menu command: a menu that opens when a camera is already off pauses the game.
 - **Mission start videos** play at the start of the opening cutscene (moved inside the level scripts' copies), not before the level: the game stops a full-screen video started before a level.

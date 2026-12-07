@@ -13,6 +13,10 @@ using System; using System.IO; using System.IO.Compression; using System.Drawing
 public static class JM {
   static Dictionary<string,ZipArchiveEntry> idx = new Dictionary<string,ZipArchiveEntry>();
   [System.Runtime.InteropServices.DllImport("user32.dll")] public static extern bool SetProcessDPIAware(); [System.Runtime.InteropServices.DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr h, int c);
+  [System.Runtime.InteropServices.DllImport("user32.dll")] static extern IntPtr GetForegroundWindow(); [System.Runtime.InteropServices.DllImport("user32.dll")] public static extern bool IsIconic(IntPtr h); [System.Runtime.InteropServices.DllImport("user32.dll")] static extern bool SetForegroundWindow(IntPtr h);
+  [System.Runtime.InteropServices.DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid); [System.Runtime.InteropServices.DllImport("user32.dll")] static extern void keybd_event(byte k, byte s, int f, IntPtr e);
+  public static int ForegroundPid(){ uint p; GetWindowThreadProcessId(GetForegroundWindow(), out p); return (int)p; }
+  public static void BringBack(IntPtr h){ if(IsIconic(h)) ShowWindow(h,9); keybd_event(0x12,0,0,IntPtr.Zero); SetForegroundWindow(h); keybd_event(0x12,0,2,IntPtr.Zero); }   // a tapped Alt lets a background program hand focus back
   public static void Open(string baseDir){ foreach(var f in Directory.GetFiles(baseDir,"assets*.pk3")){ var z=ZipFile.OpenRead(f); foreach(var e in z.Entries) idx[e.FullName.ToLower()]=e; } }
   public static byte[] Raw(string p){ var e=idx[p.ToLower()]; using(var s=e.Open()) using(var m=new MemoryStream()){ s.CopyTo(m); return m.ToArray(); } }
   // Screen brightness (Ania 2026-12-07): the game raises the screen's brightness curve and puts it back only when it closes by itself.
@@ -75,13 +79,14 @@ public class JMForm : Form { public JMForm(){ DoubleBuffered=true; SetStyle(Cont
 
 # ---------------------------------------------------------------- stats
 $STATS = Join-Path $DATA 'stats.txt'
-$st = @{ credits = 0; k_force = 0; k_soldier = 0; k_droid = 0; w_mission = 0; w_arena = 0; w_duel = 0; diff = 1; enemy = 'Sith'; buy_w = 0; buy_f = ''; ch_model = 'jedi_zf'; ch_head = 'head_b1'; ch_torso = 'torso_b1'; ch_lower = 'lower_b1'; ch_r = 255; ch_g = 255; ch_b = 255; saber_color = 'orange'; saber = 'single_1'; off_m = ''; off_f = ''; off_d = ''; music = 1; windowed = 0; skipcin = 0; realsaber = 0; morefu = 0; pool_v = 0; set_tab = 'game'; limbs = 1; subs = 1; fov = 90; res = 'desktop'; dist = 1; gamma = 10; glow = 1; shadows = 2; vsync = 0; fps = 85; vol = 5; mvol = 3; vvol = 10; sens = 5; invert = 0; shop_tab = 'force'; saber_type = 'single'; saber2 = ''; saber2_color = 'yellow' }
+$st = @{ credits = 0; k_force = 0; k_soldier = 0; k_droid = 0; w_mission = 0; w_arena = 0; w_duel = 0; diff = 1; enemy = 'Sith'; buy_w = 0; buy_f = ''; ch_model = 'jedi_zf'; ch_head = 'head_b1'; ch_torso = 'torso_b1'; ch_lower = 'lower_b1'; ch_r = 255; ch_g = 255; ch_b = 255; saber_color = 'orange'; saber = 'single_1'; off_m = ''; off_f = ''; off_d = ''; music = 1; windowed = 0; skipcin = 0; realsaber = 0; morefu = 0; pool_v = 0; set_tab = 'game'; limbs = 1; subs = 1; fov = 90; res = 'desktop'; dist = 1; gamma = 8; glow = 1; shadows = 2; vsync = 0; fps = 85; vol = 5; mvol = 3; vvol = 10; sens = 5; invert = 0; shop_tab = 'force'; saber_type = 'single'; saber2 = ''; saber2_color = 'yellow' }
 if (Test-Path -LiteralPath $STATS) { foreach ($l in Get-Content -LiteralPath $STATS) { $kv = $l.Split('=', 2); if ($kv.Count -eq 2) { $st[$kv[0]] = $kv[1] } } }
 foreach ($k in 'credits', 'k_force', 'k_soldier', 'k_droid', 'w_mission', 'w_arena', 'w_duel', 'diff', 'buy_w', 'ch_r', 'ch_g', 'ch_b', 'music', 'windowed', 'skipcin', 'realsaber', 'morefu', 'pool_v', 'limbs', 'subs', 'fov', 'dist', 'gamma', 'glow', 'shadows', 'vsync', 'fps', 'vol', 'mvol', 'vvol', 'sens', 'invert') { $st[$k] = [int]$st[$k] }
 # new defaults for players who already have a stats file (Ania 2026-12-06/07): field of view 90; More Force users on, then off again with subtitles on (third list)
 if ([int]$st.set_v -lt 1) { $st.fov = 90; $st.set_v = 1 }
 if ([int]$st.set_v -lt 2) { $st.morefu = 1; $st.set_v = 2 }
 if ([int]$st.set_v -lt 3) { $st.morefu = 0; $st.subs = 1; $st.set_v = 3 }
+if ([int]$st.set_v -lt 4) { $st.gamma = 8; $st.set_v = 4 }   # fourth list: Brightness 8
 $st.Remove('weapons'); $st.Remove('force')   # old test keys, replaced by the Shop's buy_w / buy_f
 function Save-Stats { Set-Content -LiteralPath $STATS -Value ($st.Keys | Sort-Object | ForEach-Object { "$_=$($st[$_])" }) -Encoding ASCII }
 
@@ -109,7 +114,7 @@ try { $music.Open([Uri](Get-Cached 'music/t2_dpred/impbaseb_action.mp3')); $musi
 # ---------------------------------------------------------------- layout (600 x 1000 design units)
 $LW = 600; $LH = 1000
 $DIFFS = @('Padawan', 'Jedi', 'Jedi Knight', 'Jedi Master')
-$MISSIONS = @('t1_fatal', 't1_inter', 't1_rail', 't1_sour', 't1_surprise', 't2_dpred', 't2_rancor', 't2_rogue', 't2_wedge',
+$MISSIONS = @('t1_fatal', 't1_rail', 't1_sour', 't1_surprise', 't2_dpred', 't2_rancor', 't2_rogue', 't2_wedge',
     't3_byss', 't3_hevil', 't3_rift', 't3_stamp', 'hoth2', 'hoth3', 'vjun1', 'vjun2', 'vjun3', 'taspir1', 'kor1', 'kor2', 't3_bounty', 't1_danger')
 $FFA = @('mp/ffa1', 'mp/ffa2', 'mp/ffa3', 'mp/ffa4', 'mp/ffa5')
 $DUEL = 1..10 | ForEach-Object { "mp/duel$_" }
@@ -912,10 +917,7 @@ function Set-SkipCutscenes($on) {
 # Scripts can't type game commands; the way out is the video command ("inGameCinematic jm_none;..."): there is no video jm_none,
 # so the game only notes that in its log and runs the rest. (Third list: the menu command used first froze Nar Kreeta when its
 # skip ended the cutscene before the command ran: outside a cutscene that command opens a menu and pauses the game.)
-# Missions that open with a video (Ania, third list: the video first, then the game). The game's own scripts start it a few
-# seconds into the cutscene; the level scripts' copies start it instead the moment the cutscene camera comes on (Edit-QuietSkip).
-# (Playing it before the level loads was tried: the game ends a video started that way at once.)
-$START_VIDEO = @{ hoth2 = 'ja05'; kor1 = 'ja10'; t1_danger = 'ja04'; t2_wedge = 'ja06'; taspir1 = 'ja09'; vjun1 = 'ja07' }
+# Videos (Ania, fourth list): none are played. The private script copies leave out every video command (Edit-QuietSkip).
 function Edit-QuietSkip([byte[]]$b) {    $blk = { param($id, $strs) $o = New-Object IO.MemoryStream; $w = New-Object IO.BinaryWriter($o); $w.Write([int]$id); $w.Write([int]$strs.Count); $w.Write([byte]0); foreach ($s in $strs) { $sb = [Text.Encoding]::ASCII.GetBytes($s + [char]0); $w.Write([int]4); $w.Write([int]$sb.Length); $w.Write($sb) }; $w.Flush(); , $o.ToArray() }
     $off = & $blk 26 @('SET_VIDEO_PLAY', 'jm_none;set developer 0')
     $on = & $blk 26 @('SET_VIDEO_PLAY', 'jm_none;set developer 1')
@@ -930,21 +932,18 @@ function Edit-QuietSkip([byte[]]$b) {    $blk = { param($id, $strs) $o = New-Obj
         }
         $bl += , @($id, $f0, $s0, $s1, $start, ($p - $start))
     }
-    # A mission's opening video (in the same script as its first cutscene camera) moves to where that camera comes on.
-    $vid = $null; if (@($bl | Where-Object { $_[0] -eq 35 -and $_[1] -eq 62 }).Count) { $vb = $bl | Where-Object { $_[0] -eq 26 -and $_[2] -eq 'SET_VIDEO_PLAY' -and $START_VIDEO.Values -contains $_[3] } | Select-Object -First 1; if ($vb) { $vid = $vb[3] } }; $drop = $vid
+    # Ania (fourth list): no pre-rendered videos at all, so every video the scripts start is left out.
     $ms = New-Object IO.MemoryStream; $ms.Write($b, 0, 8); $hit = $false
     foreach ($k in $bl) {
-        if ($drop -and $k[0] -eq 26 -and $k[2] -eq 'SET_VIDEO_PLAY' -and $k[3] -eq $drop) { continue }   # moved to the camera start
+        if ($k[0] -eq 26 -and $k[2] -eq 'SET_VIDEO_PLAY') { $hit = $true; continue }   # a video: left out
         if ($k[0] -eq 35 -and $k[1] -eq 63) { $ms.Write($on, 0, $on.Length); $hit = $true }   # camera off
         $ms.Write($b, $k[4], $k[5])
-        if ($k[0] -eq 35 -and $k[1] -eq 62) {   # camera on
-            if ($vid) { $x = & $blk 26 @('SET_VIDEO_PLAY', "$vid;set developer 0"); $ms.Write($x, 0, $x.Length); $vid = $null } else { $ms.Write($off, 0, $off.Length) }; $hit = $true
-        }
+        if ($k[0] -eq 35 -and $k[1] -eq 62) { $ms.Write($off, 0, $off.Length); $hit = $true }   # camera on
     }
     if ($hit) { , $ms.ToArray() } else { $null }
 }
 function Set-QuietSkip {
-    $cd = Join-Path $DATA 'Cache\quietskip'; $list = Join-Path $cd 'list_v6.txt'
+    $cd = Join-Path $DATA 'Cache\quietskip'; $list = Join-Path $cd 'list_v7.txt'
     if (-not (Test-Path -LiteralPath $list)) {
         if (Test-Path -LiteralPath $cd) { Remove-Item -LiteralPath $cd -Recurse -Force }
         New-Item -ItemType Directory -Force -Path $cd | Out-Null; $names = @()
@@ -1190,6 +1189,35 @@ function Test-NearDrop($e, $drops) {
     foreach ($b in $drops) { if ($o[0] -gt $b[0] - 384 -and $o[0] -lt $b[3] + 384 -and $o[1] -gt $b[1] - 384 -and $o[1] -lt $b[4] + 384 -and $b[5] -lt $o[2] + 32 -and $b[5] -gt $o[2] - 2048) { return $true } }
     $false
 }
+# Mid-air spawn points (Ania, fourth list: a soldier fell to its death from one): some Force users jump down from where they
+# appear. The level's solid blocks are read from the level file; if nothing solid lies within 384 units under a spawn point, only a
+# Force user may appear there. (Curved floors are not blocks, so a spot over one also counts as mid-air: only a few more Force users.)
+function Get-BspSolid($bytes) {
+    $L = { param($i) @([BitConverter]::ToInt32($bytes, 8 + $i * 8), [BitConverter]::ToInt32($bytes, 12 + $i * 8)) }
+    @{ b = $bytes; sh = & $L 1; pl = & $L 2; nd = & $L 3; lf = & $L 4; lb = & $L 6; br = & $L 8; bs = & $L 9 }
+}
+function Test-Solid($s, $x, $y, $z) {
+    $b = $s.b; $n = 0
+    while ($n -ge 0) {
+        $q = $s.nd[0] + $n * 36; $pp = $s.pl[0] + [BitConverter]::ToInt32($b, $q) * 16
+        $d = [BitConverter]::ToSingle($b, $pp) * $x + [BitConverter]::ToSingle($b, $pp + 4) * $y + [BitConverter]::ToSingle($b, $pp + 8) * $z - [BitConverter]::ToSingle($b, $pp + 12)
+        $n = [BitConverter]::ToInt32($b, $q + $(if ($d -ge 0) { 4 } else { 8 }))
+    }
+    $q = $s.lf[0] + (-1 - $n) * 48; $fb = [BitConverter]::ToInt32($b, $q + 40); $nb = [BitConverter]::ToInt32($b, $q + 44)
+    for ($i = 0; $i -lt $nb; $i++) {
+        $bi = [BitConverter]::ToInt32($b, $s.lb[0] + ($fb + $i) * 4); $bq = $s.br[0] + $bi * 12
+        $con = [BitConverter]::ToInt32($b, $s.sh[0] + [BitConverter]::ToInt32($b, $bq + 8) * 72 + 68); if (-not ($con -band 0x11)) { continue }   # solid or player clip
+        $in = $true; $f = [BitConverter]::ToInt32($b, $bq); $c = [BitConverter]::ToInt32($b, $bq + 4)
+        for ($j = 0; $j -lt $c -and $in; $j++) { $pp = $s.pl[0] + [BitConverter]::ToInt32($b, $s.bs[0] + ($f + $j) * 12) * 16; if ([BitConverter]::ToSingle($b, $pp) * $x + [BitConverter]::ToSingle($b, $pp + 4) * $y + [BitConverter]::ToSingle($b, $pp + 8) * $z - [BitConverter]::ToSingle($b, $pp + 12) -gt 0) { $in = $false } }
+        if ($in) { return $true }
+    }
+    $false
+}
+function Test-MidAir($s, $e) {
+    $o = @(($e['origin'] -split '\s+') | ForEach-Object { [double]$_ }); if ($o.Count -lt 3) { return $false }
+    for ($dz = 8; $dz -le 384; $dz += 16) { if (Test-Solid $s $o[0] $o[1] ($o[2] - $dz)) { return $false } }
+    $true
+}
 function Build-MissionLevel($map, $side, $swapCutscenes) {
     $md = Join-Path $GAME 'base\maps'; New-Item -ItemType Directory -Force -Path $md | Out-Null
     Remove-LevelCopies
@@ -1200,22 +1228,23 @@ function Build-MissionLevel($map, $side, $swapCutscenes) {
     $ents = Read-Ents ($l1.GetString($bytes, $ofs, $len))
     if ($swapCutscenes) { Set-LookAlikes $ents @($SWAP_NAME.Keys) }
     # who can be randomized, and their groups (spawned together = same name; else close together)
-    $cand = @(); $hooked = @{ force = 0; soldier = 0; droid = 0; none = 0 }; $drops = Get-KillZones $bytes $ents
+    $cand = @(); $hooked = @{ force = 0; soldier = 0; droid = 0; none = 0 }; $drops = Get-KillZones $bytes $ents; $solid = Get-BspSolid $bytes
     foreach ($e in $ents) {
         $k = Get-EnemyKind $e; if (-not $k) { continue }
         $e['jm_cat'] = $k.cat
         if ($k.swap) {
             $grp = $e['targetname']; if (-not $grp) { $o = @(($e['origin'] -split '\s+') | ForEach-Object { [double]$_ }); if ($o.Count -ge 3) { $grp = 'at ' + [Math]::Floor($o[0] / 1024) + ' ' + [Math]::Floor($o[1] / 1024) + ' ' + [Math]::Floor($o[2] / 512) } }
-            $cand += @{ e = $e; g = $grp; cliff = (Test-NearDrop $e $drops) }
+            $cand += @{ e = $e; g = $grp; cliff = (Test-NearDrop $e $drops); air = ($k.cat -eq 'force' -and (Test-MidAir $solid $e)) }   # only the game's own Force users' spots are checked: they are the ones that jump in
         }
     }
     $r = $RAND[$side]; if (-not $r) { $cand = @() }; $allForce = $map -in $ALL_FORCE
     $nF = $(if ($allForce) { $cand.Count } elseif ($st.morefu) { [Math]::Ceiling($cand.Count * 0.5) } else { [Math]::Ceiling($cand.Count * (Get-Random -Minimum 15 -Maximum 26) / 100.0) })   # without More Force users: 15-25% (Ania 2026-12-07: was 10-20%, +5)
     $grpMax = $(if ($st.morefu) { 99 } else { 2 })   # Settings > More Force users (Ania 2026-12-07): half of the swappable enemies, any number in a group (cliff edges still kept free)
     $inGrp = @{}; $made = @{ force = 0; soldier = 0 }
-    foreach ($c in @(if ($cand.Count) { $cand | Get-Random -Count $cand.Count })) {   # a level with no swappable enemies has none (Ania: a mission did not start)
+    $air = @($cand | Where-Object { $_.air }); $made.air = $air.Count
+    foreach ($c in @($air) + @(if ($cand.Count) { $cand | Where-Object { -not $_.air } | Get-Random -Count $cand.Count })) {   # mid-air spots first: always Force users (they count toward the share)   # a level with no swappable enemies has none (Ania: a mission did not start)
         $e = $c.e; $g = [string]$c.g
-        if ($made.force -lt $nF -and ($allForce -or ([int]$inGrp[$g] -lt $grpMax -and -not $c.cliff))) { $ty = $(if ((Get-Random -Maximum 10) -eq 0) { $r.elite | Get-Random } else { $r.force | Get-Random }); $inGrp[$g] = [int]$inGrp[$g] + 1; $made.force++; $e['jm_cat'] = 'force' }
+        if ($c.air -or ($made.force -lt $nF -and ($allForce -or ([int]$inGrp[$g] -lt $grpMax -and -not $c.cliff)))) { $ty = $(if ((Get-Random -Maximum 10) -eq 0) { $r.elite | Get-Random } else { $r.force | Get-Random }); $inGrp[$g] = [int]$inGrp[$g] + 1; $made.force++; $e['jm_cat'] = 'force' }
         else { $ty = $r.soldier | Get-Random; $made.soldier++; $e['jm_cat'] = 'soldier' }
         $e['classname'] = 'NPC_spawner'; $e['NPC_type'] = $ty; $e['spawnflags'] = [string]([int]$e['spawnflags'] -band -bnot 15)   # low flags only chose the type
     }
@@ -1228,9 +1257,13 @@ function Build-MissionLevel($map, $side, $swapCutscenes) {
         else { $hooked.none++ }
     }
     foreach ($cat in $runners.Keys) { $x = New-Object Collections.Specialized.OrderedDictionary; $x['classname'] = 'target_scriptrunner'; $x['targetname'] = "jm_k$cat"; $x['usescript'] = "jm_k$cat"; $x['count'] = '-1'; $x['origin'] = '0 0 0'; [void]$ents.Add($x) }
+    # Mission won (Ania, fourth list: the game's story screen and its own mission choice came up instead of ours): the level's end
+    # opens the game's mission choice ("+ingameMissionSelect"); the copy loads the Academy instead, which the menu sees and ends the game.
+    $ends = 0; foreach ($e in $ents) { if ($e['classname'] -eq 'target_level_change' -and $e['mapname'] -like '+*') { $e['mapname'] = 'academy2'; $e.Remove('tier_storyinfo'); $ends++ } }
     # the new list goes at the end of the file; the header points to it
     Save-Level $map $bytes $ents
-    Write-Log ("mission level {0} ({1}): {2} enemies changed ({3} soldiers, {4} Force users); death reports: {5} Force, {6} soldiers, {7} droids, {8} not counted{9}" -f $map, $side, $cand.Count, $made.soldier, $made.force, $hooked.force, $hooked.soldier, $hooked.droid, $hooked.none, $(if ($swapCutscenes) { '; cutscene swap on' }))
+    Write-Log ("level ends sent to the Academy: $ends")
+    Write-Log ("mission level {0} ({1}): {2} enemies changed ({3} soldiers, {4} Force users, {10} of them on mid-air spots); death reports: {5} Force, {6} soldiers, {7} droids, {8} not counted{9}" -f $map, $side, $cand.Count, $made.soldier, $made.force, $hooked.force, $hooked.soldier, $hooked.droid, $hooked.none, $(if ($swapCutscenes) { '; cutscene swap on' }), $made.air)
 }
 # the secret duel's Sith Rosh: the game's bot list (from your install) plus our one entry, as a private copy
 $FFA_SIZE = @{ 'mp/ffa1' = 0; 'mp/ffa2' = 1; 'mp/ffa3' = 1; 'mp/ffa4' = 1; 'mp/ffa5' = 2 }   # map size from the level's bounds (Vjun Sentinel small ... Taspir 2 large)
@@ -1337,8 +1370,22 @@ function Save-ScreenShot {
     } catch { Write-Log "no end picture: $_" }
 }
 function Read-New($file) { if (-not (Test-Path -LiteralPath $file)) { return '' }; $fs = [IO.File]::Open($file, 'Open', 'Read', 'ReadWrite'); try { if ($fs.Length -le $script:run.seen) { return '' }; $fs.Position = $script:run.seen; $sr = New-Object IO.StreamReader($fs); $t = $sr.ReadToEnd(); $script:run.seen = $fs.Length; $t } finally { $fs.Close() } }
+# Ania (fourth list): the NVIDIA overlay's "press Alt+Z" popup, shown as a game starts, knocks the game out (it lost focus or
+# dropped to the taskbar until she pressed Alt+Tab, Esc and clicked). For the first minute the menu checks twice a second: if the
+# game is minimized, or the NVIDIA overlay is the window in front, the game is put back in front.
+function Keep-GameFront($gm) {
+    if (([datetime]::Now - $gm.started).TotalSeconds -gt 60) { return }
+    $gm.tick = [int]$gm.tick + 1; if ($gm.tick % 10) { return }
+    try {
+        if ($gm.p.HasExited) { return }; $gm.p.Refresh(); $h = $gm.p.MainWindowHandle; if ($h -eq [IntPtr]::Zero) { return }
+        $fp = [JM]::ForegroundPid(); if ($fp -eq $gm.p.Id) { return }
+        $nv = $false; if ($fp) { $fg = Get-Process -Id $fp -ErrorAction SilentlyContinue; $nv = $fg -and $fg.ProcessName -like 'NVIDIA*' }
+        if ($nv -or [JM]::IsIconic($h)) { [JM]::BringBack($h); Write-Log ("game window put back in front ({0})" -f $(if ($nv) { 'NVIDIA overlay in front' } else { 'it was minimized' })) }
+    } catch { Write-Log "keep game in front: $_" }
+}
 function Watch-Game {
     $gm = $script:run; if (-not $gm) { return }
+    Keep-GameFront $gm
     if ($gm.mode -eq 'char') { if ($gm.p.HasExited) { $script:run = $null; try { [JM]::RestoreGamma() } catch { }; Read-CharChoice; Set-View 'menu'; $form.Show(); [void][JM]::ShowWindow($form.Handle, 5); $form.Activate(); if ($st.music) { $music.Play() } }; return }
     if ($gm.mode -in 'ffa', 'duel') {
         $t = Read-New (Join-Path $GAME 'base\games.log')
