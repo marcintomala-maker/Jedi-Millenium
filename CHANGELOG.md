@@ -9,7 +9,7 @@
 - Baron Durago: one staff lightsaber (the game's "dual_1" hilt), the ordinary Jedi bot fighting style (Kyle's style was stronger than the other bots').
 - More Force Users off by default; "Lightsabers cut off limbs" is now "Dismemberment"; subtitles on by default (set once for existing players too).
 - Main menu: More Force Users and Dismemberment checkboxes under Character/Settings, smaller Difficulty/Enemies panels, title higher with "by Marcin "Durago" Tomala". Rendered offline and checked.
-- Win a Mission or Arena and you keep what you bought in the shop (a loss or quitting empties it). The shop says so.
+- What you bought in the shop stays yours until you die or fail a Mission or Arena; a win or quitting keeps it. The shop says so in one line.
 - Arenas: a flying rocket (and a flechette shell) blacked out the level in our on-screen code (the game's own draws them fine; tested). Their spinning in flight was the only thing that differed: they now point along their flight without spinning. Tested in a test Duel Arena: rocket and flechette fly with the level visible; the other weapons were fine before too. Bought weapons are also put on the level's list of items in use, so their look loads with the level.
 - Arenas: the game's player setup screen no longer flashes up before the match (our screen code doesn't open it in our arenas; the start file joins the team), and neither does the "SPECTATOR, choose Join" line.
 - Arena loading screens show our own rules (mode, kills to win, lives, your shop items) instead of the game's lines about Force rank and saber only, which were wrong for our arenas.

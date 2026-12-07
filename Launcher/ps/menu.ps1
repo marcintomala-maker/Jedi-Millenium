@@ -231,7 +231,7 @@ function Build-Shop {
     $sc = 1 / $ergo.pt
     $hope.Text($g, 30, 22, 'SHOP', 46 / $hope.pt, $GOLD, 1, $true)    # help, at the top (Marcin)
     $ergo.Text($g, 200, 24, 'Click to buy. Click again to get your money back.', 17 * $sc, $WHITE, 1, $true)
-    $ergo.Text($g, 200, 50, 'Win the match (Mission or Arena) and you keep what you bought.', 17 * $sc, $GREY, 1, $true)
+    $ergo.Text($g, 200, 50, 'You keep what you bought until you die or fail a match.', 17 * $sc, $GREY, 1, $true)
     $txt = [string]::Format([Globalization.CultureInfo]::InvariantCulture, '{0:N0}', $st.credits); $tw = $ergo.Width($txt, 34 * $sc); Draw-Icon $g $img.money (970 - $tw - 54) 26 42; $ergo.Text($g, 970 - $tw, 28, $txt, 34 * $sc, $GOLD, 1, $true)
     $tab = $(if ($st.shop_tab -eq 'guns') { 'guns' } else { 'force' })
     foreach ($t in @(@{ id = 'force'; x = 30; n = 'FORCE' }, @{ id = 'guns'; x = 340; n = 'WEAPONS' })) { $on = $t.id -eq $tab; Draw-Frame $g $t.x 92 300 44 $(if ($on) { $img.big } else { $img.small }) $(if ($on) { $GOLD } else { $BLUE }) $(if ($on) { 2 } else { 1 }) 0.95; Draw-Label $g $hope $t.x 101 300 $t.n 24 $(if ($on) { $GOLD } else { $GREY }) }
@@ -1348,8 +1348,8 @@ function End-Game {
         if ($gm.won) { $title = 'TRAINING COMPLETE'; $tc = $GOLD } else { $title = 'TRAINING OVER'; $tc = $WHITE }
     }
     $st.credits += $earn
-    # Ania (third list): win a mission or an arena and you keep what you bought; otherwise it is used up (the Tutorial uses none)
-    if ($gm.mode -ne 'tutorial' -and -not $gm.won) { $st.buy_w = 0; $st.buy_f = '' }
+    # Ania (third list): what you bought is lost only when you die or fail (a mission or an arena); a win or quitting keeps it (the Tutorial uses none)
+    if ($gm.mode -ne 'tutorial' -and -not $gm.won -and ($gm.died -or $gm.failed)) { $st.buy_w = 0; $st.buy_f = '' }
     $rows += @{ t = ("+{0}" -f $earn); c = $YEL; money = $true }
     $rows += @{ t = [string]::Format([Globalization.CultureInfo]::InvariantCulture, 'Total {0:N0}', $st.credits); c = $GOLD; money = $true }
     # the match's last screenshot (our rules take one when the arena ends)
