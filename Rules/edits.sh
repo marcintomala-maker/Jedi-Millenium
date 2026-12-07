@@ -85,9 +85,9 @@ grep -q 'JM_DrawHud();' "$CG/cg_draw.c"
 # cgame: no team skin or tint for the player's own character (CG_RegisterClientModelname and CG_NewClientInfo both have clientNum)
 perl -0pi -e 's/(cgs\.gametype >= GT_TEAM\s*&& !cgs\.jediVmerc && cgs\.gametype != GT_SIEGE) \)/$1 && clientNum != cg.clientNum )/g' "$CG/cg_players.c"
 test "$(grep -c 'GT_SIEGE && clientNum != cg.clientNum )' "$CG/cg_players.c")" = 2
-# cgame: no team lightsaber colour for the player
-perl -0pi -e 's/(\t\t!cgs\.jediVmerc &&\n\t\tcent->currentState\.eType != ET_NPC)\)/$1 && cent->currentState.number != cg.clientNum)/' "$CG/cg_players.c"
-grep -q 'ET_NPC && cent->currentState.number != cg.clientNum)' "$CG/cg_players.c"
+# cgame: no team lightsaber colours at all: the player and every enemy keep their own (Ania 2026-12-07)
+perl -0pi -e 's/(\t\t!cgs\.jediVmerc &&\n\t\tcent->currentState\.eType != ET_NPC)\)/$1 && 0 \/* Jedi Millenium: own colours *\/)/' "$CG/cg_players.c"
+grep -q 'ET_NPC && 0 /\* Jedi Millenium: own colours \*/)' "$CG/cg_players.c"
 # game: the team tint is only given to bots (three places in g_client.c)
 perl -0pi -e 's/(level\.gametype >= GT_TEAM && level\.gametype != GT_SIEGE && !g_jediVmerc\.integer)( \)\s*\{\s*\/\/JAC: Also adjust)/$1 && (ent->r.svFlags & SVF_BOT)$2/' "$G/g_client.c"
 grep -q 'g_jediVmerc.integer && (ent->r.svFlags & SVF_BOT) )' "$G/g_client.c"

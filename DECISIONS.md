@@ -5,7 +5,8 @@ Why things are the way they are. Newest first.
 ## 2026-12-07 (Ania's second playtest list)
 - **Playtesting is Ania's**: Claude checks with files and scripts and doesn't run the game on her computer unless nothing else can check it.
 - **Esc = pause screen with RESUME and MAIN MENU** (as in UT Millenium, the way back to our menu); MAIN MENU closes the game. No Save / Load / Controls / Setup there: our menu sets those up at each start.
-- **Duel Arena**: the player keeps their own look and lightsaber colours; enemies keep the red team colours.
+- **Duel Arena**: everyone keeps their own lightsaber colours (Ania: not everyone the same colour); the player keeps their own look, enemies keep the red team look.
+- **Single player limbs**: with the limbs setting on, any lightsaber hit can cut (the game's realistic level 2).
 - **Shop prices**: weapon 100, Force levels 100 / 200 / 300.
 - **Field of view 90** by default.
 - **Free Arena**: always 7 bots; kill target 10, 15 or 20 at random.

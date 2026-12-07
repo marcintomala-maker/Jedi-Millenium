@@ -10,12 +10,13 @@ Checked without starting the game (Ania is using the computer and does the playt
 - Field of view 90 is the default (also set once for existing players).
 - Free Arena: 7 bots on every map, kill target 10, 15 or 20 at random.
 - Arenas use the look from the Character screen (model, head, torso, legs, colour); it is set again after the multiplayer join screen, which picked Desann.
-- Duel Arena: you keep your own look, colour and lightsaber colours; only the enemies get team colours (rules change: needs the rules build on GitHub after a push).
+- Duel Arena: you keep your own look, colour and lightsaber colours, and the enemies keep their own lightsaber colours too (no more all-red); enemies still get the red team look (rules change: needs the rules build on GitHub after a push).
 - The mission that takes your lightsaber gives back the one you chose (hilt, second saber, colours), not a plain single saber.
 - Blaster pistol: always given in missions too. In arenas it was already given (the game log shows it); it is on the mouse wheel.
 - Esc in a mission or arena: the pause screen has RESUME and MAIN MENU; MAIN MENU closes the game and our menu comes back. Save, Load, Controls and Setup are gone from it.
 - Grey Sith with white stripes: three enemy types from the original game whose looks are missing (RebornAcrobat, RebornFencer, RebornForceUser) are out of the enemy pool.
 - Enemies: Republic (Ania): the Korriban missions follow the dark side ending (the scripts that choose it first mark the light side as failed, as the game's own Taspir script does when you turn). The Sith side's people shown in place of the Jedi students now look like Desann and carry red lightsabers; the Jedi enemies keep their own colours. Offline check: the 10 Korriban script copies start with the dark-side line and are taken away again with Enemies: Sith.
+- Single player limbs (Ania saw none): with Lightsabers cut off limbs on, the game's realistic level goes from 1 to 2, where any lightsaber hit can cut (at 1 the game almost never cuts). Read from the OpenJK source; not seen in the game yet.
 - New setting: More Force users (Game tab): half of the swappable enemies in a mission use the Force; enemies the story needs are untouched. Offline check on Dosuun: 33 of 65 instead of 7.
 
 ## 2026-12-06 (late: death screen, checkpoints)
