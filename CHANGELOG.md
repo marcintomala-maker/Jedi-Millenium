@@ -1,6 +1,8 @@
 # Changelog
 
 ## 2026-12-07 (Ania's third list)
+- Shop: help text "Click to buy or refund an upgrade or weapon." and the keep-until-you-die line, centred and bigger. Force level circles: the mouse shows the game's own blue button glow (gfx/menus/menu_buttonback) behind them; a level whose level before it isn't bought (level 3 before level 2) is nearly black and can't be clicked. Rendered offline and checked.
+- Main menu: every button now shows a short tip in a small box under it (the menu had none; only Settings did). Rendered offline and checked.
 - Main menu Enemies panel: a small (Normal) under Sith, (Hard) under Republic, (Normal or Hard) under Random. Sith stays the default.
 - Mission win pays 1200 credits.
 - Single lightsaber: all three fighting styles (fast, medium, strong) in missions and the Tutorial.
