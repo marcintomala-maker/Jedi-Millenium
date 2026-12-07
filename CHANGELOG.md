@@ -6,6 +6,10 @@
 - More Force users is on by default (also switched on once for existing players).
 - Enemies: Republic in the Tutorial too: Kyle, Luke and Rosh are shown as their Sith-side look-alikes, as in missions; the briefing speaker as well.
 - Enemies: Republic: the protocol droid is the game's own black Imperial protocol droid (same body, so its scenes still work), in levels and on the briefing.
+- Enemies: Republic: Chewbacca (Sour Run) is a Trandoshan with Chewbacca's growls.
+- Duel Arena: new bot Baron Durago (human, last head, last torso, first legs, two first-hilt lightsabers). Orange look and orange sabers on Enemies: Republic, red look and red sabers on Enemies: Sith. Kyle's fighting style; his voice is the model's own (a bot's voice comes from its model, so Kyle's voice isn't possible).
+- Duel Arena: no team looks at all now (rules change), so every bot keeps its own look and colour, like the player.
+- Offline checks: a Republic t1_sour copy has its Chewbacca entries set to the Trandoshan; the bot list has Baron Durago in orange (Republic) and red (Sith); the model parts and saber exist in the game's files. Nothing run in the game.
 - Offline checks: the Tutorial level copy has 8 look-alikes (Kyle, Luke, Rosh); a Republic t1_sour copy has 2 Imperial droids and no concussion mercenary. Nothing run in the game.
 
 ## 2026-12-07 (Ania's second playtest list)

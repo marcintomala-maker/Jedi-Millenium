@@ -103,7 +103,7 @@ $MISSIONS = @('t1_fatal', 't1_inter', 't1_rail', 't1_sour', 't1_surprise', 't2_d
 $FFA = @('mp/ffa1', 'mp/ffa2', 'mp/ffa3', 'mp/ffa4', 'mp/ffa5')
 $DUEL = 1..10 | ForEach-Object { "mp/duel$_" }
 # exact names from the game's botfiles/bots.txt (all multiplayer bots)
-$BOTS = @{ Sith = @('Reborn', 'New Reborn', 'Reborn Master', 'Reborn Twin', 'Tavion', 'Desann', 'Alora', 'Cultist', 'Shadowtrooper'); Republic = @('Jedi', 'Jedi Trainer', 'Kyle Katarn', 'Luke Skywalker', 'Rosh Penin', 'Jan Ors', 'Morgan Katarn') }
+$BOTS = @{ Sith = @('Reborn', 'New Reborn', 'Reborn Master', 'Reborn Twin', 'Tavion', 'Desann', 'Alora', 'Cultist', 'Shadowtrooper', 'Baron Durago'); Republic = @('Jedi', 'Jedi Trainer', 'Kyle Katarn', 'Luke Skywalker', 'Rosh Penin', 'Jan Ors', 'Morgan Katarn', 'Baron Durago') }
 $buttons = @(
     @{ id = 'reset'; r = @(478, 212, 80, 22) }, @{ id = 'diff'; r = @(30, 350, 260, 80) }, @{ id = 'enemy'; r = @(310, 350, 260, 80) },
     @{ id = 'shop'; r = @(140, 450, 320, 58) }, @{ id = 'character'; r = @(60, 522, 230, 50) }, @{ id = 'settings'; r = @(310, 522, 230, 50) },
@@ -744,8 +744,8 @@ function Start-JA($exe, $cfgName, $cfgText, $extra) {
 # game's own files) with a new list of who is where. Everything a mission needs (names, scripts, keys,
 # bosses, allies) stays as it was; only the enemy types change, and every enemy reports its death.
 # Cutscene swap (Enemies: Republic): the good guys of a mission are shown as Sith side people (Marcin's picks).
-$SWAP_PICK = @{ kyle = 'desann'; luke = 'reborn_twin'; rosh_penin = 'reborn'; rosh_penin_noforce = 'reborn'; jedi = 'desann'; jedi2 = 'desann'; prisoner = 'imperial'; protocol = $null }   # Ania 2026-12-07: the Sith side's people (cultists) all look like Desann; the protocol droid becomes the game's own Imperial one (protocol_imp)
-$SWAP_NAME = @{ kyle = 'jmky'; luke = 'jmlu'; rosh_penin = 'jm_rosh_pn'; rosh_penin_noforce = 'jm_rosh_nf'; jedi = 'jmje'; jedi2 = 'jmje2'; prisoner = 'jm_priso'; protocol = 'protocol_imp' }
+$SWAP_PICK = @{ kyle = 'desann'; luke = 'reborn_twin'; rosh_penin = 'reborn'; rosh_penin_noforce = 'reborn'; jedi = 'desann'; jedi2 = 'desann'; prisoner = 'imperial'; protocol = $null; chewie = 'trandoshan' }   # Ania 2026-12-07: the Sith side's people (cultists) all look like Desann; the protocol droid becomes the game's own Imperial one (protocol_imp)
+$SWAP_NAME = @{ kyle = 'jmky'; luke = 'jmlu'; rosh_penin = 'jm_rosh_pn'; rosh_penin_noforce = 'jm_rosh_nf'; jedi = 'jmje'; jedi2 = 'jmje2'; prisoner = 'jm_priso'; protocol = 'protocol_imp'; chewie = 'jm_chewie' }   # Chewbacca: a Trandoshan, who growls too (Ania 2026-12-07)
 # Random enemies (DECISIONS 2026-12-05): every swappable enemy becomes a soldier of the chosen side, then
 # 10-20% of them (rounded up) become Force users, never more than 2 in one group. In kor1/kor2 all of them are Force users.
 # (human_merc_cnc is left out: his exploding blue shots were too much - Ania 2026-12-07)
@@ -781,7 +781,7 @@ function Get-NpcTable {
 # our extra characters: the cutscene look-alikes and the Jedi that fight you (Enemies: Republic)
 function Write-OurNpcs {
     $nd = Join-Path $GAME 'base\ext_data\npcs'; New-Item -ItemType Directory -Force -Path $nd | Out-Null
-    $p = Join-Path $nd 'jm_swap.npc'; $ver = '// Jedi Millenium characters v5'
+    $p = Join-Path $nd 'jm_swap.npc'; $ver = '// Jedi Millenium characters v6'
     if ((Test-Path -LiteralPath $p) -and ((Get-Content -LiteralPath $p -TotalCount 1) -eq $ver)) { return }
     Get-NpcTable; $out = "$ver`r`n"
     $block = { param($name) $m = [regex]::Match($script:npcText, "(?ims)^\s*$name\s*\{([^{}]*)\}"); if ($m.Success) { $m.Groups[1].Value } }
@@ -888,6 +888,7 @@ function Get-AllyType($e) {
         'NPC_Rosh_Penin' { if ($sf -band 1) { return $null }; if ($sf -band 2) { return 'rosh_penin_noforce' }; return 'rosh_penin' }
         'NPC_Jedi' { if ($ty) { return $ty }; if ($sf -band 7) { return $null }; return @('jedi', 'jedi2') | Get-Random }
         'NPC_Droid_Protocol' { return 'protocol' }
+        'NPC_Chewbacca' { return 'chewie' }
         'NPC_Prisoner' { if ($ty) { return $ty }; if ($sf -band 1) { return $null }; return 'prisoner' }
     }
     $ty
@@ -1106,13 +1107,17 @@ function Build-MissionLevel($map, $side, $swapCutscenes) {
     # the new list goes at the end of the file; the header points to it
     Save-Level $map $bytes $ents
     Write-Log ("mission level {0} ({1}): {2} enemies changed ({3} soldiers, {4} Force users); death reports: {5} Force, {6} soldiers, {7} droids, {8} not counted{9}" -f $map, $side, $cand.Count, $made.soldier, $made.force, $hooked.force, $hooked.soldier, $hooked.droid, $hooked.none, $(if ($swapCutscenes) { '; cutscene swap on' }))
-}# the secret duel's Sith Rosh: the game's bot list (from your install) plus our one entry, as a private copy
+}
+# the secret duel's Sith Rosh: the game's bot list (from your install) plus our one entry, as a private copy
 $FFA_SIZE = @{ 'mp/ffa1' = 0; 'mp/ffa2' = 1; 'mp/ffa3' = 1; 'mp/ffa4' = 1; 'mp/ffa5' = 2 }   # map size from the level's bounds (Vjun Sentinel small ... Taspir 2 large)
 $SECRET_DUEL_MAPS = @('mp/duel3', 'mp/duel4', 'mp/duel10', 'mp/duel2')   # Imperial Shaft, Imperial Control Room, Vjun Fuel Processing, Generator Room
-function Write-BotList {
+function Write-BotList($side) {
     $d = Join-Path $GAME 'base\botfiles'; New-Item -ItemType Directory -Force -Path $d | Out-Null
     $l1 = [Text.Encoding]::GetEncoding(28591); $txt = $l1.GetString([JM]::Raw('botfiles/bots.txt'))
     $txt += "`r`n{`r`nname`t`t`"Sith Rosh`"`r`nmodel`t`trosh_penin/red`r`ncolor1`t`t0`r`ncolor2`t`t0`r`nsaber1`t`t`"single_9`"`r`nsaber2`t`t`"none`"`r`npersonality`t/botfiles/Tavion.jkb`r`n}`r`n"   # Rosh's looks, red saber, Tavion's fighting style
+    # Baron Durago (Ania 2026-12-07): human male, last head, last torso, first legs, two sabers with the first hilt; orange (Enemies: Republic) or red (Enemies: Sith)
+    $bc = $(if ($side -eq 'Sith') { @(255, 40, 40, 0) } else { @(255, 140, 20, 1) })   # colour (the Character screen's red / orange) and lightsaber colour number
+    $txt += "`r`n{`r`nname`t`t`"Baron Durago`"`r`nmodel`t`tjedi_hm/head_c1|torso_f1|lower_a1`r`nchar_color_red`t$($bc[0])`r`nchar_color_green`t$($bc[1])`r`nchar_color_blue`t$($bc[2])`r`ncolor1`t`t$($bc[3])`r`ncolor2`t`t$($bc[3])`r`nsaber1`t`t`"single_1`"`r`nsaber2`t`t`"single_1`"`r`npersonality`t/botfiles/kyle.jkb`r`n}`r`n"
     [IO.File]::WriteAllText((Join-Path $d 'bots.txt'), $txt, $l1)
 }
 function Start-Mode($mode) {
@@ -1178,7 +1183,7 @@ function Start-Mode($mode) {
             $gt = $(if ($mode -eq 'ffa') { 0 } else { 3 }); $team = 'free'; $n = $(if ($mode -eq 'ffa') { Get-Random -Minimum 5 -Maximum 8 } else { 3 })
             $rules = $(if ($mode -eq 'ffa') { '+set fraglimit 20' } else { '+set fraglimit 1 +set duel_fraglimit 10' })
         }
-        Write-BotList
+        Write-BotList $side
         try { Write-PauseMenus } catch { Write-Log "pause screen: $_" }
         try { Write-ArenaLevel $map } catch { Write-Log "arena draw distance: $_" }
         $botCmds = ''
@@ -1313,6 +1318,7 @@ Write-Log 'menu up'
 if ($env:JM_TESTBRIEF) { $script:pick = Get-ArenaPick $env:JM_TESTBRIEF; Set-View 'brief'; $script:briefBmp.Save((Join-Path $DATA 'brief_test.png')); Write-Log 'test: arena briefing saved' }   # automatic tests only
 if ($env:JM_TESTVIEW -eq 'set') { foreach ($t in $SET_TABS) { $st.set_tab = $t.id; Set-View 'set'; $script:setBmp.Save((Join-Path $DATA "set_test_$($t.id).png")) }; $script:menuBmp.Save((Join-Path $DATA 'menu_test.png')); Write-Log 'test: settings tabs saved'; exit }   # automatic tests only
 if ($env:JM_TESTCLICK) { $st.set_tab = 'gfx'; Set-View 'set'; foreach ($t in $env:JM_TESTCLICK.Split(';')) { $a = $t.Split(','); Invoke-SettingsClick $a[0] ([double]$a[1]); Write-Log "test click $t -> $($st[$a[0]])" }; exit }   # automatic tests only
+if ($env:JM_TESTBOTS) { Write-BotList $env:JM_TESTBOTS; Write-Log 'test: bot list written'; exit }   # automatic tests only
 if ($env:JM_TESTBUILD) { if ($env:JM_TESTBUILD -eq 'tutorial') { Build-Tutorial $true } else { Build-MissionLevel $env:JM_TESTBUILD $(if ($env:JM_TESTSIDE) { $env:JM_TESTSIDE } else { 'Sith' }) ($env:JM_TESTSIDE -eq 'Republic') }; Write-FailMenu; Write-PauseMenus; Write-SaberScript; Set-DarkPath ($env:JM_TESTDARK -eq '1') @(); Write-Log 'test: level, fail and pause screens built'; exit }   # automatic tests only: no game is started
 if ($env:JM_TESTVIEW -eq 'shop') { foreach ($t in 'force', 'guns') { $st.shop_tab = $t; Set-View 'shop'; $script:shopBmp.Save((Join-Path $DATA "shop_test_$t.png")) }; Write-Log 'test: shop tabs saved'; exit }   # automatic tests only
 if ($env:JM_TESTSTART -eq 'char') { $form.Add_Shown({ Start-Character }) } elseif ($env:JM_TESTSTART) { $form.Add_Shown({ Start-Mode $env:JM_TESTSTART }) }   # automatic tests only: start a mode right away

@@ -81,15 +81,15 @@ printf '\nvoid JM_DrawHud( void );\n' >> "$CG/cg_local.h"
 perl -0pi -e 's/(\n\t\/\/ always draw chat\n\tCG_ChatBox_DrawStrings\(\);\n\})/\n\tJM_DrawHud();\n$1/' "$CG/cg_draw.c"
 grep -q 'JM_DrawHud();' "$CG/cg_draw.c"
 
-# Duel Arena (a team game): the player keeps their own look, colour and lightsaber colours (Ania 2026-12-07); the enemies keep the team colours
-# cgame: no team skin or tint for the player's own character (CG_RegisterClientModelname and CG_NewClientInfo both have clientNum)
-perl -0pi -e 's/(cgs\.gametype >= GT_TEAM\s*&& !cgs\.jediVmerc && cgs\.gametype != GT_SIEGE) \)/$1 && clientNum != cg.clientNum )/g' "$CG/cg_players.c"
-test "$(grep -c 'GT_SIEGE && clientNum != cg.clientNum )' "$CG/cg_players.c")" = 2
+# Duel Arena (a team game): everyone keeps their own look, colour and lightsaber colours: the player (Ania 2026-12-07) and the bots, so Baron Durago stays orange/red
+# cgame: no team skin or tint for anyone (CG_RegisterClientModelname and CG_NewClientInfo)
+perl -0pi -e 's/(cgs\.gametype >= GT_TEAM\s*&& !cgs\.jediVmerc && cgs\.gametype != GT_SIEGE) \)/$1 && 0 \/* Jedi Millenium: own looks *\/ )/g' "$CG/cg_players.c"
+test "$(grep -c 'GT_SIEGE && 0 /\* Jedi Millenium: own looks \*/ )' "$CG/cg_players.c")" = 2
 # cgame: no team lightsaber colours at all: the player and every enemy keep their own (Ania 2026-12-07)
 perl -0pi -e 's/(\t\t!cgs\.jediVmerc &&\n\t\tcent->currentState\.eType != ET_NPC)\)/$1 && 0 \/* Jedi Millenium: own colours *\/)/' "$CG/cg_players.c"
 grep -q 'ET_NPC && 0 /\* Jedi Millenium: own colours \*/)' "$CG/cg_players.c"
-# game: the team tint is only given to bots (three places in g_client.c)
-perl -0pi -e 's/(level\.gametype >= GT_TEAM && level\.gametype != GT_SIEGE && !g_jediVmerc\.integer)( \)\s*\{\s*\/\/JAC: Also adjust)/$1 && (ent->r.svFlags & SVF_BOT)$2/' "$G/g_client.c"
-grep -q 'g_jediVmerc.integer && (ent->r.svFlags & SVF_BOT) )' "$G/g_client.c"
-perl -0pi -e 's/(\/\/JAC: update our customRGBA for team colors\.\s*\n\tif \( level\.gametype >= GT_TEAM && level\.gametype != GT_SIEGE && !g_jediVmerc\.integer) \)/$1 && (g_entities[client - level.clients].r.svFlags & SVF_BOT) )/g' "$G/g_client.c"
-test "$(grep -c 'g_entities\[client - level.clients\].r.svFlags & SVF_BOT) )' "$G/g_client.c")" = 2
+# game: no team tint for anyone (three places in g_client.c)
+perl -0pi -e 's/(level\.gametype >= GT_TEAM && level\.gametype != GT_SIEGE && !g_jediVmerc\.integer)( \)\s*\{\s*\/\/JAC: Also adjust)/$1 && 0 \/* Jedi Millenium: own looks *\/$2/' "$G/g_client.c"
+grep -q 'g_jediVmerc.integer && 0 /\* Jedi Millenium: own looks \*/ )' "$G/g_client.c"
+perl -0pi -e 's/(\/\/JAC: update our customRGBA for team colors\.\s*\n\tif \( level\.gametype >= GT_TEAM && level\.gametype != GT_SIEGE && !g_jediVmerc\.integer) \)/$1 && 0 \/* Jedi Millenium: own looks *\/ )/g' "$G/g_client.c"
+test "$(grep -c 'g_jediVmerc.integer && 0 /\* Jedi Millenium: own looks \*/ )' "$G/g_client.c")" = 3   # the Also adjust place and the two customRGBA places

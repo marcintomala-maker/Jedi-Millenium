@@ -6,6 +6,8 @@ Why things are the way they are. Newest first.
 - **No concussion rifle mercenary** in the random enemies (too strong).
 - **No Skip cutscenes setting**: Space skips; More Force users on by default.
 - **Enemies: Republic look rules apply to the Tutorial too**; the protocol droid becomes the Imperial protocol droid (Republic only, Claude's reading).
+- **Chewbacca on Enemies: Republic is a Trandoshan** (the game's own model; keeps the growls).
+- **Baron Durago**: one bot entry written per match for the chosen side (orange for Republic, red for Sith), so he can be in both pools. No team looks in Duel Arena any more, or the team look would hide his colours. Kyle's voice isn't possible: in multiplayer the voice comes from the model.
 
 ## 2026-12-07 (Ania's second playtest list)
 - **Playtesting is Ania's**: Claude checks with files and scripts and doesn't run the game on her computer unless nothing else can check it.
