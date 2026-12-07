@@ -5,6 +5,18 @@
    Layout from the approved mockup (Tools/hud_mockup.py), in 640x480 units. */
 #include "cg_local.h"
 
+/* the game's join screen (player setup) flashed up for a moment before every arena match: the player joins a team
+   from our start file anyway, so in our arenas the screen code doesn't open it (cg_local.h points the game's calls here) */
+#undef trap_OpenUIMenu
+void trap_OpenUIMenu( int menuID );
+void JM_OpenUIMenu( int menuID ) {
+	char buf[8];
+	if ( menuID == UIMENU_PLAYERCONFIG ) {
+		trap_Cvar_VariableStringBuffer( "jm_mode", buf, sizeof( buf ) );
+		if ( atoi( buf ) ) return;
+	}
+	trap_OpenUIMenu( menuID );
+}
 #define JM_IX	14		/* left edge shared by the money, kills and first life icon */
 #define JM_BIG	32		/* money / kills icon size */
 #define JM_LIFE	16		/* life icon size */
