@@ -2,6 +2,13 @@
 
 Why things are the way they are. Newest first.
 
+## 2026-12-07 (Ania's third list)
+- **Cutscene skip goes through the video command** ("inGameCinematic jm_none;set developer 0"), not the menu command: a menu that opens when a camera is already off pauses the game.
+- **Mission start videos** play at the start of the opening cutscene (moved inside the level scripts' copies), not before the level: the game stops a full-screen video started before a level.
+- **Keep purchases on a win**, lose them on a loss (Ania).
+- **Owned weapons are registered at level start** in the arenas: loading a weapon's look in the middle of a match breaks the picture in this game.
+- **Arena bots never run away** and look for the player when idle (Ania).
+- **Baron Durago** gets the ordinary Jedi bot personality, not Kyle's, so he is no stronger than the others.
 ## 2026-12-07 (night: Ania's tweaks)
 - **No concussion rifle mercenary** in the random enemies (too strong).
 - **No Skip cutscenes setting**: Space skips; More Force users on by default.

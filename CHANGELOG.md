@@ -1,5 +1,16 @@
 # Changelog
 
+## 2026-12-07 (Ania's third list)
+- Mission win pays 1200 credits.
+- Single lightsaber: all three fighting styles (fast, medium, strong) in missions and the Tutorial.
+- Cutscene skip froze Nar Kreeta's first cutscene: at high speed the cutscene ended before our "developer off" command ran, so the game opened a menu and paused. The switch now goes through the game's video command with a missing video (it only logs a line). Tested in the game: Nar Kreeta and Sour Run skips work, developer mode comes back on.
+- Videos at mission start (Hoth, Kril'dor, Blenjeel, Taspir, Vjun; Korriban plays its own at once anyway) now start the moment the opening cutscene begins, instead of a few seconds into it; the game pauses for them. Tested in the game on Kril'dor and Hoth: the video plays first, then the cutscene. (Playing it before the level loads was tried: the game ends a video started that way at once.)
+- Baron Durago: one staff lightsaber (the game's "dual_1" hilt), the ordinary Jedi bot fighting style (Kyle's style was stronger than the other bots').
+- More Force Users off by default; "Lightsabers cut off limbs" is now "Dismemberment"; subtitles on by default (set once for existing players too).
+- Main menu: More Force Users and Dismemberment checkboxes under Character/Settings, smaller Difficulty/Enemies panels, title higher with "by Marcin "Durago" Tomala". Rendered offline and checked.
+- Win a Mission or Arena and you keep what you bought in the shop (a loss or quitting empties it). The shop says so.
+- Arenas: a bought weapon that the arena map doesn't have (Rocket Launcher on a duel map) broke the picture: in a test the level went black/red when the rocket flew. The rules now put owned weapons on the game's "items in use" list at level start, so the game loads their look with the level. Reproduced in the game before the fix; the fix needs the rules build and is not tested in the game yet.
+- Arena bots: Force users no longer run from the player (the stock bots run to look for a gun when they only have a lightsaber; our arenas have none). A bot with no enemy in sight heads for the player along the map's bot routes and fights anyone it meets on the way. Not tested in the game yet.
 ## 2026-12-07 (night: Ania's tweaks)
 - Random enemies: the mercenary with the concussion rifle (exploding blue shots) is out of the Republic soldier pool.
 - Skip cutscenes setting removed (Space skips a cutscene); old private script copies are cleaned up at the next start.

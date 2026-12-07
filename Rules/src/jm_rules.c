@@ -23,6 +23,17 @@ void JM_Init( void ) {
 	G_Printf( "Jedi Millenium: owned weapons mask %i\n", jm_weapons.integer );
 }
 
+/* called from G_InitGame just before the list of items in use goes to the players: the owned weapons go on it.
+   The player's game loads the look of the listed items with the level; a weapon it first meets in the middle
+   of a match (a bought one on an arena map that has none) broke the picture: the level went black when a rocket flew. */
+void JM_RegisterOwned( void ) {
+	int m; gitem_t *it;
+	trap_Cvar_Update( &jm_weapons );
+	for ( m = WP_BRYAR_PISTOL; m <= WP_CONCUSSION; m++ ) {   /* the shop's weapons (later numbers have no item: looking one up stops the game) */
+		if ( ( jm_weapons.integer & ( 1 << m ) ) && ( it = BG_FindItemForWeapon( (weapon_t)m ) ) != NULL ) RegisterItem( it );
+	}
+}
+
 /* called from ClientSpawn after the normal weapons are set */
 void JM_GiveLoadout( gentity_t *ent ) {
 	gclient_t *client = ent->client;
@@ -133,6 +144,11 @@ static int JM_Human( void ) {
 		if ( e->inuse && e->client && e->client->pers.connected == CON_CONNECTED && !( e->r.svFlags & SVF_BOT ) ) return i;
 	}
 	return -1;
+}
+
+/* for the bots (ai_main.c): in our arenas, the player they should look for; -1 outside the arenas */
+int JM_ArenaHuman( void ) {
+	return jm_mode.integer ? JM_Human() : -1;
 }
 
 static void JM_Say( const char *msg ) {

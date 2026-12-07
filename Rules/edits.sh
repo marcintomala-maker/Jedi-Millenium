@@ -59,7 +59,18 @@ sed -i 's/guid\[33\] = {0};/guid[36] = {0};/' "$G/g_client.c"
 sed -i '/------- Game Initialization -------/a G_Printf ("Jedi Millenium rules loaded\\n");' "$G/g_main.c"
 grep -q 'Jedi Millenium rules loaded' "$G/g_main.c"
 sed -i '/Jedi Millenium rules loaded/a JM_Init();' "$G/g_main.c"
-printf '\nvoid JM_Init( void );\nvoid JM_GiveLoadout( gentity_t *ent );\nvoid JM_PlayerDie( gentity_t *self, gentity_t *attacker );\nint JM_BlockRespawn( gentity_t *ent );\nvoid JM_RunFrame( void );\n' >> "$G/g_local.h"
+# arena bots (Ania, third list). Stock bots with a lightsaber who are not "saber specialists" run from an enemy to look
+# for a gun (BotIsAChickenWuss): in our arenas there is none to find, so they looked at the player and ran. They stand
+# their ground now. A bot with no enemy in sight wandered or stood; now it heads for the player along the map's bot
+# routes, and still fights whoever it meets on the way (other bots in Free Arena).
+perl -0pi -e 's/(int BotIsAChickenWuss\(bot_state_t \*bs\)\n\{\n\tint bWRange;\n)/$1\n\tif ( JM_ArenaHuman() >= 0 ) return 0;\n/' "$G/ai_main.c"
+grep -q 'if ( JM_ArenaHuman() >= 0 ) return 0;' "$G/ai_main.c"
+perl -0pi -e 's/(\n\tif \(bs->revengeEnemy && bs->revengeEnemy->health > 0 &&\n\t\tbs->revengeEnemy->client && bs->revengeEnemy->client->pers.connected == CON_CONNECTED\)\n\t\{ \/\/if we hate someone, always try to get to them)/\n\t{ int jmH = JM_ArenaHuman(); if ( jmH >= 0 && jmH != bs->client && !bs->currentEnemy && bs->wpDestSwitchTime < level.time \&\& g_entities[jmH].client ) { tempInt = GetNearestVisibleWP( g_entities[jmH].client->ps.origin, 0 ); if ( tempInt != -1 \&\& TotalTrailDistance( bs->wpCurrent->index, tempInt, bs ) != -1 ) { bs->wpDestination = gWPArray[tempInt]; bs->wpDestSwitchTime = level.time + Q_irand( 2000, 4000 ); return; } } }$1/' "$G/ai_main.c"
+grep -q 'int jmH = JM_ArenaHuman();' "$G/ai_main.c"
+# bought weapons: on the list of items in use, so the players' game loads their look with the level
+perl -0pi -e 's/(\n\tSaveRegisteredItems\(\);)/\n\tJM_RegisterOwned();$1/' "$G/g_main.c"
+grep -q 'JM_RegisterOwned();' "$G/g_main.c"
+printf '\nvoid JM_Init( void );\nvoid JM_RegisterOwned( void );\nint JM_ArenaHuman( void );\nvoid JM_GiveLoadout( gentity_t *ent );\nvoid JM_PlayerDie( gentity_t *self, gentity_t *attacker );\nint JM_BlockRespawn( gentity_t *ent );\nvoid JM_RunFrame( void );\n' >> "$G/g_local.h"
 # owned weapons: given right after the normal spawn weapons
 perl -0pi -e 's/(\n\tif \( client->sess.sessionTeam == TEAM_SPECTATOR \)\s*\n\t\{\n\t\tclient->ps.stats\[STAT_WEAPONS\] = 0;)/\n\tJM_GiveLoadout( ent );$1/' "$G/g_client.c"
 grep -q 'JM_GiveLoadout( ent );' "$G/g_client.c"
