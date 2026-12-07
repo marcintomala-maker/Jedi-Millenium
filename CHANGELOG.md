@@ -1,6 +1,7 @@
 # Changelog
 
 ## 2026-12-07 (Ania's third list)
+- Main menu Enemies panel: a small (Normal) under Sith, (Hard) under Republic, (Normal or Hard) under Random. Sith stays the default.
 - Mission win pays 1200 credits.
 - Single lightsaber: all three fighting styles (fast, medium, strong) in missions and the Tutorial.
 - Cutscene skip froze Nar Kreeta's first cutscene: at high speed the cutscene ended before our "developer off" command ran, so the game opened a menu and paused. The switch now goes through the game's video command with a missing video (it only logs a line). Tested in the game: Nar Kreeta and Sour Run skips work, developer mode comes back on.

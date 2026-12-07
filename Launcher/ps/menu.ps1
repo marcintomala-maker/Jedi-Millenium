@@ -160,7 +160,8 @@ function Build-Menu {
     $ergo.Text($g, 44, 373, $DIFFS[$st.diff], 20 / $ergo.pt, $WHITE, 1, $true)
     for ($i = 0; $i -le $st.diff; $i++) { Draw-Icon $g $img.saber (242 - ($st.diff - $i) * 14) 358 38 }   # right-aligned inside the box, so 4 sabers fit too
     Draw-Frame $g 310 346 260 62 $img.small $BLUE 1 0.9; $ergo.Text($g, 324, 349, 'ENEMIES', 14 / $ergo.pt, $GREY, 1, $true)
-    $ergo.Text($g, 324, 373, $st.enemy, 20 / $ergo.pt, $WHITE, 1, $true)
+    $ergo.Text($g, 324, 366, $st.enemy, 20 / $ergo.pt, $WHITE, 1, $true)
+    $ergo.Text($g, 325, 388, $(switch ($st.enemy) { 'Sith' { '(Normal)' } 'Republic' { '(Hard)' } default { '(Normal or Hard)' } }), 12 / $ergo.pt, $GREY, 1, $true)   # Ania: Republic Jedi are harder; Sith is the normal way to play
     if ($st.enemy -eq 'Random') { Draw-Icon $g $img.sith 470 352 48; Draw-Icon $g $img.rep 514 352 48 } else { Draw-Icon $g $(if ($st.enemy -eq 'Sith') { $img.sith } else { $img.rep }) 496 348 56 }
     # buttons
     Draw-Frame $g 140 422 320 54 $img.big $GOLD 3 1; Write-Center $g $hope 'SHOP' 432 32 $GOLD
