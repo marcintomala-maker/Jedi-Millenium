@@ -97,7 +97,7 @@ script, one life). Your call.
 |---|---|---|---|
 | Random mission from the pool + difficulty | **Stays** | launcher picks the map | likely |
 | Mission Pool / Arena Pool checkboxes | **Stay** | menu settings the launcher reads | likely |
-| Random enemies: soldiers, 10-20% Force users, max 2 per group, bosses/allies/scripts untouched | **Stays, done differently** | the launcher edits the enemy list in a **private copy of the map on your PC** before each mission (names, scripts, death triggers and keys kept, only the type changes) | test first (biggest job in Route A) |
+| Random enemies: soldiers, 15-25% Force users, max 2 per group, bosses/allies/scripts untouched | **Stays, done differently** | the launcher edits the enemy list in a **private copy of the map on your PC** before each mission (names, scripts, death triggers and keys kept, only the type changes) | test first (biggest job in Route A) |
 | Lighter fallback for random enemies | possible | swap whole enemy types per mission ("all Stormtroopers are Reborn this time") via our enemy files | test first |
 | Required power/weapon given at start | **Stays** | launcher sets the game's own "carry-over" values (Force levels, weapons, ammo) that normally pass between campaign levels | test first |
 | No saving, single life | **Stays** | Save/Load removed from our menus; death shows the original mission-failed screen | likely |

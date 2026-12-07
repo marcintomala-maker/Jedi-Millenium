@@ -62,7 +62,7 @@ Tags: **tested** = tried on Marcin's PC. **untested** = idea only.
 ## Mission
 - **Random mission from the pool:** launcher. Untested.
 - **Difficulty:** `g_spskill` setting. Untested.
-- **Random enemies (soldiers, 10-20% Force users, max 2 per group, bosses
+- **Random enemies (soldiers, 15-25% Force users, max 2 per group, bosses
   kept):** launcher edits the enemy list in a private map copy, keeping all
   names, scripts, death triggers and keys. Untested; biggest job.
 - **Mission needs a power or weapon:** launcher gives it at start through

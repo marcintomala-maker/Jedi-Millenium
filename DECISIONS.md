@@ -270,7 +270,7 @@ Why things are the way they are. Newest first.
 - **t1_danger removed** from the pool (131 of its 136 spawns are sand
   creatures; the rest are 4 merchants and player starts).
 - **Randomizing, step by step:** 1) every swappable enemy becomes a soldier;
-  2) 10-20% of them (rounded up) become Force users; 3) never more than 2
+  2) 15-25% of them (rounded up) become Force users (Ania 2026-12-07: was 10-20%); 3) never more than 2
   Force users in one group. Reborn masters/shadowtroopers count as Force users
   and stay rare.
 - **Starting kit:** blaster + chosen lightsaber + whatever the mission needs.
