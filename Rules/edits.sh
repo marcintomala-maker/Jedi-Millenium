@@ -89,7 +89,8 @@ CG="$M/cgame"
 # not in the game's own (tested 2026-12-07). Their spin (RotateAroundDirection) is the one piece of math only they use:
 # they now face their flight direction the way players are turned, without the spin.
 perl -0pi -e 's/(\tif \( s1->apos.trType != TR_INTERPOLATE \)\n\t\{)/\tif ( s1->apos.trType != TR_INTERPOLATE )\n\t{ vec3_t jmAng; vectoangles( s1->pos.trDelta, jmAng ); AnglesToAxis( jmAng, ent.axis ); }\n\telse if ( 0 )\n\t{/' "$CG/cg_ents.c"
-grep -q 'vectoangles( s1->pos.trDelta, jmAng ); AnglesToAxis( jmAng, ent.axis );' "$CG/cg_ents.c"# the QVM starts at its first function: our jm_cgentry.c holds vmMain and calls this one
+grep -q 'vectoangles( s1->pos.trDelta, jmAng ); AnglesToAxis( jmAng, ent.axis );' "$CG/cg_ents.c"
+# the QVM starts at its first function: our jm_cgentry.c holds vmMain and calls this one
 sed -i 's/^Q_EXPORT intptr_t vmMain( int command,/intptr_t CG_vmMain( int command,/' "$CG/cg_main.c"
 grep -q '^intptr_t CG_vmMain( int command,' "$CG/cg_main.c"
 printf '\nvoid JM_DrawHud( void );\n' >> "$CG/cg_local.h"
