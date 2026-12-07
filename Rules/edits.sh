@@ -93,7 +93,9 @@ grep -q 'vectoangles( s1->pos.trDelta, jmAng ); AnglesToAxis( jmAng, ent.axis );
 # the QVM starts at its first function: our jm_cgentry.c holds vmMain and calls this one
 sed -i 's/^Q_EXPORT intptr_t vmMain( int command,/intptr_t CG_vmMain( int command,/' "$CG/cg_main.c"
 grep -q '^intptr_t CG_vmMain( int command,' "$CG/cg_main.c"
-printf '\nvoid JM_DrawHud( void );\nint JM_DrawArenaInfo( int y );\nvoid JM_OpenUIMenu( int menuID );\n#define trap_OpenUIMenu JM_OpenUIMenu\n' >> "$CG/cg_local.h"
+printf '\nvoid JM_DrawHud( void );\nint JM_DrawArenaInfo( int y );\nvoid JM_OpenUIMenu( int menuID );\nint JM_InArena( void );\n#define trap_OpenUIMenu JM_OpenUIMenu\n' >> "$CG/cg_local.h"
+perl -0pi -e 's/(static void CG_DrawSpectator\(void\) \n\{\t\n\tconst char\* s;\n)/$1\tif ( JM_InArena() ) return;\n/' "$CG/cg_draw.c"
+grep -q 'if ( JM_InArena() ) return;' "$CG/cg_draw.c"
 # the loading screen in our arenas shows our rules instead of the game's (force rank, saber only)
 perl -0pi -e 's/(\n\t\/\/ game type\n\ts = BG_GetGametypeString\( cgs.gametype \);)/\n\tif ( JM_DrawArenaInfo( y ) ) return;$1/' "$CG/cg_info.c"
 grep -q 'if ( JM_DrawArenaInfo( y ) ) return;' "$CG/cg_info.c"
