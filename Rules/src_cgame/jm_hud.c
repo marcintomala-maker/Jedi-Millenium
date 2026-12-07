@@ -134,7 +134,7 @@ static int JM_CvarInt( const char *name ) {
 
 int JM_DrawArenaInfo( int y ) {
 	int mode = JM_CvarInt( "jm_mode" ), target = JM_CvarInt( "jm_target" ), lives = JM_CvarInt( "jm_lives" );
-	const int step = 22, flags = UI_CENTER | UI_INFOFONT | UI_DROPSHADOW;
+	const int step = 22, flags = UI_CENTER | UI_BIGFONT | UI_DROPSHADOW;
 	if ( mode != 1 && mode != 2 ) return 0;
 	UI_DrawProportionalString( 320, y, mode == 1 ? "FREE ARENA" : "DUEL ARENA", flags, colorWhite ); y += step + 6;
 	UI_DrawProportionalString( 320, y, mode == 1 ? va( "Everyone fights everyone. Get %i kills to win.", target )
