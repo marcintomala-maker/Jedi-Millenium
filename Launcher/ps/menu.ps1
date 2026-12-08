@@ -714,6 +714,11 @@ function Write-GameConfig($which) {
     foreach ($n in 1..9) { $out += "bind $n `"weapon $n`"" }; $out += 'bind 0 "weapon 0"'   # number keys pick weapons, as in the original game
     foreach ($k in $v.Keys) { $out += "seta $k `"$($v[$k])`"" }
     Set-Content -LiteralPath $file -Value ($out + $old) -Encoding ASCII
+    # The game runs its own low.cfg at every start when the graphics card's name contains "GeForce" (game code: an old-card check;
+    # found 2026-12-08, Ania's RTX 3050 got low textures, low-poly models and 11 kHz sound). A private low.cfg with full detail
+    # takes its place (a loose file in the private copy wins over the game's archive).
+    $low = "set r_picmip 0`r`nset r_lodbias -2`r`nset r_lodscale 20`r`nset r_lodcurveError 10000`r`nset r_subdivisions 2`r`nset r_detailtextures 1`r`nset r_dynamiclight 1`r`nset r_flares 1`r`nset cg_marks 1`r`nset cg_shadows $($st.shadows)`r`nset r_texturebits 32`r`nset r_texturebitslm 32`r`nset r_colorbits 32`r`nset r_depthbits 24`r`nset r_surfaceSprites 1`r`nset r_weatherScale 1`r`nset r_noportals 0`r`nset s_khz 44`r`n"
+    Set-Content -LiteralPath (Join-Path $GAME 'base\low.cfg') -Value $low -Encoding ASCII -NoNewline
 }
 # ---------------------------------------------------------------- end screen (4:3, after every match)
 # The match's last screenshot, blurred and darkened, behind the result (DECISIONS: dark background with the map's screenshot blurred).

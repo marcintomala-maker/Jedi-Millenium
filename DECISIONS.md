@@ -3,6 +3,7 @@
 Why things are the way they are. Newest first.
 
 ## 2026-12-08 (Escape and brightness)
+- **Private low.cfg = full detail**: the game's own low-spec preset is replaced, not fought after the fact.
 - **Mission-critical allies x4 health** (Ania) through the level's own health key (it wins over the character file, no difficulty scaling).
 - **Kyle look-alike**: two sabers (red, purple), CLASS_ALORA (Alora is the dual-saber boss).
 - **Rocket troopers are randomized** (Ania): always into Force users, unless a kill zone lies under them (replaces 'never randomized: flying rocket troopers').
