@@ -911,7 +911,7 @@ function Get-NpcTable {
 # our extra characters: the cutscene look-alikes and the Jedi that fight you (Enemies: Republic)
 function Write-OurNpcs {
     $nd = Join-Path $GAME 'base\ext_data\npcs'; New-Item -ItemType Directory -Force -Path $nd | Out-Null
-    $p = Join-Path $nd 'jm_swap.npc'; $ver = '// Jedi Millenium characters v9'
+    $p = Join-Path $nd 'jm_swap.npc'; $ver = '// Jedi Millenium characters v10'
     if ((Test-Path -LiteralPath $p) -and ((Get-Content -LiteralPath $p -TotalCount 1) -eq $ver)) { return }
     Get-NpcTable; $out = "$ver`r`n"
     $block = { param($name) $m = [regex]::Match($script:npcText, "(?ims)^\s*$name\s*\{([^{}]*)\}"); if ($m.Success) { $m.Groups[1].Value } }
@@ -922,6 +922,11 @@ function Write-OurNpcs {
         $b = $b -replace '(?im)^(\s*playerTeam\s+)\S+', '${1}TEAM_ENEMY' -replace '(?im)^(\s*enemyTeam\s+)\S+', '${1}TEAM_PLAYER'
         if ($b -notmatch '(?im)^\s*playerTeam') { $b += "`r`n`tplayerTeam`tTEAM_ENEMY`r`n`tenemyTeam`tTEAM_PLAYER`r`n" }
         $out += "$j`r`n{" + $b + "}`r`n`r`n"
+    }
+    foreach ($k in $SITH_JEDI) {
+        $b0 = & $block $k; if (-not $b0) { continue }
+        $b0 = $b0 -replace '(?im)^\s*(customSkin|customRGBA|saber2?Color\d?|sex|snd|sndcombat|sndjedi)\s+.*$', '' -replace '(?im)^(\s*playerModel\s+)\S+', '${1}jedi_tf'
+        for ($h = 1; $h -le 8; $h++) { $out += "jmsj_${k}_$h`r`n{" + $b0 + "`r`n`tcustomSkin`t$($SITH_HEADS[$h - 1])|torso_f1|lower_c1`r`n`tcustomRGBA`t255 255 255 255`r`n`tsaberColor`tred`r`n`tsaberColor2`tred`r`n`tsaber2Color`tred`r`n`tsex`tfemale`r`n`tsnd`tfemale_jedi2`r`n`tsndcombat`tfemale_jedi2`r`n`tsndjedi`tfemale_jedi2`r`n}`r`n`r`n" }
     }
     # Enemies: Republic bosses (Ania 2026-12-08, picked in the boss picker): Tavion keeps her look with a purple blade; Alora is
     # a red Twi'lek with yellow blades; the Kothos twins are white Kel Dor. Fighting style, weapons, health and voices stay.
@@ -1074,7 +1079,7 @@ function Get-AllyType($e) {
         'NPC_Kyle' { if (-not ($sf -band 1)) { return 'kyle' }; return $null }
         'NPC_Luke' { return 'luke' }
         'NPC_Rosh_Penin' { if ($sf -band 1) { return $null }; if ($sf -band 2) { return 'rosh_penin_noforce' }; return 'rosh_penin' }
-        'NPC_Jedi' { if ($ty) { return $ty }; if ($sf -band 7) { return $null }; return @('jedi', 'jedi2') | Get-Random }
+        'NPC_Jedi' { if ($ty) { return $ty }; if ($sf -band 1) { return 'jeditrainer' }; if ($sf -band 2) { return 'jedimaster' }; return @('jedi', 'jedi2') | Get-Random }   # 1 trainer, 2 master, 4 random Jedi (game code)
         'NPC_Droid_Protocol' { return 'protocol' }
         'NPC_Chewbacca' { return 'chewie' }
         'NPC_Prisoner' { if ($ty) { return $ty }; if ($sf -band 1) { return $null }; return 'prisoner' }
@@ -1098,11 +1103,16 @@ function Set-RepBosses($ents) {
     }
     if ($done) { Write-Log "Republic bosses: $done changed" }
 }
+# Enemies: Republic (Ania 2026-12-08): the Jedi on your side (Korriban, the Academy) become Sith: a white Twi'lek with a random
+# head, the last torso, the third legs and red lightsabers. Each Jedi kind keeps its own fighting; 8 versions, one per head.
+$SITH_JEDI = @('jedi', 'jedi2', 'jeditrainer', 'jedimaster')
+$SITH_HEADS = @('head_a1', 'head_a2', 'head_a3', 'head_a4', 'head_b1', 'head_b2', 'head_b3', 'head_b4')
 # Show allies as their look-alikes (only the ones named in $keys)
 function Set-LookAlikes($ents, $keys) {
     foreach ($e in $ents) {
         $c = $e['classname']; if (-not $c -or -not $c.StartsWith('NPC_')) { continue }
         $ty = Get-AllyType $e; if (-not $ty) { continue }; $k = $ty.ToLower()
+        if ($SITH_JEDI -contains $k) { $e['NPC_type'] = "jmsj_${k}_" + (Get-Random -Minimum 1 -Maximum 9); if ($c -ne 'NPC_spawner') { $e['classname'] = 'NPC_spawner'; $e['spawnflags'] = [string]([int]$e['spawnflags'] -band -bnot 15) }; continue }
         if ($keys -contains $k -and $SWAP_NAME[$k]) { $e['NPC_type'] = $SWAP_NAME[$k]; if ($c -ne 'NPC_spawner') { $e['classname'] = 'NPC_spawner'; $e['spawnflags'] = [string]([int]$e['spawnflags'] -band -bnot 15) } }
     }
 }

@@ -1,6 +1,7 @@
 # Changelog
 
 ## 2026-12-08 (Escape and brightness)
+- Enemies: Republic: the Jedi on your side (Korriban, Academy) become Sith: white Twi'lek, random head, last torso, third legs, red lightsabers, female voice; each Jedi kind (student, trainer, master) keeps its fighting. Kyle, Luke and Rosh keep their own look-alikes. Checked offline: kor1 24, kor2 11 changed. Not played.
 - Enemies: Republic bosses (Ania's picks): Tavion keeps her look with a purple blade (all three of her kinds); Alora is a red Twi'lek (head b3, torso b1, legs a1) with yellow blades; the Kothos twins are white Kel Dor (head b1, torso e1, legs d1). Fighting style, weapons, health and voices stay. Rax, Lannik Racto, Boba Fett and Ragnos stay as they are. Checked offline: vjun3 3, kor2 7, hoth3 2, taspir2 12 changed. Not played.
 - Main menu: the Enemies button's tooltip tells the story of the chosen side (Republic: alternative timeline, the Sith rule; Sith: default timeline).
 - Found why details were low: the game runs its own low.cfg (low textures, low-poly models, 16-bit colour, 11 kHz sound, no shadows/marks) on Ania's PC at start; the game program holds an old-card check with that command. The private copy now has its own low.cfg with full detail, which the game runs instead (its saved config showed s_khz 11 and the other low.cfg values). Couldn't make the game run low.cfg on the test copy, so the override itself is not seen working yet.
