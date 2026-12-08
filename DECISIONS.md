@@ -5,7 +5,7 @@ Why things are the way they are. Newest first.
 ## 2026-12-08 (Escape and brightness)
 - **Private low.cfg = full detail**: the game's own low-spec preset is replaced, not fought after the fact.
 - **Mission-critical allies x4 health** (Ania) through the level's own health key (it wins over the character file, no difficulty scaling).
-- **Kyle look-alike**: two sabers (red, purple), CLASS_ALORA (Alora is the dual-saber boss).
+- **Kyle look-alike**: red staff (dual_1, staff style), Kyle's own class (Ania: two sabers were visual noise).
 - **Rocket troopers are randomized** (Ania): always into Force users, unless a kill zone lies under them (replaces 'never randomized: flying rocket troopers').
 - **Our own main menu copy**: the game opens its main menu when Esc stops a loading level (engine behaviour, can't be switched off), so the private copy replaces it (briefing in missions, a BACK button elsewhere).
 - **Software brightness** (r_ignorehwgamma 1): the hardware colour curve kept coming out too bright on Ania's PC; the in-game picture brightness can't be changed from outside.

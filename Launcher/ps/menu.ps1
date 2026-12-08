@@ -904,11 +904,11 @@ function Get-NpcTable {
 # our extra characters: the cutscene look-alikes and the Jedi that fight you (Enemies: Republic)
 function Write-OurNpcs {
     $nd = Join-Path $GAME 'base\ext_data\npcs'; New-Item -ItemType Directory -Force -Path $nd | Out-Null
-    $p = Join-Path $nd 'jm_swap.npc'; $ver = '// Jedi Millenium characters v7'
+    $p = Join-Path $nd 'jm_swap.npc'; $ver = '// Jedi Millenium characters v8'
     if ((Test-Path -LiteralPath $p) -and ((Get-Content -LiteralPath $p -TotalCount 1) -eq $ver)) { return }
     Get-NpcTable; $out = "$ver`r`n"
     $block = { param($name) $m = [regex]::Match($script:npcText, "(?ims)^\s*$name\s*\{([^{}]*)\}"); if ($m.Success) { $m.Groups[1].Value } }
-    foreach ($k in $SWAP_NAME.Keys) { if (-not $SWAP_PICK[$k]) { continue }; $b = & $block $k; if (-not $b) { continue }; $b = $b -replace '(?im)^\s*customSkin\s+\S+\s*$', '' -replace '(?im)^(\s*playerModel\s+)\S+', "`${1}$($SWAP_PICK[$k])" -replace '(?im)^\s*saber2?Color\d?\s+\S+\s*$', ''; if ($k -eq 'kyle') { $b = $b -replace '(?im)^\s*(saber2|saberStyle|class)\s+\S+\s*$', ''; $b += "`r`n`tsaber2`tkyle`r`n`tsaberColor`tred`r`n`tsaber2Color`tpurple`r`n`tsaberStyle`t6`r`n`tclass`tCLASS_ALORA`r`n" }   # Ania 2026-12-08: Kyle's look-alike fights with two lightsabers, red and purple, in Alora's way (the boss with two lightsabers)
+    foreach ($k in $SWAP_NAME.Keys) { if (-not $SWAP_PICK[$k]) { continue }; $b = & $block $k; if (-not $b) { continue }; $b = $b -replace '(?im)^\s*customSkin\s+\S+\s*$', '' -replace '(?im)^(\s*playerModel\s+)\S+', "`${1}$($SWAP_PICK[$k])" -replace '(?im)^\s*saber2?Color\d?\s+\S+\s*$', ''; if ($k -eq 'kyle') { $b = $b -replace '(?im)^\s*(saber2|saberStyle)\s+\S+\s*$', ''; $b = $b -replace '(?im)^(\s*saber\s+)\S+', '${1}dual_1'; $b += "`r`n`tsaberColor`tred`r`n`tsaberColor2`tred`r`n`tsaberStyle`t7`r`n" }   # Ania 2026-12-08: Kyle's look-alike fights with a red staff (two-bladed lightsaber); two sabers were too busy to look at
         elseif ($b -match '(?im)^\s*saber\s') { $b += "`r`n`tsaberColor`tred`r`n`tsaberColor2`tred`r`n`tsaber2Color`tred`r`n" }; $out += "$($SWAP_NAME[$k])`r`n{" + $b + "}`r`n`r`n" }
     foreach ($j in $RAND.Republic.force + $RAND.Republic.elite) {
         $b = & $block ($j.Substring(4)); if (-not $b) { continue }
