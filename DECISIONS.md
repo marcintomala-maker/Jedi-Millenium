@@ -2,6 +2,12 @@
 
 Why things are the way they are. Newest first.
 
+## 2026-12-08 (Ania's fifth list)
+- **Spawn flag 16 is cleared for Force users** placed on other spots (for them it means ceiling ambush, they hang until they see you).
+- **Force users: 75% lightsaber, 25% pure casters** (Ania: casters aren't fun to fight). Republic has no casters.
+- **Saber Throw is a shop power** (base level 1, buy 2 and 3); jump and saber attack/defense stay full.
+- **Menu music**: yavin2 explore (calm).
+
 ## 2026-12-07 (Ania's fourth list)
 - **No pre-rendered videos** (Ania): the private script copies leave out every video command (replaces the start-video rule below).
 - **t1_inter is out of the mission pool**: it is the Academy interlude, only a cutscene.

@@ -109,7 +109,7 @@ function New-Sound($p, $vol) { $m = New-Object System.Windows.Media.MediaPlayer;
 $sndClick = New-Sound 'sound/interface/button1.mp3' 0.8
 $sndHover = New-Sound 'sound/interface/menuroam.mp3' 0.5
 $music = New-Object System.Windows.Media.MediaPlayer
-try { $music.Open([Uri](Get-Cached 'music/t2_dpred/impbaseb_action.mp3')); $music.Volume = 0.35; if ($st.music) { $music.Play() } } catch { Write-Log "no music: $_" }
+try { $music.Open([Uri](Get-Cached 'music/yavin2/yavtemp2_explore.mp3')); $music.Volume = 0.35; if ($st.music) { $music.Play() } } catch { Write-Log "no music: $_" }   # menu music: the Jedi temple's quiet music, calmer (Ania, fifth list)
 
 # ---------------------------------------------------------------- layout (600 x 1000 design units)
 $LW = 600; $LH = 1000
@@ -190,7 +190,7 @@ $script:menuBmp = Build-Menu
 # ---------------------------------------------------------------- shop (4:3 window, 1000 x 750 design units)
 # Bought items wait in stats.txt (buy_w = weapon bits, buy_f = one level digit per force power) and are used up
 # by the next arena match. Money is taken (or given back) at once and saved straight away.
-$SW = 1000; $SH = 750
+$SW = 1000; $SH = 750; $SHOP_H = 834   # the shop is one row taller (Saber Throw, fifth list)
 $GUN_PRICE = 100; $FORCE_STEP = @{ 1 = 100; 2 = 200; 3 = 300 }   # Ania 2026-12-07: a weapon 100; Force levels 100, 200, 300 (the levels you already have are free)
 $PISTOL = 1 -shl 4   # WP_BRYAR_PISTOL: the blaster pistol everyone always has
 $GUNS = @(
@@ -207,10 +207,11 @@ $POWERS = @(
     @{ p = 2; n = 'Speed'; i = 'new_f_icon_speed' }, @{ p = 3; n = 'Push'; i = 'new_f_icon_push' },
     @{ p = 4; n = 'Pull'; i = 'new_f_icon_pull' }, @{ p = 14; n = 'Sight'; i = 'new_f_icon_sight' },
     @{ p = 6; n = 'Grip'; i = 'new_f_icon_dk_grip' }, @{ p = 7; n = 'Lightning'; i = 'new_f_icon_dk_l1' },
-    @{ p = 13; n = 'Drain'; i = 'new_f_icon_dk_drain' }, @{ p = 8; n = 'Rage'; i = 'new_f_icon_dk_rage' })
+    @{ p = 13; n = 'Drain'; i = 'new_f_icon_dk_drain' }, @{ p = 8; n = 'Rage'; i = 'new_f_icon_dk_rage' },
+    @{ p = 17; n = 'Saber Throw'; i = 'new_f_icon_saber_throw' })   # the last one sits on its own row at the top (Ania, fifth list)
 # always yours: Force Jump (1) and the three saber skills (15-17) full, the shop powers at level 1, no team powers (11, 12)
-$BASE_FORCE = @(1, 3, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 1, 1, 3, 3, 3)
-$ALWAYS = @('new_f_icon_jump', 'new_f_icon_saber_attack', 'new_f_icon_saber_defend', 'new_f_icon_saber_throw')
+$BASE_FORCE = @(1, 3, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 1, 1, 3, 3, 1)   # Saber Throw (17) starts at 1 and is bought up (fifth list)
+$ALWAYS = @('new_f_icon_jump', 'new_f_icon_saber_attack', 'new_f_icon_saber_defend')
 $simg = @{ pistol = [JM]::Load('gfx/hud/w_icon_blaster_pistol') }
 foreach ($w in $GUNS) { $simg[$w.i] = [JM]::Load("gfx/hud/$($w.i)") }
 foreach ($p in $POWERS) { $simg[$p.i] = [JM]::Load("gfx/mp/$($p.i)") }
@@ -219,13 +220,15 @@ foreach ($a in $ALWAYS) { $simg[$a] = [JM]::Load("gfx/mp/$a") }
 foreach ($k in 1..3) { $ci = [JM]::Load("gfx/menus/forcecircle$k"); $simg["c$k"] = @{ off = [JM]::Tint($ci, $C::FromArgb(95, 95, 110), $true); base = [JM]::Tint($ci, $WHITE, $true); buy = [JM]::Tint($ci, $YEL, $true); lock = [JM]::Tint($ci, $C::FromArgb(45, 45, 55), $true) } }
 $simg.glow = [JM]::Load('gfx/menus/menu_buttonback')   # the game's own blue button glow (its menus show it behind the button under the mouse)
 
+# where a power's row is: Saber Throw on its own row at the top, the others in two columns of 6 under it
+function Get-PowerXY($i) { if ($POWERS[$i].p -eq 17) { @(268, 160) } else { @((30 + [Math]::Floor($i / 6) * 476), (244 + ($i % 6) * 84)) } }
 function Get-Bought($p) { if ($st.buy_f.Length -gt $p) { [int][string]$st.buy_f[$p] } else { 0 } }
 function Set-Bought($p, $lvl) { $d = ($st.buy_f.PadRight(18, '0')).ToCharArray(); $d[$p] = [char](48 + $lvl); $s = -join $d; $st.buy_f = $(if ($s -match '^0+$') { '' } else { $s }) }
 function Get-Level($p) { [Math]::Max($BASE_FORCE[$p], (Get-Bought $p)) }
 # a level circle: always yours, bought, next to buy, or locked (Ania: level 3 only after level 2, so it is nearly black and can't be clicked)
 function Get-CircleState($i, $k) { $p = $POWERS[$i].p; if ($k -le $BASE_FORCE[$p]) { 'base' } elseif ($k -le (Get-Bought $p)) { 'buy' } elseif ($k -gt (Get-Level $p) + 1) { 'lock' } else { 'off' } }
 function Draw-Circle($g, $i, $k, $glow = $false) {
-    $x = 30 + [Math]::Floor($i / 6) * 476 + 290 + ($k - 1) * 56; $y = 160 + ($i % 6) * 84 + 14; $s = Get-CircleState $i $k
+    $xy = Get-PowerXY $i; $x = $xy[0] + 290 + ($k - 1) * 56; $y = $xy[1] + 14; $s = Get-CircleState $i $k
     if ($glow) { [JM]::Draw($g, $simg.glow, $x - 6, $y - 6, 62, 62, 1.0); $g.DrawRectangle((New-Object Drawing.Pen ($C::FromArgb(160, 120, 190, 255)), 1), $x - 6, $y - 6, 62, 62) }
     Draw-Icon $g $simg["c$k"][$s] $x $y 50 $(if ($s -eq 'lock') { 0.55 } else { 1 })
 }
@@ -234,13 +237,13 @@ function Draw-Circle($g, $i, $k, $glow = $false) {
 function Get-ShopButtons {
     $l = @(@{ id = 'tab_force'; r = @(30, 92, 300, 44) }, @{ id = 'tab_guns'; r = @(340, 92, 300, 44) })
     if ($st.shop_tab -eq 'guns') { for ($i = 0; $i -lt $GUNS.Count; $i++) { $j = $i + 1; $l += @{ id = "w$i"; r = @((30 + ($j % 3) * 316), (160 + [Math]::Floor($j / 3) * 128), 300, 120) } } }
-    else { for ($i = 0; $i -lt $POWERS.Count; $i++) { $x = 30 + [Math]::Floor($i / 6) * 476; $y = 160 + ($i % 6) * 84; foreach ($k in 2, 3) { if ((Get-CircleState $i $k) -eq 'lock') { continue }; $l += @{ id = "f$i-$k"; r = @(($x + 290 + ($k - 1) * 56), ($y + 14), 50, 50) } } } }
-    $l + @{ id = 'back'; r = @(800, 690, 170, 46) }
+    else { for ($i = 0; $i -lt $POWERS.Count; $i++) { $xy = Get-PowerXY $i; $x = $xy[0]; $y = $xy[1]; foreach ($k in 2, 3) { if ((Get-CircleState $i $k) -eq 'lock') { continue }; $l += @{ id = "f$i-$k"; r = @(($x + 290 + ($k - 1) * 56), ($y + 14), 50, 50) } } } }
+    $l + @{ id = 'back'; r = @(800, 774, 170, 46) }
 }
 function Build-Shop {
-    $b = New-Object Drawing.Bitmap $SW, $SH; $g = [Drawing.Graphics]::FromImage($b); $g.InterpolationMode = 'HighQualityBicubic'; $g.SmoothingMode = 'AntiAlias'
+    $b = New-Object Drawing.Bitmap $SW, $SHOP_H; $g = [Drawing.Graphics]::FromImage($b); $g.InterpolationMode = 'HighQualityBicubic'; $g.SmoothingMode = 'AntiAlias'
     $g.DrawImage($img.bg, 0, -125, 1000, 1000); [JM]::Draw($g, $img.stars, 0, 0, 2000, 1000, 0.55)
-    $g.FillRectangle((New-Object Drawing.SolidBrush ($C::FromArgb(150, 0, 0, 10))), 0, 0, $SW, $SH)
+    $g.FillRectangle((New-Object Drawing.SolidBrush ($C::FromArgb(150, 0, 0, 10))), 0, 0, $SW, $SHOP_H)
     $sc = 1 / $ergo.pt
     $hope.Text($g, 30, 22, 'SHOP', 46 / $hope.pt, $GOLD, 1, $true)    # help, at the top, centred and bigger (Ania)
     Draw-Label $g $ergo 0 18 $SW 'Click to buy or refund an upgrade or weapon.' 21 $WHITE
@@ -248,7 +251,7 @@ function Build-Shop {
     $txt = [string]::Format([Globalization.CultureInfo]::InvariantCulture, '{0:N0}', $st.credits); $tw = $ergo.Width($txt, 34 * $sc); Draw-Icon $g $img.money (970 - $tw - 54) 26 42; $ergo.Text($g, 970 - $tw, 28, $txt, 34 * $sc, $GOLD, 1, $true)
     $tab = $(if ($st.shop_tab -eq 'guns') { 'guns' } else { 'force' })
     foreach ($t in @(@{ id = 'force'; x = 30; n = 'FORCE' }, @{ id = 'guns'; x = 340; n = 'WEAPONS' })) { $on = $t.id -eq $tab; Draw-Frame $g $t.x 92 300 44 $(if ($on) { $img.big } else { $img.small }) $(if ($on) { $GOLD } else { $BLUE }) $(if ($on) { 2 } else { 1 }) 0.95; Draw-Label $g $hope $t.x 101 300 $t.n 24 $(if ($on) { $GOLD } else { $GREY }) }
-    Draw-Frame $g 20 144 960 532 $img.small $BLUE 1 0.6
+    Draw-Frame $g 20 144 960 616 $img.small $BLUE 1 0.6
     if ($tab -eq 'guns') {
         $tiles = @(@{ x = 30; y = 160; n = 'Blaster Pistol'; im = $simg.pistol; own = 'base' })
         for ($i = 0; $i -lt $GUNS.Count; $i++) { $j = $i + 1; $w = $GUNS[$i]; $tiles += @{ x = 30 + ($j % 3) * 316; y = 160 + [Math]::Floor($j / 3) * 128; n = $w.n; im = $simg[$w.i]; own = $(if ($st.buy_w -band (1 -shl $w.b)) { 'buy' } else { 'no' }) } }
@@ -264,20 +267,20 @@ function Build-Shop {
                 if ($t.own -eq 'buy') { $ergo.Text($g, $t.x + 206, $t.y + 63, 'BOUGHT', 19 * $sc, $YEL, 1, $true) }
             }
         }
-        $ergo.Text($g, 30, 694, 'Every weapon comes with full ammo.', 18 * $sc, $GREY, 1, $true)
+        $ergo.Text($g, 30, 778, 'Every weapon comes with full ammo.', 18 * $sc, $GREY, 1, $true)
     } else {
         for ($i = 0; $i -lt $POWERS.Count; $i++) {
-            $pw = $POWERS[$i]; $x = 30 + [Math]::Floor($i / 6) * 476; $y = 160 + ($i % 6) * 84; $lv = Get-Level $pw.p; $bought = Get-Bought $pw.p
+            $pw = $POWERS[$i]; $xy = Get-PowerXY $i; $x = $xy[0]; $y = $xy[1]; $lv = Get-Level $pw.p; $bought = Get-Bought $pw.p
             Draw-Frame $g $x $y 464 78 $img.small $(if ($bought) { $YEL } else { $C::FromArgb(110, 120, 170) }) $(if ($bought) { 2 } else { 1 }) 0.9
             Draw-Icon $g $simg[$pw.i] ($x + 8) ($y + 7) 64; $ergo.Text($g, $x + 84, $y + 8, $pw.n, 24 * $sc, $WHITE, 1, $true)
             if ($lv -lt 3) { Draw-Icon $g $img.money ($x + 84) ($y + 44) 26; $ergo.Text($g, $x + 116, $y + 45, "$($FORCE_STEP[$lv + 1])", 20 * $sc, $GOLD, 1, $true) }
             else { $ergo.Text($g, $x + 84, $y + 46, 'FULL', 19 * $sc, $YEL, 1, $true) }
             foreach ($k in 1..3) { Draw-Circle $g $i $k }
         }
-        $x = 30; foreach ($a in $ALWAYS) { Draw-Icon $g $simg[$a] $x 688 40; $x += 46 }
-        $ergo.Text($g, 222, 696, 'Jump and lightsaber skills are always full.', 18 * $sc, $GREY, 1, $true)
+        $x = 30; foreach ($a in $ALWAYS) { Draw-Icon $g $simg[$a] $x 772 40; $x += 46 }
+        $ergo.Text($g, 176, 780, 'Force Jump, lightsaber attack and defense are always full.', 18 * $sc, $GREY, 1, $true)
     }
-    Draw-Frame $g 800 690 170 46 $img.big $GOLD 2 1; Draw-Label $g $hope 800 700 170 'BACK' 26 $GOLD
+    Draw-Frame $g 800 774 170 46 $img.big $GOLD 2 1; Draw-Label $g $hope 800 784 170 'BACK' 26 $GOLD
     $g.Dispose(); $b
 }
 function Invoke-ShopClick($id) {
@@ -353,7 +356,8 @@ function Use-MissionPurchases($map) {
     # give_neutral_level2/3), so a mission gets at least its tier's level: t1_* 1, t2_* 2, the rest 3
     $tier = $(if ($map -like 't1_*') { 1 } elseif ($map -like 't2_*') { 2 } else { 3 }); $core = @(2, 3, 4, 14)
     foreach ($k in $SP_FORCE.Keys) { $c = $SP_FORCE[$k]; $l = Get-Bought $k; $min = $(if ($core -contains $k) { $tier } else { 1 }); if ($SP_REPORTS -contains $c) { $l = [Math]::Max($min, $l); $ask += $c; $lv[$c] = $l } elseif ($core -contains $k) { $lv[$c] = [Math]::Max($min, $l) } elseif ($l -gt 0) { $lv[$c] = $l } }
-    foreach ($k in 'setForceJump', 'setSaberOffense', 'setSaberDefense', 'setSaberThrow') { $ask += $k; $lv[$k] = 3 }
+    foreach ($k in 'setForceJump', 'setSaberOffense', 'setSaberDefense') { $ask += $k; $lv[$k] = 3 }
+    $ask += 'setSaberThrow'; $lv['setSaberThrow'] = [Math]::Max(1, (Get-Bought 17))   # Saber Throw is bought in the shop now (fifth list): at least 1, never lower than the mission gives
     Write-Log ("mission loadout: {0}; force {1}" -f ($give -join '; '), (($lv.Keys | ForEach-Object { "$_ $($lv[$_])" }) -join ', '))
     @{ give = $give; ask = $ask; lv = $lv }
 }
@@ -582,12 +586,12 @@ function Draw-Check($g, $x, $y, $on, $text, $px = 15) {
 function Build-Settings {
     $b = New-Object Drawing.Bitmap $SW, $SH; $g = [Drawing.Graphics]::FromImage($b); $g.InterpolationMode = 'HighQualityBicubic'; $g.SmoothingMode = 'AntiAlias'
     $g.DrawImage($img.bg, 0, -125, 1000, 1000); [JM]::Draw($g, $img.stars, 0, 0, 2000, 1000, 0.55)
-    $g.FillRectangle((New-Object Drawing.SolidBrush ($C::FromArgb(150, 0, 0, 10))), 0, 0, $SW, $SH)
+    $g.FillRectangle((New-Object Drawing.SolidBrush ($C::FromArgb(150, 0, 0, 10))), 0, 0, $SW, $SHOP_H)
     $sc = 1 / $ergo.pt
     $hope.Text($g, 30, 22, 'SETTINGS', 46 / $hope.pt, $GOLD, 1, $true)
     $tab = $st.set_tab
     for ($i = 0; $i -lt $SET_TABS.Count; $i++) { $on = $SET_TABS[$i].id -eq $tab; Draw-Frame $g (30 + $i * 158) 92 150 40 $(if ($on) { $img.big } else { $img.small }) $(if ($on) { $GOLD } else { $BLUE }) $(if ($on) { 2 } else { 1 }) 0.95; Draw-Label $g $hope (30 + $i * 158) 102 150 $SET_TABS[$i].t 18 $(if ($on) { $GOLD } else { $GREY }) }
-    Draw-Frame $g 20 144 960 532 $img.small $BLUE 1 0.6
+    Draw-Frame $g 20 144 960 616 $img.small $BLUE 1 0.6
     $y = 160
     foreach ($o in ($OPTS | Where-Object { $_.tab -eq $tab })) {
         $ergo.Text($g, 60, $y + 5, $o.t, 21 * $sc, $WHITE, 1, $true); $v = $st[$o.id]
@@ -745,7 +749,7 @@ function Set-View($v) {
     if ($v -eq 'end') { $script:VW = $SW; $script:VH = $SH; $script:btns = @(@{ id = 'continue'; r = @(400, 640, 200, 56) }); $script:endBmp = Build-End $script:result; $script:Z = [Math]::Min(1.0, [Math]::Min(($wa.Height - 60) / $SH, ($wa.Width - 40) / $SW)) }
     elseif ($v -eq 'brief') { $script:VW = $SW; $script:VH = $SH; $script:btns = @(@{ id = 'go'; r = @(0, 0, $SW, $SH) }); $script:briefBmp = Build-ArenaBrief $script:pick.mode $script:pick.map; $script:Z = [Math]::Min(1.0, [Math]::Min(($wa.Height - 60) / $SH, ($wa.Width - 40) / $SW)) }
     elseif ($v -eq 'set') { $script:VW = $SW; $script:VH = $SH; $script:btns = Get-SettingsButtons; $script:setBmp = Build-Settings; $script:Z = [Math]::Min(1.0, [Math]::Min(($wa.Height - 60) / $SH, ($wa.Width - 40) / $SW)) }
-    elseif ($v -eq 'shop') { $script:VW = $SW; $script:VH = $SH; $script:btns = Get-ShopButtons; $script:shopBmp = Build-Shop; $script:Z = [Math]::Min(1.0, [Math]::Min(($wa.Height - 60) / $SH, ($wa.Width - 40) / $SW)) }
+    elseif ($v -eq 'shop') { $script:VW = $SW; $script:VH = $SHOP_H; $script:btns = Get-ShopButtons; $script:shopBmp = Build-Shop; $script:Z = [Math]::Min(1.0, [Math]::Min(($wa.Height - 60) / $SHOP_H, ($wa.Width - 40) / $SW)) }
     else { $script:VW = $LW; $script:VH = $LH; $script:btns = $buttons; $script:menuBmp = Build-Menu; $script:Z = [Math]::Min(1.0, ($wa.Height - 60) / $LH) }
     $form.ClientSize = New-Object Drawing.Size ([int]($script:VW * $script:Z)), ([int]($script:VH * $script:Z))
     $form.Location = New-Object Drawing.Point ([int]($wa.X + ($wa.Width - $form.Width) / 2)), ([int]($wa.Y + ($wa.Height - $form.Height) / 2))
@@ -826,7 +830,8 @@ $SWAP_NAME = @{ kyle = 'jmky'; luke = 'jmlu'; rosh_penin = 'jm_rosh_pn'; rosh_pe
 # (RebornAcrobat, RebornFencer and RebornForceUser are left out: their looks are missing from the game, they showed grey with white stripes - Ania 2026-12-07)
 $RAND = @{
     Sith     = @{ soldier = @('StormTrooper', 'StormTrooper', 'StormTrooper', 'StormTrooper2', 'StormTrooper2', 'StormTrooper2', 'STOfficer', 'STCommander', 'ImpOfficer')
-                  force = @('Reborn', 'RebornChiss', 'RebornRodian', 'RebornTrandoshan', 'RebornWeequay', 'reborn_new2', 'reborn_dual2', 'reborn_staff2', 'cultist_saber', 'cultist_saber_med', 'cultist_saber_strong', 'cultist_grip', 'cultist_lightning', 'cultist_drain')
+                  force = @('Reborn', 'RebornChiss', 'RebornRodian', 'RebornTrandoshan', 'RebornWeequay', 'reborn_new2', 'reborn_dual2', 'reborn_staff2', 'cultist_saber', 'cultist_saber_med', 'cultist_saber_strong')
+                  caster = @('cultist_grip', 'cultist_lightning', 'cultist_drain')   # Force users without a lightsaber: 1 in 4 (Ania, fifth list)
                   elite = @('RebornMaster', 'ShadowTrooper') }
     Republic = @{ soldier = @('human_merc', 'human_merc', 'human_merc', 'human_merc_bow', 'human_merc_rep', 'human_merc_flc', 'Rodian', 'Rodian2', 'Weequay', 'Trandoshan', 'GranShooter', 'Gran')
                   force = @('jmr_Jedi', 'jmr_Jedi2', 'jmr_JediF', 'jmr_jedi_hf1', 'jmr_jedi_hf2', 'jmr_jedi_hm1', 'jmr_jedi_hm2', 'jmr_jedi_kdm1', 'jmr_jedi_kdm2', 'jmr_jedi_rm1', 'jmr_jedi_rm2', 'jmr_jedi_tf1', 'jmr_jedi_tf2', 'jmr_jedi_zf1', 'jmr_jedi_zf2')
@@ -1244,9 +1249,15 @@ function Build-MissionLevel($map, $side, $swapCutscenes) {
     $air = @($cand | Where-Object { $_.air }); $made.air = $air.Count
     foreach ($c in @($air) + @(if ($cand.Count) { $cand | Where-Object { -not $_.air } | Get-Random -Count $cand.Count })) {   # mid-air spots first: always Force users (they count toward the share)   # a level with no swappable enemies has none (Ania: a mission did not start)
         $e = $c.e; $g = [string]$c.g
-        if ($c.air -or ($made.force -lt $nF -and ($allForce -or ([int]$inGrp[$g] -lt $grpMax -and -not $c.cliff)))) { $ty = $(if ((Get-Random -Maximum 10) -eq 0) { $r.elite | Get-Random } else { $r.force | Get-Random }); $inGrp[$g] = [int]$inGrp[$g] + 1; $made.force++; $e['jm_cat'] = 'force' }
+        if ($c.air -and $side -eq 'Sith') { $made.force++; $e['jm_cat'] = 'force'; continue }   # with Sith the game's own Force user stays on a mid-air spot, as the game made it
+        if ($c.air -or ($made.force -lt $nF -and ($allForce -or ([int]$inGrp[$g] -lt $grpMax -and -not $c.cliff)))) { $ty = $(if ((Get-Random -Maximum 10) -eq 0) { $r.elite | Get-Random } elseif ($r.caster -and (Get-Random -Maximum 4) -eq 0) { $r.caster | Get-Random } else { $r.force | Get-Random }); $inGrp[$g] = [int]$inGrp[$g] + 1; $made.force++; $e['jm_cat'] = 'force' }   # fifth list: 1 in 4 Force users without a lightsaber, the rest with one
         else { $ty = $r.soldier | Get-Random; $made.soldier++; $e['jm_cat'] = 'soldier' }
-        $e['classname'] = 'NPC_spawner'; $e['NPC_type'] = $ty; $e['spawnflags'] = [string]([int]$e['spawnflags'] -band -bnot 15)   # low flags only chose the type
+        $sf = [int]$e['spawnflags'] -band -bnot 15   # low flags only chose the type
+        # Flag 16 means "drop to the floor" for soldiers but "hang from the ceiling until you're seen" for Force users (game code,
+        # NPC_spawn: JSF_AMBUSH). Ania (fifth list): Force users floated on soldiers' spots until they saw her. Only a spot that
+        # was a Force user's own hiding place keeps it.
+        if ($e['jm_cat'] -eq 'force' -and -not $c.air) { $sf = $sf -band -bnot 16 }
+        $e['classname'] = 'NPC_spawner'; $e['NPC_type'] = $ty; $e['spawnflags'] = [string]$sf
     }
     # every enemy reports its death' (a script prints an invisible line the menu reads): its death script, or else the thing it fires when it dies
     $runners = @{}

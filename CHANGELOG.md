@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-08 (Ania's fifth list)
+- Force users no longer float where they appear: a soldier's "drop to the floor" spawn flag means "hang from the ceiling until you're seen" for Force users (game code, NPC_spawn), so it is cleared when a soldier's spot gets a Force user. Mid-air spots keep the game's own Force user with Sith. Not played.
+- Sith Force users: 1 in 4 is a caster without a lightsaber (grip, lightning, drain cultists), the rest have lightsabers.
+- Main menu music: the Jedi temple's quiet music (yavin2 explore) instead of an action track.
+- Saber Throw can be bought (levels 2 and 3) in the shop, on its own row at the top; the shop window is one row taller. It starts at level 1 in arenas and missions (missions that give more keep theirs). Rendered offline and checked.
+
 ## 2026-12-07 (Ania's fourth list)
 - The Academy interlude (t1_inter, only a cutscene) is no longer a mission.
 - No pre-rendered videos play at all (mission start videos included). Checked offline: none of the 154 prepared scripts has a video left.
