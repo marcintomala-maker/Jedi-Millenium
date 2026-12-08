@@ -1,6 +1,7 @@
 # Changelog
 
 ## 2026-12-08 (Ania's fifth list)
+- Settings > Sound now sets the menu's own volumes too (Sound effects: clicks; Music: menu music), at once.
 - Saber Throw in missions is set exactly to the shop level (at least 1). It stayed at 3: with Dismemberment on, levels load as cheat levels, which give more Force. The game's code treats one and two sabers the same for throw levels.
 - Changed enemies lose the SHY flag (crouching in cover until you come close; seen on Hoth).
 - A won mission or arena pays a difficulty bonus: 50 credits per level (Padawan 50, Jedi 100, Jedi Knight 150, Jedi Master 200), shown as its own line on the end screen.

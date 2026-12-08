@@ -109,7 +109,9 @@ function New-Sound($p, $vol) { $m = New-Object System.Windows.Media.MediaPlayer;
 $sndClick = New-Sound 'sound/interface/button1.mp3' 0.8
 $sndHover = New-Sound 'sound/interface/menuroam.mp3' 0.5
 $music = New-Object System.Windows.Media.MediaPlayer
-try { $music.Open([Uri](Get-Cached 'music/yavin2/yavtemp2_explore.mp3')); $music.Volume = 0.35; if ($st.music) { $music.Play() } } catch { Write-Log "no music: $_" }   # menu music: the Jedi temple's quiet music, calmer (Ania, fifth list)
+# Settings > Sound applies to this menu too (Ania 2026-12-08): effects from Sound effects, music from Music (the old fixed levels sit at the defaults 5 and 3)
+function Set-MenuVolumes { $sndClick.Volume = [Math]::Min(1.0, 0.16 * $st.vol); $sndHover.Volume = 0.1 * $st.vol; $music.Volume = [Math]::Min(1.0, 0.35 * $st.mvol / 3) }
+try { $music.Open([Uri](Get-Cached 'music/yavin2/yavtemp2_explore.mp3')); Set-MenuVolumes; if ($st.music) { $music.Play() } } catch { Write-Log "no music: $_" }   # menu music: the Jedi temple's quiet music, calmer (Ania, fifth list)
 
 # ---------------------------------------------------------------- layout (600 x 1000 design units)
 $LW = 600; $LH = 1000
@@ -1478,7 +1480,7 @@ $form.Add_MouseClick({
         if ($script:view -eq 'end') { Set-View 'menu'; return }
         if ($script:view -eq 'brief') { Start-Brief; return }
         if ($script:view -eq 'shop') { if ($b.id -eq 'back') { Set-View 'menu' } else { Invoke-ShopClick $b.id }; return }
-        if ($script:view -eq 'set') { if ($b.id -eq 'back') { $script:keyWait = $null; Set-View 'menu' } else { Invoke-SettingsClick $b.id ($ev.X / $script:Z) }; return }
+        if ($script:view -eq 'set') { if ($b.id -eq 'back') { $script:keyWait = $null; Set-View 'menu' } else { Invoke-SettingsClick $b.id ($ev.X / $script:Z); Set-MenuVolumes }; return }
                 switch ($b.id) {
             'diff' { $st.diff = ($st.diff + 1) % 4; Save-Stats; $script:menuBmp = Build-Menu }
             'm_morefu' { $st.morefu = 1 - $st.morefu; Save-Stats; $script:menuBmp = Build-Menu }
