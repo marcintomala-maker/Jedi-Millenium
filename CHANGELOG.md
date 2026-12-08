@@ -1,6 +1,7 @@
 # Changelog
 
 ## 2026-12-08 (Escape and brightness)
+- Full detail always: characters and models use their most detailed version at every distance (r_lodbias -2, r_lodscale 20), curved surfaces smoother, and dynamic lights, light flares and wall marks (blaster scorches, saber burns) are on. Ania's saved game config had the game's low-detail values back (lodbias 2, lodscale 4), so the menu also sets them again once the game runs. Not played.
 - Allies whose death fails the mission have 4 times their health: Chewbacca (t1_sour), R5 (t1_surprise), the 16 prisoners (t2_rancor), Kyle (t3_byss, vjun1, vjun2). Found from the game's scripts; checked offline in the level copies. Not played.
 - Enemies: Republic: Kyle's look-alike fights with two lightsabers (red and purple) in Alora's two-saber boss style (her character class). Not played.
 - Flying rocket troopers in missions become Force users (same mix: mostly lightsabers), except those over a deadly fall, which stay. Checked offline: t2_wedge 4, t3_byss 1, taspir1 9, vjun2 5 changed. Not played.

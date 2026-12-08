@@ -479,7 +479,7 @@ function Start-Character {
     $music.Pause()
     Write-CharMenus; Write-CharColors; try { Write-SafeMain } catch { Write-Log "safe main menu: $_" }
     $res = Join-Path $GAME 'base\jm_char.cfg'; if (Test-Path -LiteralPath $res) { Remove-Item -LiteralPath $res -Force }
-    $cfg = "set logfile 2`r`nset con_notifytime 0`r`nwait 30`r`nuimenu jm_char`r`n"   # after the game's own main menu has opened (as for the briefing)
+    $cfg = $DETAIL_CMDS + "set logfile 2`r`nset con_notifytime 0`r`nwait 30`r`nuimenu jm_char`r`n"   # after the game's own main menu has opened (as for the briefing)
     if ($env:JM_TESTCFG) { $cfg += $env:JM_TESTCFG.Replace(';', "`r`n") + "`r`n" }   # automatic tests only
     $p = Start-JA 'jasp.exe' 'jm_start.cfg' $cfg (Get-CharArgs 'char')
     $script:run = @{ p = $p; mode = 'char'; started = (Get-Date) }
@@ -693,10 +693,13 @@ function Set-WaitedKey($key) {
 # What the game reads at start: its own config file (jaconfig.cfg / jampconfig.cfg in the private copy) gets our keys and
 # settings before it starts, so even the picture settings that need a restart are right from the first frame.
 # Not asked, always best (the game's defaults were made for 2003 computers): full-size, uncompressed textures, 44 kHz sound.
+# Ania 2026-12-08: characters were low-poly; her saved game config had low-detail values back (lodbias 2, lodscale 4), so the
+# non-restart ones are set again from the start file once the game runs: models always at full detail
+$DETAIL_CMDS = "r_lodbias -2`r`nr_lodscale 20`r`nr_lodCurveError 10000`r`nr_dynamiclight 1`r`nr_flares 1`r`ncg_marks 1`r`n"
 function Write-GameConfig($which) {
     $file = Join-Path $GAME $(if ($which -eq 'sp') { 'base\jaconfig.cfg' } else { 'base\jampconfig.cfg' })
     $v = [ordered]@{ r_picmip = 0; r_texturebits = 32; r_ext_compress_textures = 0; r_detailtextures = 1; r_textureMode = 'GL_LINEAR_MIPMAP_LINEAR'; r_ext_texture_filter_anisotropic = 16; s_khz = 44
-        r_lodbias = 0; r_lodscale = @(10, 40, 80)[$st.dist]; r_DynamicGlow = $st.glow; cg_shadows = $st.shadows; r_swapInterval = $st.vsync; com_maxfps = $st.fps
+        r_lodbias = -2; r_lodscale = 20; r_lodCurveError = 10000; r_subdivisions = 2; r_dynamiclight = 1; r_flares = 1; cg_marks = 1; r_DynamicGlow = $st.glow; cg_shadows = $st.shadows; r_swapInterval = $st.vsync; com_maxfps = $st.fps
         r_gamma = [string]::Format([Globalization.CultureInfo]::InvariantCulture, '{0:0.0}', $st.gamma / 10.0)
         # Brightness is done inside the game's own picture, not with the screen-wide colour curve (Ania 2026-12-08: too bright
         # again, windowed and fullscreen; the curve is shared with Windows, the graphics driver and its overlay); 32-bit colour, not 16
@@ -1382,7 +1385,7 @@ function Start-Mode($mode) {
         try { Write-SaberScript } catch { Write-Log "saber script: $_" }
         $buy = $null; if ($mode -eq 'mission') { $buy = Use-MissionPurchases $map }   # the training keeps the purchases for later
         $cfg = "set logfile 2`r`nset developer 1`r`nset con_notifytime 0`r`nset com_maxfps $($st.fps)`r`nset g_dismemberment $(if ($st.limbs) { 3 } else { 0 })`r`n$(if ($st.limbs) { "set helpusobi 1`r`nset g_saberMoreRealistic 2`r`n" })"   # Settings > Lightsabers cut off limbs: the game's own limb switches (realistic 2: every lightsaber hit can cut, as 1 cut almost never - Ania 2026-12-07) (g_saberMoreRealistic can only be set before the level loads)   # developer 1 writes what the menu reads to the log; con_notifytime 0 keeps those lines off the screen   # a fixed frame rate (jumps and physics depend on it in this engine); dismemberment on (DESIGN)
-        $after = $(if ($st.limbs) { "wait 100`r`ng_saberRealisticCombat 1`r`n" } else { '' })   # what runs once the level is up (jm_after.cfg); with limbs on, also the cheat Ania found (Steam cheat guide: g_saberrealisticcombat, more gore with higher values; in single player it is a command the game takes only with cheats on)
+        $after = $(if ($st.limbs) { "wait 100`r`ng_saberRealisticCombat 1`r`n" } else { '' }) + $DETAIL_CMDS   # what runs once the level is up (jm_after.cfg); with limbs on, also the cheat Ania found (Steam cheat guide: g_saberrealisticcombat, more gore with higher values; in single player it is a command the game takes only with cheats on)
         # Lightsabers cut off limbs: the game's switch (g_saberMoreRealistic) holds only while cheats are on (tested: turning them
         # off sets it back to 0), so with this setting the level loads as a "dev" level and cheats stay on; $map0 is the load command
         $map0 = $(if ($st.limbs) { 'devmap' } else { 'map' }); $cheatsOff = $(if ($st.limbs) { '' } else { "helpusobi 0`r`n" })
@@ -1434,7 +1437,7 @@ function Start-Mode($mode) {
         $botCmds = ''
         if ($n) { $pool = @($BOTS[$side] | Get-Random -Count 99); while ($pool.Count -lt $n) { $pool += $BOTS[$side] | Get-Random }; $botCmds = ($pool[0..($n - 1)] | ForEach-Object { "addbot `"$_`" $skill" }) -join "`r`n" }
         # multiplayer crashes if it starts in a custom (widescreen) mode, so it starts small and switches after the map is up (tested)
-        $cfg = "set logfile 2`r`nset g_log games.log`r`nset g_logSync 1`r`nset con_notifytime 0`r`nset com_maxfps $($st.fps)`r`nset g_dismember 100`r`nset cg_dismember 2`r`nmap $map`r`nwait 200`r`n$botCmds`r`nset r_mode -1`r`nset r_customwidth $($sz[0])`r`nset r_customheight $($sz[1])`r`nset r_fullscreen $(1 - $st.windowed)`r`nvid_restart`r`nwait 100`r`nteam $team`r`n"
+        $cfg = $DETAIL_CMDS + "set logfile 2`r`nset g_log games.log`r`nset g_logSync 1`r`nset con_notifytime 0`r`nset com_maxfps $($st.fps)`r`nset g_dismember 100`r`nset cg_dismember 2`r`nmap $map`r`nwait 200`r`n$botCmds`r`nset r_mode -1`r`nset r_customwidth $($sz[0])`r`nset r_customheight $($sz[1])`r`nset r_fullscreen $(1 - $st.windowed)`r`nvid_restart`r`nwait 100`r`nteam $team`r`n"
         # Ania 2026-12-07: the multiplayer join screen picks its own model (Desann); the look from our Character screen is set again after it, once before and once after joining
         $look = $(if ($st.ch_head -and $st.ch_torso -and $st.ch_lower) { "$($st.ch_model)/$($st.ch_head)|$($st.ch_torso)|$($st.ch_lower)" } else { "$($st.ch_model)" })
         $lookCmd = "set ui_selectedModelIndex -1`r`nset model `"$look`"`r`nset char_color_red $($st.ch_r)`r`nset char_color_green $($st.ch_g)`r`nset char_color_blue $($st.ch_b)`r`n"
