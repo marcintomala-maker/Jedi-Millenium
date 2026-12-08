@@ -445,7 +445,18 @@ function Write-CharColors {
     $sh = ($all.Keys | Sort-Object | ForEach-Object { $v = ($all[$_] | ForEach-Object { ($_ / 255).ToString('0.###', $inv) }) -join ' '; "$_`r`n{`r`n`tnopicmip`r`n`tnomipmaps`r`n`t{`r`n`t`tmap `$whiteimage`r`n`t`trgbGen const ( $v )`r`n`t}`r`n}`r`n" }) -join ''
     [IO.File]::WriteAllText((Join-Path $sd 'jm_tints.shader'), $sh, $l1)
     Write-Log ("character colours: list sizes " + (($lists.Keys | ForEach-Object { "$_ $($lists[$_])" }) -join ', '))
-}function Start-Character {
+}
+# A Steam copy of the game only starts while Steam runs with an account that owns it (Ania 2026-12-08): say so before starting.
+function Test-SteamReady {
+    if ($JA -notmatch '(?i)\\steamapps\\') { return $true }   # not a Steam copy (e.g. GOG or CD)
+    $up = 0; try { $up = [int](Get-ItemProperty 'HKCU:\Software\Valve\Steam\ActiveProcess' -ErrorAction Stop).ActiveUser } catch { }
+    if ((Get-Process steam -ErrorAction SilentlyContinue) -and $up) { return $true }
+    Write-Log "Steam not ready (running: $([bool](Get-Process steam -ErrorAction SilentlyContinue)), signed-in user: $up)"
+    [void][Windows.Forms.MessageBox]::Show("Jedi Millenium plays on your own copy of Star Wars Jedi Knight: Jedi Academy.`n`nYour copy is from Steam, so Steam must be running and signed in to the account that owns the game.`n`nStart Steam, sign in, then try again.", 'Steam is needed', 'OK', 'Information')
+    $false
+}
+function Start-Character {
+    if (-not (Test-SteamReady)) { return }
     $music.Pause()
     Write-CharMenus; Write-CharColors
     $res = Join-Path $GAME 'base\jm_char.cfg'; if (Test-Path -LiteralPath $res) { Remove-Item -LiteralPath $res -Force }
@@ -1294,6 +1305,7 @@ function Write-BotList($side) {
     [IO.File]::WriteAllText((Join-Path $d 'bots.txt'), $txt, $l1)
 }
 function Start-Mode($mode) {
+    if (-not (Test-SteamReady)) { return }
     $secret = $false
     $side = $st.enemy; if ($side -eq 'Random') { $side = @('Sith', 'Republic') | Get-Random; Write-Log "enemies: random -> $side" }   # Enemies: Random picks a side for each match
     try { Set-RealisticSabers ([bool]$st.realsaber) } catch { Write-Log "realistic lightsabers: $_" }

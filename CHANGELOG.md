@@ -1,6 +1,7 @@
 # Changelog
 
 ## 2026-12-08 (Ania's fifth list)
+- Steam copies: before a game or the Character screen starts, the menu checks that Steam runs with a signed-in account; if not, a window says to start Steam and sign in (to the account that owns the game). Not tested with Steam closed.
 - Keys: V is a second Use Force power key; the camera switch moved from V to B (for players who never changed those two keys too).
 - Alt+Tab out of the game works again: the menu no longer pulls a minimized game back in its first minute (it still does when the NVIDIA overlay is in front).
 - Settings > Sound now sets the menu's own volumes too (Sound effects: clicks; Music: menu music), at once.
