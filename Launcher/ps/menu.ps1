@@ -911,7 +911,7 @@ function Get-NpcTable {
 # our extra characters: the cutscene look-alikes and the Jedi that fight you (Enemies: Republic)
 function Write-OurNpcs {
     $nd = Join-Path $GAME 'base\ext_data\npcs'; New-Item -ItemType Directory -Force -Path $nd | Out-Null
-    $p = Join-Path $nd 'jm_swap.npc'; $ver = '// Jedi Millenium characters v8'
+    $p = Join-Path $nd 'jm_swap.npc'; $ver = '// Jedi Millenium characters v9'
     if ((Test-Path -LiteralPath $p) -and ((Get-Content -LiteralPath $p -TotalCount 1) -eq $ver)) { return }
     Get-NpcTable; $out = "$ver`r`n"
     $block = { param($name) $m = [regex]::Match($script:npcText, "(?ims)^\s*$name\s*\{([^{}]*)\}"); if ($m.Success) { $m.Groups[1].Value } }
@@ -923,7 +923,15 @@ function Write-OurNpcs {
         if ($b -notmatch '(?im)^\s*playerTeam') { $b += "`r`n`tplayerTeam`tTEAM_ENEMY`r`n`tenemyTeam`tTEAM_PLAYER`r`n" }
         $out += "$j`r`n{" + $b + "}`r`n`r`n"
     }
-    $b = & $block 'tavion'
+    # Enemies: Republic bosses (Ania 2026-12-08, picked in the boss picker): Tavion keeps her look with a purple blade; Alora is
+    # a red Twi'lek with yellow blades; the Kothos twins are white Kel Dor. Fighting style, weapons, health and voices stay.
+    foreach ($k in $REP_BOSS.Keys) {
+        $b = & $block $k; if (-not $b) { continue }; $r = $REP_BOSS[$k]
+        $b = $b -replace '(?im)^\s*saber2?Color\d?\s+\S+\s*$', ''
+        if ($r.model) { $b = $b -replace '(?im)^\s*customSkin\s+\S+\s*$', '' -replace '(?im)^\s*customRGBA\s+.*$', '' -replace '(?im)^(\s*playerModel\s+)\S+', "`${1}$($r.model)"; $b += "`r`n`tcustomSkin`t$($r.skin)`r`n`tcustomRGBA`t$($r.rgba)`r`n" }
+        if ($r.saber) { $b += "`r`n`tsaberColor`t$($r.saber)`r`n`tsaberColor2`t$($r.saber)`r`n`tsaber2Color`t$($r.saber)`r`n" }
+        $out += "jmb_$k`r`n{" + $b + "}`r`n`r`n"
+    }
     [IO.File]::WriteAllText($p, $out, [Text.Encoding]::GetEncoding(28591))
 }
 # ---------------------------------------------------------------- Skip cutscenes / Realistic lightsabers (private copies of game data)
@@ -1073,6 +1081,23 @@ function Get-AllyType($e) {
     }
     $ty
 }
+$REP_BOSS = @{
+    tavion_new = @{ saber = 'purple' }; tavion_scepter = @{ saber = 'purple' }; tavion_sith_sword = @{ saber = 'purple' }
+    alora = @{ model = 'jedi_tf'; skin = 'head_b3|torso_b1|lower_a1'; rgba = '255 40 40 255'; saber = 'yellow' }; alora_dual = @{ model = 'jedi_tf'; skin = 'head_b3|torso_b1|lower_a1'; rgba = '255 40 40 255'; saber = 'yellow' }
+    vkothos = @{ model = 'jedi_kdm'; skin = 'head_b1|torso_e1|lower_d1'; rgba = '255 255 255 255' }; dkothos = @{ model = 'jedi_kdm'; skin = 'head_b1|torso_e1|lower_d1'; rgba = '255 255 255 255' }
+}
+# Enemies: Republic: the bosses become our versions (jmb_<type>). The game picks a boss's kind from its class and spawn flags
+# (NPC_spawn: Tavion 1 = scepter, 2 = Sith sword; Alora 1 = two lightsabers; Kothos 1 = Vil, else Dasariah).
+function Set-RepBosses($ents) {
+    $done = 0
+    foreach ($e in $ents) {
+        $c = $e['classname']; if (-not $c -or -not $c.StartsWith('NPC_')) { continue }; $sf = [int]$e['spawnflags']; $ty = $e['NPC_type']
+        if (-not $ty) { $ty = switch ($c) { 'NPC_Tavion_New' { if ($sf -band 1) { 'tavion_scepter' } elseif ($sf -band 2) { 'tavion_sith_sword' } else { 'tavion_new' } } 'NPC_Alora' { if ($sf -band 1) { 'alora_dual' } else { 'alora' } } 'NPC_Kothos' { if ($sf -band 1) { 'vkothos' } else { 'dkothos' } } default { $null } } }
+        if (-not $ty -or -not $REP_BOSS.ContainsKey($ty.ToLower())) { continue }
+        $e['NPC_type'] = 'jmb_' + $ty.ToLower(); if ($c -ne 'NPC_spawner') { $e['classname'] = 'NPC_spawner'; $e['spawnflags'] = [string]($sf -band -bnot 15) }; $done++
+    }
+    if ($done) { Write-Log "Republic bosses: $done changed" }
+}
 # Show allies as their look-alikes (only the ones named in $keys)
 function Set-LookAlikes($ents, $keys) {
     foreach ($e in $ents) {
@@ -1091,6 +1116,7 @@ function Get-EnemyKind($e) {
         $type = $CLASS_TYPE[$c]; if (-not $type) { return $null }
         if ($c -eq 'NPC_Stormtrooper' -and ([int]$e['spawnflags'] -band 8)) { $type = 'RocketTrooper' }
     }
+    if ($type -like 'jmb_*') { $type = $type.Substring(4) }   # our Republic boss versions count as the game's boss
     $n = $script:npc[$type.ToLower()]; if (-not $n -or $n.team -ne 'ENEMY') { return $null }
     $cat = $(if ($n.cls -in $FORCE_CLASSES) { 'force' } elseif ($n.cls -in $DROID_CLASSES) { 'droid' } else { 'soldier' })
     $swap = ($type.ToLower() -notin $KEEP_TYPES) -and ($n.cls -in 'STORMTROOPER', 'SWAMPTROOPER', 'IMPERIAL', 'IMPWORKER', 'RODIAN', 'WEEQUAY', 'TRANDOSHAN', 'GRAN', 'SABOTEUR', 'REBORN', 'SHADOWTROOPER')   # heavy troopers stay where the level is built for them -and -not ([int]$e['spawnflags'] -band 32)   # 32 = cutscene-only character
@@ -1314,7 +1340,7 @@ function Build-MissionLevel($map, $side, $swapCutscenes) {
     $ofs = [BitConverter]::ToInt32($bytes, 8); $len = [BitConverter]::ToInt32($bytes, 12)
     $ents = Read-Ents ($l1.GetString($bytes, $ofs, $len))
     try { Set-AllyHealth $ents } catch { Write-Log "ally health: $_" }
-    if ($swapCutscenes) { Set-LookAlikes $ents @($SWAP_NAME.Keys) }
+    if ($swapCutscenes) { Set-LookAlikes $ents @($SWAP_NAME.Keys); Set-RepBosses $ents }
     # who can be randomized, and their groups (spawned together = same name; else close together)
     $cand = @(); $hooked = @{ force = 0; soldier = 0; droid = 0; none = 0 }; $drops = Get-KillZones $bytes $ents; $solid = Get-BspSolid $bytes
     foreach ($e in $ents) {
