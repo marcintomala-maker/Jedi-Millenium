@@ -1394,7 +1394,7 @@ function Keep-GameFront($gm) {
         if ($gm.p.HasExited) { return }; $gm.p.Refresh(); $h = $gm.p.MainWindowHandle; if ($h -eq [IntPtr]::Zero) { return }
         $fp = [JM]::ForegroundPid(); if ($fp -eq $gm.p.Id) { return }
         $nv = $false; if ($fp) { $fg = Get-Process -Id $fp -ErrorAction SilentlyContinue; $nv = $fg -and $fg.ProcessName -like 'NVIDIA*' }
-        if ($nv -or [JM]::IsIconic($h)) { [JM]::BringBack($h); Write-Log ("game window put back in front ({0})" -f $(if ($nv) { 'NVIDIA overlay in front' } else { 'it was minimized' })) }
+        if ($nv) { [JM]::BringBack($h); Write-Log 'game window put back in front (NVIDIA overlay in front)' }   # only then: Alt+Tab out of the game must work (Ania 2026-12-08)
     } catch { Write-Log "keep game in front: $_" }
 }
 function Watch-Game {
