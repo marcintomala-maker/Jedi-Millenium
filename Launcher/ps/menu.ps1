@@ -411,9 +411,12 @@ function Write-SafeMain([string]$brief) {
         "itemDef { name bg style 1 rect 0 0 640 480 backcolor 0 0 0 1 forecolor 1 1 1 1 visible 1 decoration }`r`n" +
         "itemDef { name jm_back_glow style 3 rect 220 224 200 32 background `"gfx/menus/menu_buttonback`" forecolor 1 1 1 1 visible 0 decoration }`r`n" +
         "itemDef { name jm_back text `"BACK TO THE MENU`" type 1 style 1 rect 220 224 200 32 font 2 textscale .8 textstyle 3 textalign 1 textalignx 100 textaligny 2 forecolor 1 .682 0 1 backcolor 0 0 0 0 visible 1 action { play `"sound/interface/button1.wav`" ; uiScript Quit } mouseenter { show jm_back_glow } mouseexit { hide jm_back_glow } }`r`n}`r`n}`r`n" }
+    # the game's main menu file also holds the fonts, the cursor and the menu sounds for every menu (assetGlobalDef, Ania: without
+    # it no text, buttons or cursor), so that head of the file is kept and only the menu itself is ours
+    $keep = { param($file, $menu) $t = $l1.GetString([JM]::Raw($file)); $i = [regex]::Match($t, '\bmenuDef\s*\{').Index; $t.Substring(0, $i) + $menu.Substring($menu.IndexOf('menuDef')) }
     $sp = $(if ($brief) { $brief.Replace('name "jm_brief"', 'name "mainMenu"') } else { & $back 'mainMenu' })
-    [IO.File]::WriteAllText((Join-Path $ud 'main.menu'), $sp, $l1)
-    [IO.File]::WriteAllText((Join-Path $ud 'jamp\main.menu'), (& $back 'main'), $l1)
+    [IO.File]::WriteAllText((Join-Path $ud 'main.menu'), (& $keep 'ui/main.menu' $sp), $l1)
+    [IO.File]::WriteAllText((Join-Path $ud 'jamp\main.menu'), (& $keep 'ui/jamp/main.menu' (& $back 'main')), $l1)
 }
 function Write-CharMenus {
     $l1 = [Text.Encoding]::GetEncoding(28591); $ud = Join-Path $GAME 'base\ui'; New-Item -ItemType Directory -Force -Path $ud | Out-Null
