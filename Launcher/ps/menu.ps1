@@ -24,7 +24,8 @@ public static class JM {
   [System.Runtime.InteropServices.DllImport("user32.dll")] static extern IntPtr GetDC(IntPtr h); [System.Runtime.InteropServices.DllImport("user32.dll")] static extern int ReleaseDC(IntPtr h, IntPtr dc);
   [System.Runtime.InteropServices.DllImport("gdi32.dll")] static extern bool GetDeviceGammaRamp(IntPtr dc, ushort[] r); [System.Runtime.InteropServices.DllImport("gdi32.dll")] static extern bool SetDeviceGammaRamp(IntPtr dc, ushort[] r);
   static ushort[] gamma;
-  public static void SaveGamma(){ var r=new ushort[768]; var dc=GetDC(IntPtr.Zero); bool ok=GetDeviceGammaRamp(dc,r); ReleaseDC(IntPtr.Zero,dc); if(!ok) return; if(r[128]>36000||r[384]>36000||r[640]>36000){ for(int i=0;i<256;i++){ r[i]=r[i+256]=r[i+512]=(ushort)(i*257); } } gamma=r; }   // a curve left bright by an earlier game becomes the normal one
+  public static void SaveGamma(){ var r=new ushort[768]; var dc=GetDC(IntPtr.Zero); bool ok=GetDeviceGammaRamp(dc,r); ReleaseDC(IntPtr.Zero,dc); if(!ok) return; if(r[128]>36000||r[384]>36000||r[640]>36000){ for(int i=0;i<256;i++){ r[i]=r[i+256]=r[i+512]=(ushort)(i*257); } dc=GetDC(IntPtr.Zero); SetDeviceGammaRamp(dc,r); ReleaseDC(IntPtr.Zero,dc); } gamma=r; }   // a curve left bright by an earlier game becomes the normal one (and is put back on the screen at once)
+  public static int Ramp(){ var r=new ushort[768]; var dc=GetDC(IntPtr.Zero); bool ok=GetDeviceGammaRamp(dc,r); ReleaseDC(IntPtr.Zero,dc); return ok ? r[128] : -1; }
   public static void RestoreGamma(){ if(gamma==null) return; var dc=GetDC(IntPtr.Zero); SetDeviceGammaRamp(dc,gamma); ReleaseDC(IntPtr.Zero,dc); }
   public static bool Has(string p){ return idx.ContainsKey(p.ToLower()); }
   public static string[] Entries(string prefix){ var l=new List<string>(); foreach(var k in idx.Keys) if(k.StartsWith(prefix)) l.Add(k); l.Sort(); return l.ToArray(); }
@@ -400,6 +401,20 @@ function Write-MenuList([string[]]$menus) {
     $list = $l1.GetString([JM]::Raw('ui/menus.txt')); $i = $list.LastIndexOf('}')
     [IO.File]::WriteAllText((Join-Path $ud 'menus.txt'), $list.Substring(0, $i) + (($menus | ForEach-Object { "`tloadMenu { `"ui/$_.menu`" }`r`n" }) -join '') + "}`r`n", $l1)
 }
+# Esc pressed while a level loads (or mashed on the briefing) makes the game stop loading and open its own main menu (Ania
+# 2026-12-08). Our private copy replaces that menu: in missions it is the briefing again (a click starts the level), on the
+# Character screen and in the arenas it is a plain screen whose one button closes the game, so our menu comes back.
+# Esc does nothing there, so mashing it can't reach the game's quit screen.
+function Write-SafeMain([string]$brief) {
+    $l1 = [Text.Encoding]::GetEncoding(28591); $ud = Join-Path $GAME 'base\ui'; New-Item -ItemType Directory -Force -Path (Join-Path $ud 'jamp') | Out-Null
+    $back = { param($n) "{`r`nmenuDef {`r`nname `"$n`" fullScreen 1 rect 0 0 640 480 visible 1 focusColor 1 1 1 1`r`nonESC { }`r`n" +
+        "itemDef { name bg style 1 rect 0 0 640 480 backcolor 0 0 0 1 forecolor 1 1 1 1 visible 1 decoration }`r`n" +
+        "itemDef { name jm_back_glow style 3 rect 220 224 200 32 background `"gfx/menus/menu_buttonback`" forecolor 1 1 1 1 visible 0 decoration }`r`n" +
+        "itemDef { name jm_back text `"BACK TO THE MENU`" type 1 style 1 rect 220 224 200 32 font 2 textscale .8 textstyle 3 textalign 1 textalignx 100 textaligny 2 forecolor 1 .682 0 1 backcolor 0 0 0 0 visible 1 action { play `"sound/interface/button1.wav`" ; uiScript Quit } mouseenter { show jm_back_glow } mouseexit { hide jm_back_glow } }`r`n}`r`n}`r`n" }
+    $sp = $(if ($brief) { $brief.Replace('name "jm_brief"', 'name "mainMenu"') } else { & $back 'mainMenu' })
+    [IO.File]::WriteAllText((Join-Path $ud 'main.menu'), $sp, $l1)
+    [IO.File]::WriteAllText((Join-Path $ud 'jamp\main.menu'), (& $back 'main'), $l1)
+}
 function Write-CharMenus {
     $l1 = [Text.Encoding]::GetEncoding(28591); $ud = Join-Path $GAME 'base\ui'; New-Item -ItemType Directory -Force -Path $ud | Out-Null
     $top = 'newbutton_glow', 'newgamebutton', 'loadgamebutton_glow', 'loadgamebutton', 'button_glow', 'controlsbutton_glow', 'controlsbutton', 'setupbutton_glow', 'setupbutton', 'exitgamebutton_glow', 'exitgamebutton'
@@ -459,7 +474,7 @@ function Test-SteamReady {
 function Start-Character {
     if (-not (Test-SteamReady)) { return }
     $music.Pause()
-    Write-CharMenus; Write-CharColors
+    Write-CharMenus; Write-CharColors; try { Write-SafeMain } catch { Write-Log "safe main menu: $_" }
     $res = Join-Path $GAME 'base\jm_char.cfg'; if (Test-Path -LiteralPath $res) { Remove-Item -LiteralPath $res -Force }
     $cfg = "set logfile 2`r`nset con_notifytime 0`r`nwait 30`r`nuimenu jm_char`r`n"   # after the game's own main menu has opened (as for the briefing)
     if ($env:JM_TESTCFG) { $cfg += $env:JM_TESTCFG.Replace(';', "`r`n") + "`r`n" }   # automatic tests only
@@ -680,6 +695,9 @@ function Write-GameConfig($which) {
     $v = [ordered]@{ r_picmip = 0; r_texturebits = 32; r_ext_compress_textures = 0; r_detailtextures = 1; r_textureMode = 'GL_LINEAR_MIPMAP_LINEAR'; r_ext_texture_filter_anisotropic = 16; s_khz = 44
         r_lodbias = 0; r_lodscale = @(10, 40, 80)[$st.dist]; r_DynamicGlow = $st.glow; cg_shadows = $st.shadows; r_swapInterval = $st.vsync; com_maxfps = $st.fps
         r_gamma = [string]::Format([Globalization.CultureInfo]::InvariantCulture, '{0:0.0}', $st.gamma / 10.0)
+        # Brightness is done inside the game's own picture, not with the screen-wide colour curve (Ania 2026-12-08: too bright
+        # again, windowed and fullscreen; the curve is shared with Windows, the graphics driver and its overlay); 32-bit colour, not 16
+        r_ignorehwgamma = 1; r_colorbits = 32
         s_volume = [string]::Format([Globalization.CultureInfo]::InvariantCulture, '{0:0.0}', $st.vol / 10.0); s_musicvolume = [string]::Format([Globalization.CultureInfo]::InvariantCulture, '{0:0.0}', $st.mvol / 10.0); s_volumeVoice = [string]::Format([Globalization.CultureInfo]::InvariantCulture, '{0:0.0}', $st.vvol / 10.0)
         sensitivity = $st.sens; m_pitch = $(if ($st.invert) { '-0.022' } else { '0.022' }); cg_fov = $st.fov; con_notifytime = 0 }
     if ($which -eq 'sp') { $v.g_subtitles = $st.subs }
@@ -1164,6 +1182,7 @@ function Write-Briefing($map, $mode, $swap, $after, $map0 = 'map') {
     $open = $(if ($voice) { "stopVoice playVoice `"$voice`"" } else { 'stopVoice' })
     $menu = "{`r`nmenuDef {`r`nname `"jm_brief`" fullScreen 1 rect 0 0 640 480 visible 1 focusColor 1 1 1 1`r`nonOpen { $open }`r`nonESC { $go }`r`nonAccept { $go }`r`n" + ($items -join "`r`n") + "`r`n}`r`n}`r`n"
     [IO.File]::WriteAllText((Join-Path $ud 'jm_brief.menu'), $menu, $l1)
+    Write-SafeMain $menu   # Esc during loading opens the briefing again, not the game's own main menu
     Write-MenuList @('jm_brief', 'jm_dev')
 }
 # The game's own death / mission failed screen shows Load buttons for a moment before the menu closes the game (Ania): a
@@ -1375,6 +1394,7 @@ function Start-Mode($mode) {
         }
         Write-BotList $side
         try { Write-PauseMenus } catch { Write-Log "pause screen: $_" }
+        try { Write-SafeMain } catch { Write-Log "safe main menu: $_" }
         try { Write-ArenaLevel $map } catch { Write-Log "arena draw distance: $_" }
         $botCmds = ''
         if ($n) { $pool = @($BOTS[$side] | Get-Random -Count 99); while ($pool.Count -lt $n) { $pool += $BOTS[$side] | Get-Random }; $botCmds = ($pool[0..($n - 1)] | ForEach-Object { "addbot `"$_`" $skill" }) -join "`r`n" }
@@ -1414,6 +1434,7 @@ function Keep-GameFront($gm) {
 function Watch-Game {
     $gm = $script:run; if (-not $gm) { return }
     Keep-GameFront $gm
+    if (-not $gm.rampLog -and ([datetime]::Now - $gm.started).TotalSeconds -gt 15) { $gm.rampLog = $true; try { Write-Log "screen colour curve 15 s into the game: $([JM]::Ramp()) (normal 32896)" } catch { } }   # brightness diagnosis
     if ($gm.mode -eq 'char') { if ($gm.p.HasExited) { $script:run = $null; try { [JM]::RestoreGamma() } catch { }; Read-CharChoice; Set-View 'menu'; $form.Show(); [void][JM]::ShowWindow($form.Handle, 5); $form.Activate(); if ($st.music) { $music.Play() } }; return }
     if ($gm.mode -in 'ffa', 'duel') {
         $t = Read-New (Join-Path $GAME 'base\games.log')

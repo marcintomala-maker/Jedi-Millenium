@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-08 (Escape and brightness)
+- Escape pressed while a level loads (or mashed on the briefing) no longer lands in the game's own main menu. In missions that menu is now the briefing again (a click starts the level); on the Character screen and in the arenas it is a black screen with one BACK TO THE MENU button. Esc does nothing there. Other Esc places checked in the game's menu files: pause screens, mission failed, Character and lightsaber screens already lead only to our screens. Not played.
+- Brightness: the game now changes brightness inside its own picture (r_ignorehwgamma 1) instead of the screen-wide colour curve that Windows, the graphics driver and its overlay share; colour depth 32-bit instead of the game's 16. A bright curve left from an earlier game is reset at start. The log writes the screen curve 15 s into each game (normal 32896) to help find the cause if it stays bright. Not played.
+
 ## 2026-12-08 (Ania's fifth list)
 - New default character: Zabrak female, last head/torso/legs (head_c1, torso_f1, lower_d1), saturated yellow, single lightsaber (first hilt) with a green blade. Players who already chose keep theirs.
 - Default Brightness back to the original (10 = 1.0), existing players too. Measured: in a windowed Character screen the game sets the screen's brightness curve exactly as asked (0.8 gave the expected darker curve).
