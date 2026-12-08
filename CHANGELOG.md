@@ -1,6 +1,7 @@
 # Changelog
 
 ## 2026-12-08 (Ania's fifth list)
+- Keys: V is a second Use Force power key; the camera switch moved from V to B (for players who never changed those two keys too).
 - Alt+Tab out of the game works again: the menu no longer pulls a minimized game back in its first minute (it still does when the NVIDIA overlay is in front).
 - Settings > Sound now sets the menu's own volumes too (Sound effects: clicks; Music: menu music), at once.
 - Saber Throw in missions is set exactly to the shop level (at least 1). It stayed at 3: with Dismemberment on, levels load as cheat levels, which give more Force. The game's code treats one and two sabers the same for throw levels.

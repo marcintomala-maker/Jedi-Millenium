@@ -87,6 +87,7 @@ if ([int]$st.set_v -lt 1) { $st.fov = 90; $st.set_v = 1 }
 if ([int]$st.set_v -lt 2) { $st.morefu = 1; $st.set_v = 2 }
 if ([int]$st.set_v -lt 3) { $st.morefu = 0; $st.subs = 1; $st.set_v = 3 }
 if ([int]$st.set_v -lt 4) { $st.gamma = 8; $st.set_v = 4 }   # fourth list: Brightness 8
+if ([int]$st.set_v -lt 5) { if (($null -eq $st.key_force -or $st.key_force -eq 'F') -and ($null -eq $st.key_cam -or $st.key_cam -eq 'V')) { $st.key_force = 'F V'; $st.key_cam = 'B' }; $st.set_v = 5 }   # V also uses the Force; camera on B (only if those two keys were never changed)
 $st.Remove('weapons'); $st.Remove('force')   # old test keys, replaced by the Shop's buy_w / buy_f
 function Save-Stats { Set-Content -LiteralPath $STATS -Value ($st.Keys | Sort-Object | ForEach-Object { "$_=$($st[$_])" }) -Encoding ASCII }
 
@@ -509,12 +510,12 @@ $ACTIONS = @(
     @{ id = 'jump'; t = 'Jump / skip cutscene'; sp = '+moveup;+use 250;-use 250'; mp = '+moveup'; d = 'SPACE' }, @{ id = 'crouch'; t = 'Crouch'; c = '+movedown'; d = 'C CTRL' },
     @{ id = 'walk'; t = 'Walk'; c = '+speed'; d = 'SHIFT' }, @{ id = 'attack'; t = 'Attack'; c = '+attack'; d = 'MOUSE1' },
     @{ id = 'alt'; t = 'Second attack'; c = '+altattack'; d = 'MOUSE2' }, @{ id = 'use'; t = 'Use'; c = '+use'; d = 'E R' },
-    @{ id = 'force'; t = 'Use Force power'; c = '+useforce'; d = 'F' }, @{ id = 'fnext'; t = 'Next Force power'; c = 'forcenext'; d = 'X' },
+    @{ id = 'force'; t = 'Use Force power'; c = '+useforce'; d = 'F V' }   # V as the second key (Ania 2026-12-08); the camera moved to B, @{ id = 'fnext'; t = 'Next Force power'; c = 'forcenext'; d = 'X' },
     @{ id = 'fprev'; t = 'Prev. Force power'; c = 'forceprev'; d = 'Z' }, @{ id = 'push'; t = 'Force Push'; c = 'force_throw'; d = 'Q F1' },
     @{ id = 'pull'; t = 'Force Pull'; c = 'force_pull'; d = 'G F2' }, @{ id = 'speed'; t = 'Force Speed'; c = 'force_speed'; d = 'F3' },
     @{ id = 'sight'; t = 'Force Sight'; sp = 'force_sight'; mp = 'force_seeing'; d = 'F4' }, @{ id = 'wnext'; t = 'Next weapon'; c = 'weapnext'; d = 'MWHEELDOWN' },
     @{ id = 'wprev'; t = 'Prev. weapon'; c = 'weapprev'; d = 'MWHEELUP' }, @{ id = 'style'; t = 'Lightsaber style'; c = 'saberAttackCycle'; d = 'MOUSE3 L' },
-    @{ id = 'cam'; t = 'Camera (1st / 3rd person)'; c = 'cg_thirdperson !'; d = 'V' }, @{ id = 'info'; t = 'Objectives / score'; sp = 'datapad'; mp = '+scores'; d = 'TAB' })
+    @{ id = 'cam'; t = 'Camera (1st / 3rd person)'; c = 'cg_thirdperson !'; d = 'B' }, @{ id = 'info'; t = 'Objectives / score'; sp = 'datapad'; mp = '+scores'; d = 'TAB' })
 $KEY_NAMES = @{ MOUSE1 = 'Left mouse'; MOUSE2 = 'Right mouse'; MOUSE3 = 'Middle mouse'; MOUSE4 = 'Mouse 4'; MOUSE5 = 'Mouse 5'; MWHEELUP = 'Wheel up'; MWHEELDOWN = 'Wheel down'
     UPARROW = 'Up'; DOWNARROW = 'Down'; LEFTARROW = 'Left'; RIGHTARROW = 'Right'; SPACE = 'Space'; SHIFT = 'Shift'; CTRL = 'Ctrl'; ALT = 'Alt'; TAB = 'Tab'; ENTER = 'Enter'; BACKSPACE = 'Backspace'; CAPSLOCK = 'Caps Lock'; INS = 'Insert'; DEL = 'Delete'; PGUP = 'Page Up'; PGDN = 'Page Down'; HOME = 'Home'; END = 'End' }
 function Get-KeyLabel($k) { if ($KEY_NAMES[$k]) { $KEY_NAMES[$k] } elseif ($k -like 'KP_*') { 'Num ' + $k.Substring(3) } else { $k } }
