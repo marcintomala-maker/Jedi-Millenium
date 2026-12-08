@@ -603,7 +603,14 @@ $MENU_TIP = @{
     credits = @('Who made Jedi Millenium.')
     exit = @('Close Jedi Millenium.')
 }
-function Get-MenuTip($id) { if ($id -match '^m_(.+)$') { return Get-SetTip $Matches[1] }; $MENU_TIP[$id] }
+function Get-MenuTip($id) {
+    if ($id -match '^m_(.+)$') { return Get-SetTip $Matches[1] }
+    if ($id -eq 'enemy') { return $(switch ($st.enemy) {   # Ania 2026-12-08: the story behind each side
+        'Republic' { @('Alternative timeline: the Sith took over and hunt', 'the last of the Jedi and the cults that oppose them.', 'Click to change.') }
+        'Sith' { @('Default timeline: the Jedi try to stop a Sith cult', 'from taking back control of the galaxy.', 'Click to change.') }
+        default { @('Each match picks Sith or Republic at random.', 'Click to change.') } }) }
+    $MENU_TIP[$id]
+}
 function Draw-Tip($g, $lines, $r) {
     $sc = 16 / $ergo.pt; $w = 24 + ($lines | ForEach-Object { $ergo.Width($_, $sc) } | Measure-Object -Maximum).Maximum; $h = 12 + $lines.Count * 24
     $x = [Math]::Max(6, [Math]::Min($script:VW - $w - 6, $r[0] + $r[2] / 2 - $w / 2)); $y = $r[1] + $r[3] + 8; if ($y + $h -gt $script:VH - 6) { $y = $r[1] - 8 - $h }

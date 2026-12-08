@@ -1,6 +1,7 @@
 # Changelog
 
 ## 2026-12-08 (Escape and brightness)
+- Main menu: the Enemies button's tooltip tells the story of the chosen side (Republic: alternative timeline, the Sith rule; Sith: default timeline).
 - Found why details were low: the game runs its own low.cfg (low textures, low-poly models, 16-bit colour, 11 kHz sound, no shadows/marks) on Ania's PC at start; the game program holds an old-card check with that command. The private copy now has its own low.cfg with full detail, which the game runs instead (its saved config showed s_khz 11 and the other low.cfg values). Couldn't make the game run low.cfg on the test copy, so the override itself is not seen working yet.
 - Full detail always: characters and models use their most detailed version at every distance (r_lodbias -2, r_lodscale 20), curved surfaces smoother, and dynamic lights, light flares and wall marks (blaster scorches, saber burns) are on. Ania's saved game config had the game's low-detail values back (lodbias 2, lodscale 4), so the menu also sets them again once the game runs. Not played.
 - Allies whose death fails the mission have 4 times their health: Chewbacca (t1_sour), R5 (t1_surprise), the 16 prisoners (t2_rancor), Kyle (t3_byss, vjun1, vjun2). Found from the game's scripts; checked offline in the level copies. Not played.
