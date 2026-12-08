@@ -1,6 +1,8 @@
 # Changelog
 
 ## 2026-12-08 (Ania's fifth list)
+- Saber Throw in missions is set exactly to the shop level (at least 1). It stayed at 3: with Dismemberment on, levels load as cheat levels, which give more Force. The game's code treats one and two sabers the same for throw levels.
+- Changed enemies lose the SHY flag (crouching in cover until you come close; seen on Hoth).
 - A won mission or arena pays a difficulty bonus: 50 credits per level (Padawan 50, Jedi 100, Jedi Knight 150, Jedi Master 200), shown as its own line on the end screen.
 - Force users no longer float where they appear: a soldier's "drop to the floor" spawn flag means "hang from the ceiling until you're seen" for Force users (game code, NPC_spawn), so it is cleared when a soldier's spot gets a Force user. Mid-air spots keep the game's own Force user with Sith. Not played.
 - Sith Force users: 1 in 4 is a caster without a lightsaber (grip, lightning, drain cultists), the rest have lightsabers.

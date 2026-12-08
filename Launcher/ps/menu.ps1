@@ -357,13 +357,13 @@ function Use-MissionPurchases($map) {
     $tier = $(if ($map -like 't1_*') { 1 } elseif ($map -like 't2_*') { 2 } else { 3 }); $core = @(2, 3, 4, 14)
     foreach ($k in $SP_FORCE.Keys) { $c = $SP_FORCE[$k]; $l = Get-Bought $k; $min = $(if ($core -contains $k) { $tier } else { 1 }); if ($SP_REPORTS -contains $c) { $l = [Math]::Max($min, $l); $ask += $c; $lv[$c] = $l } elseif ($core -contains $k) { $lv[$c] = [Math]::Max($min, $l) } elseif ($l -gt 0) { $lv[$c] = $l } }
     foreach ($k in 'setForceJump', 'setSaberOffense', 'setSaberDefense') { $ask += $k; $lv[$k] = 3 }
-    $ask += 'setSaberThrow'; $lv['setSaberThrow'] = [Math]::Max(1, (Get-Bought 17))   # Saber Throw is bought in the shop now (fifth list): at least 1, never lower than the mission gives
+    $ask += 'setSaberThrow'; $lv['setSaberThrow'] = [Math]::Max(1, (Get-Bought 17))   # Saber Throw is bought in the shop now (fifth list): exactly the shop level, at least 1 (see Write-GiveCfg)
     Write-Log ("mission loadout: {0}; force {1}" -f ($give -join '; '), (($lv.Keys | ForEach-Object { "$_ $($lv[$_])" }) -join ', '))
     @{ give = $give; ask = $ask; lv = $lv }
 }
 # jm_give.cfg: the gives plus a bought level wherever it is higher than what the game reported (none reported yet = the bought level)
 function Write-GiveCfg($b, $seen) {
-    $c = @($b.give); foreach ($k in $b.lv.Keys) { if (-not $seen.ContainsKey($k) -or $seen[$k] -lt $b.lv[$k]) { $c += "$k $($b.lv[$k])" } }
+    $c = @($b.give); foreach ($k in $b.lv.Keys) { if ($k -eq 'setSaberThrow' -or -not $seen.ContainsKey($k) -or $seen[$k] -lt $b.lv[$k]) { $c += "$k $($b.lv[$k])" } }   # Saber Throw is set exactly to the shop level (Ania 2026-12-08: it stayed at 3; with Dismemberment on, a level loads as a cheat level, which gives the player more Force)
     Set-Content -LiteralPath (Join-Path $GAME 'base\jm_give.cfg') -Value (($c -join "`r`n") + "`r`n") -Encoding ASCII
     $c
 }
@@ -1257,6 +1257,7 @@ function Build-MissionLevel($map, $side, $swapCutscenes) {
         # NPC_spawn: JSF_AMBUSH). Ania (fifth list): Force users floated on soldiers' spots until they saw her. Only a spot that
         # was a Force user's own hiding place keeps it.
         if ($e['jm_cat'] -eq 'force' -and -not $c.air) { $sf = $sf -band -bnot 16 }
+        $sf = $sf -band -bnot 256   # SHY (Ania 2026-12-08: on Hoth a shooter crouched in place until she came close)
         $e['classname'] = 'NPC_spawner'; $e['NPC_type'] = $ty; $e['spawnflags'] = [string]$sf
     }
     # every enemy reports its death' (a script prints an invisible line the menu reads): its death script, or else the thing it fires when it dies
