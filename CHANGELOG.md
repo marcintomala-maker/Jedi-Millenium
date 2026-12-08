@@ -1,6 +1,7 @@
 # Changelog
 
 ## 2026-12-08 (Ania's fifth list)
+- New default character: Zabrak female, last head/torso/legs (head_c1, torso_f1, lower_d1), saturated yellow, single lightsaber (first hilt) with a green blade. Players who already chose keep theirs.
 - Default Brightness back to the original (10 = 1.0), existing players too. Measured: in a windowed Character screen the game sets the screen's brightness curve exactly as asked (0.8 gave the expected darker curve).
 - Steam copies: before a game or the Character screen starts, the menu checks that Steam runs with a signed-in account; if not, a window says to start Steam and sign in (to the account that owns the game). Not tested with Steam closed.
 - Keys: V is a second Use Force power key; the camera switch moved from V to B (for players who never changed those two keys too).
