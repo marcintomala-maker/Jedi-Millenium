@@ -1442,6 +1442,8 @@ function End-Game {
     } elseif ($gm.mode -eq 'tutorial') {
         if ($gm.won) { $title = 'TRAINING COMPLETE'; $tc = $GOLD } else { $title = 'TRAINING OVER'; $tc = $WHITE }
     }
+    # Ania 2026-12-08: a win in a mission or an arena pays 50 more per difficulty level (Padawan 50 ... Jedi Master 200)
+    if ($gm.won -and $gm.mode -in 'mission', 'ffa', 'duel') { $bonus = 50 * ($st.diff + 1); $earn += $bonus; $rows += @{ t = ("Difficulty bonus ({0}): +{1}" -f $DIFFS[$st.diff], $bonus); c = $WHITE } }
     $st.credits += $earn
     # Ania (third list): what you bought is lost only when you die or fail (a mission or an arena); a win or quitting keeps it (the Tutorial uses none)
     if ($gm.mode -ne 'tutorial' -and -not $gm.won -and ($gm.died -or $gm.failed)) { $st.buy_w = 0; $st.buy_f = '' }

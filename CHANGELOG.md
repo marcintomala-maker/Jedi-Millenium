@@ -1,6 +1,7 @@
 # Changelog
 
 ## 2026-12-08 (Ania's fifth list)
+- A won mission or arena pays a difficulty bonus: 50 credits per level (Padawan 50, Jedi 100, Jedi Knight 150, Jedi Master 200), shown as its own line on the end screen.
 - Force users no longer float where they appear: a soldier's "drop to the floor" spawn flag means "hang from the ceiling until you're seen" for Force users (game code, NPC_spawn), so it is cleared when a soldier's spot gets a Force user. Mid-air spots keep the game's own Force user with Sith. Not played.
 - Sith Force users: 1 in 4 is a caster without a lightsaber (grip, lightning, drain cultists), the rest have lightsabers.
 - Main menu music: the Jedi temple's quiet music (yavin2 explore) instead of an action track.
