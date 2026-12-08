@@ -1,6 +1,7 @@
 # Changelog
 
 ## 2026-12-08 (Escape and brightness)
+- Allies whose death fails the mission have 4 times their health: Chewbacca (t1_sour), R5 (t1_surprise), the 16 prisoners (t2_rancor), Kyle (t3_byss, vjun1, vjun2). Found from the game's scripts; checked offline in the level copies. Not played.
 - Enemies: Republic: Kyle's look-alike fights with two lightsabers (red and purple) in Alora's two-saber boss style (her character class). Not played.
 - Flying rocket troopers in missions become Force users (same mix: mostly lightsabers), except those over a deadly fall, which stay. Checked offline: t2_wedge 4, t3_byss 1, taspir1 9, vjun2 5 changed. Not played.
 - Fixed: menus had no text, buttons or cursor. The game's main menu file also holds the fonts and cursor for every menu; our copy now keeps that part of the original. Checked offline that the file is complete; not played.

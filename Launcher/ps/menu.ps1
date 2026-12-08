@@ -1262,6 +1262,34 @@ function Test-MidAir($s, $e) {
     for ($dz = 8; $dz -le 384; $dz += 16) { if (Test-Solid $s $o[0] $o[1] ($o[2] - $dz)) { return $false } }
     $true
 }
+# Allies whose death fails the mission (Ania 2026-12-08: "harder to fail because these idiots got killed"): an NPC whose death
+# script fails the mission gets 4 times its health. The level's own "health" key wins over the character file (game code,
+# NPC_Begin), so the level copy carries it.
+function Set-AllyHealth($ents) {
+    $l1 = [Text.Encoding]::GetEncoding(28591); $done = @()
+    if (-not $script:failScripts) { $script:failScripts = @([JM]::Entries('scripts/') | Where-Object { $_ -match '\.ibi$' -and $l1.GetString([JM]::Raw($_)).IndexOf("SET_MISSIONFAILED`0") -ge 0 } | ForEach-Object { $_.Substring(8, $_.Length - 12).ToLower() }) }
+    # what fails the mission: those scripts, the level's script runners that start one, and scripts that name either (3 steps deep)
+    $marks = @($script:failScripts) + @($ents | Where-Object { $_['targetname'] -and $_['usescript'] -and $script:failScripts -contains $_['usescript'].Replace('\', '/').ToLower() } | ForEach-Object { $_['targetname'].ToLower() })
+    $memo = @{}
+    $fails = { param($name, $depth) $n = $name.Replace('\', '/').ToLower(); if ($script:failScripts -contains $n) { return $true }; if ($depth -gt 3 -or $memo.ContainsKey($n)) { return [bool]$memo[$n] }; $memo[$n] = $false
+        $sp = "scripts/$n.ibi"; if (-not [JM]::Has($sp)) { return $false }; $txt = $l1.GetString([JM]::Raw($sp)).ToLower()
+        foreach ($m in $marks) { if ($txt.Contains("$m`0")) { $memo[$n] = $true; return $true } }
+        foreach ($r in [regex]::Matches($txt, '([a-z0-9_]+/[a-z0-9_/]+)\x00')) { if (& $fails $r.Groups[1].Value ($depth + 1)) { $memo[$n] = $true; return $true } }
+        $false }
+    $alias = @{ NPC_Chewbacca = 'chewie'; NPC_Rosh_Penin = 'rosh_penin'; NPC_Droid_R5D2 = 'r5d2'; NPC_Prisoner = 'prisoner' }
+    foreach ($e in $ents) {
+        $c = $e['classname']; if (-not $c -or -not $c.StartsWith('NPC_')) { continue }
+        $hit = ($e['deathscript'] -and ($c -eq 'NPC_Prisoner' -or (& $fails $e['deathscript'] 0)))   # prisoners with a death script: the rescue mission counts their deaths and fails after too many (t2_rancor)
+        if (-not $hit) { foreach ($k in 'NPC_target', 'deathtarget') { if ($e[$k] -and $marks -contains $e[$k].ToLower()) { $hit = $true } } }
+        if (-not $hit) { continue }
+        $type = $e['NPC_type']; if (-not $type) { $type = $CLASS_TYPE[$c] }; if (-not $type) { $type = $alias[$c] }; if (-not $type) { $type = $c.Substring(4) }
+        $hp = [int]$e['health']
+        if ($hp -le 0) { $m = [regex]::Match($script:npcText, "(?ims)^\s*$([regex]::Escape($type))\s*\{[^{}]*?^\s*health\s+(\d+)"); if ($m.Success) { $hp = [int]$m.Groups[1].Value } }
+        if ($hp -le 0) { $hp = 100 }
+        $e['health'] = [string]($hp * 4); $done += "$type $($hp * 4)"
+    }
+    if ($done) { Write-Log ("allies that fail the mission when they die, health x4: " + ($done -join ', ')) }
+}
 function Build-MissionLevel($map, $side, $swapCutscenes) {
     $md = Join-Path $GAME 'base\maps'; New-Item -ItemType Directory -Force -Path $md | Out-Null
     Remove-LevelCopies
@@ -1270,6 +1298,7 @@ function Build-MissionLevel($map, $side, $swapCutscenes) {
     $bytes = [JM]::Raw("maps/$map.bsp"); $l1 = [Text.Encoding]::GetEncoding(28591)
     $ofs = [BitConverter]::ToInt32($bytes, 8); $len = [BitConverter]::ToInt32($bytes, 12)
     $ents = Read-Ents ($l1.GetString($bytes, $ofs, $len))
+    try { Set-AllyHealth $ents } catch { Write-Log "ally health: $_" }
     if ($swapCutscenes) { Set-LookAlikes $ents @($SWAP_NAME.Keys) }
     # who can be randomized, and their groups (spawned together = same name; else close together)
     $cand = @(); $hooked = @{ force = 0; soldier = 0; droid = 0; none = 0 }; $drops = Get-KillZones $bytes $ents; $solid = Get-BspSolid $bytes
