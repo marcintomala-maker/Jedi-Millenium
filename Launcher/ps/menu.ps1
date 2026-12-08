@@ -1,4 +1,4 @@
-﻿# Jedi Millenium main menu (portrait window). Runs as "Jedi Millenium Data\Mod\menu.txt"
+# Jedi Millenium main menu (portrait window). Runs as "Jedi Millenium Data\Mod\menu.txt"
 # through iex, so no new program file is needed (Smart App Control friendly).
 # Pictures, fonts and sounds are read from the player's own Jedi Academy install.
 # Env: JM_DATA (data folder), JM_GAME (private game folder), JM_JA (Jedi Academy GameData).
@@ -1078,7 +1078,8 @@ function Get-EnemyKind($e) {
     $n = $script:npc[$type.ToLower()]; if (-not $n -or $n.team -ne 'ENEMY') { return $null }
     $cat = $(if ($n.cls -in $FORCE_CLASSES) { 'force' } elseif ($n.cls -in $DROID_CLASSES) { 'droid' } else { 'soldier' })
     $swap = ($type.ToLower() -notin $KEEP_TYPES) -and ($n.cls -in 'STORMTROOPER', 'SWAMPTROOPER', 'IMPERIAL', 'IMPWORKER', 'RODIAN', 'WEEQUAY', 'TRANDOSHAN', 'GRAN', 'SABOTEUR', 'REBORN', 'SHADOWTROOPER')   # heavy troopers stay where the level is built for them -and -not ([int]$e['spawnflags'] -band 32)   # 32 = cutscene-only character
-    @{ type = $type; cat = $cat; swap = $swap }
+    $rk = $type.ToLower() -like 'rockettrooper*'   # Ania 2026-12-08: the flying troopers become Force users too (unless over a deadly fall)
+    @{ type = $type; cat = $cat; swap = ($swap -or $rk); rk = $rk }
 }
 function Read-Ents($txt) {
     $l = New-Object Collections.ArrayList
@@ -1276,18 +1277,19 @@ function Build-MissionLevel($map, $side, $swapCutscenes) {
         $e['jm_cat'] = $k.cat
         if ($k.swap) {
             $grp = $e['targetname']; if (-not $grp) { $o = @(($e['origin'] -split '\s+') | ForEach-Object { [double]$_ }); if ($o.Count -ge 3) { $grp = 'at ' + [Math]::Floor($o[0] / 1024) + ' ' + [Math]::Floor($o[1] / 1024) + ' ' + [Math]::Floor($o[2] / 512) } }
-            $cand += @{ e = $e; g = $grp; cliff = (Test-NearDrop $e $drops); air = ($k.cat -eq 'force' -and (Test-MidAir $solid $e)) }   # only the game's own Force users' spots are checked: they are the ones that jump in
+            $cliff = Test-NearDrop $e $drops; if ($k.rk -and $cliff) { $e['jm_cat'] = 'soldier'; continue }   # a flying trooper over a deadly fall stays as it is
+            $cand += @{ e = $e; g = $grp; cliff = $cliff; rk = $k.rk; air = ($k.cat -eq 'force' -and (Test-MidAir $solid $e)) }   # only the game's own Force users' spots are checked: they are the ones that jump in
         }
     }
     $r = $RAND[$side]; if (-not $r) { $cand = @() }; $allForce = $map -in $ALL_FORCE
     $nF = $(if ($allForce) { $cand.Count } elseif ($st.morefu) { [Math]::Ceiling($cand.Count * 0.5) } else { [Math]::Ceiling($cand.Count * (Get-Random -Minimum 15 -Maximum 26) / 100.0) })   # without More Force users: 15-25% (Ania 2026-12-07: was 10-20%, +5)
     $grpMax = $(if ($st.morefu) { 99 } else { 2 })   # Settings > More Force users (Ania 2026-12-07): half of the swappable enemies, any number in a group (cliff edges still kept free)
     $inGrp = @{}; $made = @{ force = 0; soldier = 0 }
-    $air = @($cand | Where-Object { $_.air }); $made.air = $air.Count
-    foreach ($c in @($air) + @(if ($cand.Count) { $cand | Where-Object { -not $_.air } | Get-Random -Count $cand.Count })) {   # mid-air spots first: always Force users (they count toward the share)   # a level with no swappable enemies has none (Ania: a mission did not start)
+    $air = @($cand | Where-Object { $_.air -or $_.rk }); $made.air = @($cand | Where-Object { $_.air }).Count; $made.rk = @($cand | Where-Object { $_.rk }).Count
+    foreach ($c in @($air) + @(if ($cand.Count) { $cand | Where-Object { -not $_.air -and -not $_.rk } | Get-Random -Count $cand.Count })) {   # mid-air spots first: always Force users (they count toward the share)   # a level with no swappable enemies has none (Ania: a mission did not start)
         $e = $c.e; $g = [string]$c.g
         if ($c.air -and $side -eq 'Sith') { $made.force++; $e['jm_cat'] = 'force'; continue }   # with Sith the game's own Force user stays on a mid-air spot, as the game made it
-        if ($c.air -or ($made.force -lt $nF -and ($allForce -or ([int]$inGrp[$g] -lt $grpMax -and -not $c.cliff)))) { $ty = $(if ((Get-Random -Maximum 10) -eq 0) { $r.elite | Get-Random } elseif ($r.caster -and (Get-Random -Maximum 4) -eq 0) { $r.caster | Get-Random } else { $r.force | Get-Random }); $inGrp[$g] = [int]$inGrp[$g] + 1; $made.force++; $e['jm_cat'] = 'force' }   # fifth list: 1 in 4 Force users without a lightsaber, the rest with one
+        if ($c.air -or $c.rk -or ($made.force -lt $nF -and ($allForce -or ([int]$inGrp[$g] -lt $grpMax -and -not $c.cliff)))) { $ty = $(if ((Get-Random -Maximum 10) -eq 0) { $r.elite | Get-Random } elseif ($r.caster -and (Get-Random -Maximum 4) -eq 0) { $r.caster | Get-Random } else { $r.force | Get-Random }); $inGrp[$g] = [int]$inGrp[$g] + 1; $made.force++; $e['jm_cat'] = 'force' }   # fifth list: 1 in 4 Force users without a lightsaber, the rest with one
         else { $ty = $r.soldier | Get-Random; $made.soldier++; $e['jm_cat'] = 'soldier' }
         $sf = [int]$e['spawnflags'] -band -bnot 15   # low flags only chose the type
         # Flag 16 means "drop to the floor" for soldiers but "hang from the ceiling until you're seen" for Force users (game code,
@@ -1312,7 +1314,7 @@ function Build-MissionLevel($map, $side, $swapCutscenes) {
     # the new list goes at the end of the file; the header points to it
     Save-Level $map $bytes $ents
     Write-Log ("level ends sent to the Academy: $ends")
-    Write-Log ("mission level {0} ({1}): {2} enemies changed ({3} soldiers, {4} Force users, {10} of them on mid-air spots); death reports: {5} Force, {6} soldiers, {7} droids, {8} not counted{9}" -f $map, $side, $cand.Count, $made.soldier, $made.force, $hooked.force, $hooked.soldier, $hooked.droid, $hooked.none, $(if ($swapCutscenes) { '; cutscene swap on' }), $made.air)
+    Write-Log ("mission level {0} ({1}): {2} enemies changed ({3} soldiers, {4} Force users, {10} of them on mid-air spots, {11} in place of flying troopers); death reports: {5} Force, {6} soldiers, {7} droids, {8} not counted{9}" -f $map, $side, $cand.Count, $made.soldier, $made.force, $hooked.force, $hooked.soldier, $hooked.droid, $hooked.none, $(if ($swapCutscenes) { '; cutscene swap on' }), $made.air, $made.rk)
 }
 # the secret duel's Sith Rosh: the game's bot list (from your install) plus our one entry, as a private copy
 $FFA_SIZE = @{ 'mp/ffa1' = 0; 'mp/ffa2' = 1; 'mp/ffa3' = 1; 'mp/ffa4' = 1; 'mp/ffa5' = 2 }   # map size from the level's bounds (Vjun Sentinel small ... Taspir 2 large)

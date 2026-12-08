@@ -1,6 +1,7 @@
 # Changelog
 
 ## 2026-12-08 (Escape and brightness)
+- Flying rocket troopers in missions become Force users (same mix: mostly lightsabers), except those over a deadly fall, which stay. Checked offline: t2_wedge 4, t3_byss 1, taspir1 9, vjun2 5 changed. Not played.
 - Fixed: menus had no text, buttons or cursor. The game's main menu file also holds the fonts and cursor for every menu; our copy now keeps that part of the original. Checked offline that the file is complete; not played.
 - Escape pressed while a level loads (or mashed on the briefing) no longer lands in the game's own main menu. In missions that menu is now the briefing again (a click starts the level); on the Character screen and in the arenas it is a black screen with one BACK TO THE MENU button. Esc does nothing there. Other Esc places checked in the game's menu files: pause screens, mission failed, Character and lightsaber screens already lead only to our screens. Not played.
 - Brightness: the game now changes brightness inside its own picture (r_ignorehwgamma 1) instead of the screen-wide colour curve that Windows, the graphics driver and its overlay share; colour depth 32-bit instead of the game's 16. A bright curve left from an earlier game is reset at start. The log writes the screen curve 15 s into each game (normal 32896) to help find the cause if it stays bright. Not played.

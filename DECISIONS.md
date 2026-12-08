@@ -3,6 +3,7 @@
 Why things are the way they are. Newest first.
 
 ## 2026-12-08 (Escape and brightness)
+- **Rocket troopers are randomized** (Ania): always into Force users, unless a kill zone lies under them (replaces 'never randomized: flying rocket troopers').
 - **Our own main menu copy**: the game opens its main menu when Esc stops a loading level (engine behaviour, can't be switched off), so the private copy replaces it (briefing in missions, a BACK button elsewhere).
 - **Software brightness** (r_ignorehwgamma 1): the hardware colour curve kept coming out too bright on Ania's PC; the in-game picture brightness can't be changed from outside.
 
