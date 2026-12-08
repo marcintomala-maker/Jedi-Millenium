@@ -911,7 +911,7 @@ function Get-NpcTable {
 # our extra characters: the cutscene look-alikes and the Jedi that fight you (Enemies: Republic)
 function Write-OurNpcs {
     $nd = Join-Path $GAME 'base\ext_data\npcs'; New-Item -ItemType Directory -Force -Path $nd | Out-Null
-    $p = Join-Path $nd 'jm_swap.npc'; $ver = '// Jedi Millenium characters v12'
+    $p = Join-Path $nd 'jm_swap.npc'; $ver = '// Jedi Millenium characters v13'
     if ((Test-Path -LiteralPath $p) -and ((Get-Content -LiteralPath $p -TotalCount 1) -eq $ver)) { return }
     Get-NpcTable; $out = "$ver`r`n"
     $block = { param($name) $m = [regex]::Match($script:npcText, "(?ims)^\s*$name\s*\{([^{}]*)\}"); if ($m.Success) { $m.Groups[1].Value } }
@@ -921,11 +921,12 @@ function Write-OurNpcs {
         $b = & $block ($j.Substring(4)); if (-not $b) { continue }
         $b = $b -replace '(?im)^(\s*playerTeam\s+)\S+', '${1}TEAM_ENEMY' -replace '(?im)^(\s*enemyTeam\s+)\S+', '${1}TEAM_PLAYER'
         if ($b -notmatch '(?im)^\s*playerTeam') { $b += "`r`n`tplayerTeam`tTEAM_ENEMY`r`n`tenemyTeam`tTEAM_PLAYER`r`n" }
+        $b = ($b -replace '(?im)^\s*aggression\s+.*$', '') + "`r`n`taggression`t5`r`n"   # Ania 2026-12-08: saber users on both sides often stood and stared; top aggression makes them attack
         $out += "$j`r`n{" + $b + "}`r`n`r`n"
     }
     foreach ($k in 'jedi', 'jedimaster') {   # two kinds only (students; trainers and masters), to keep the file small
         $b0 = & $block $k; if (-not $b0) { continue }
-        $b0 = $b0 -replace '(?im)^\s*(customSkin|customRGBA|saber2?Color\d?|sex|snd|sndcombat|sndjedi)\s+.*$', '' -replace '(?im)^(\s*playerModel\s+)\S+', '${1}jedi_tf'
+        $b0 = ($b0 -replace '(?im)^\s*(customSkin|customRGBA|saber2?Color\d?|sex|snd|sndcombat|sndjedi|aggression)\s+.*$', '') + "`r`n`taggression`t5" -replace '(?im)^(\s*playerModel\s+)\S+', '${1}jedi_tf'
         $kinds = @('single', 'single', 'single', 'dual', 'dual', 'staff', 'staff', 'staff') | Get-Random -Count 8   # Ania: the usual random lightsaber type (one, two or staff), one per version
         for ($h = 1; $h -le 8; $h++) {
             $sb = $b0 -replace '(?im)^\s*(saber|saber2|saberStyle)\s+.*$', ''
@@ -1444,18 +1445,21 @@ function Start-Mode($mode) {
         try { Write-SaberScript } catch { Write-Log "saber script: $_" }
         $buy = $null; if ($mode -eq 'mission') { $buy = Use-MissionPurchases $map }   # the training keeps the purchases for later
         $cfg = "set logfile 2`r`nset developer 1`r`nset con_notifytime 0`r`nset com_maxfps $($st.fps)`r`nset g_dismemberment $(if ($st.limbs) { 3 } else { 0 })`r`n$(if ($st.limbs) { "set helpusobi 1`r`nset g_saberMoreRealistic 2`r`n" })"   # Settings > Lightsabers cut off limbs: the game's own limb switches (realistic 2: every lightsaber hit can cut, as 1 cut almost never - Ania 2026-12-07) (g_saberMoreRealistic can only be set before the level loads)   # developer 1 writes what the menu reads to the log; con_notifytime 0 keeps those lines off the screen   # a fixed frame rate (jumps and physics depend on it in this engine); dismemberment on (DESIGN)
-        $after = $(if ($st.limbs) { "wait 100`r`ng_saberRealisticCombat 1`r`n" } else { '' }) + $DETAIL_CMDS   # what runs once the level is up (jm_after.cfg); with limbs on, also the cheat Ania found (Steam cheat guide: g_saberrealisticcombat, more gore with higher values; in single player it is a command the game takes only with cheats on)
+        # Ania 2026-12-08: at mission start she could not move until the pistol came. The game's "wait" holds every command after it,
+        # key presses too, so this file now waits as little as it can (about 1 s in all, was up to 9 s) and its lines stay off the screen.
+        $after = "cl_noprint 1`r`nwait 20`r`nhelpusobi 1`r`n" + $DETAIL_CMDS + $(if ($st.limbs) { "g_saberRealisticCombat 1`r`n" } else { '' })   # what runs once the level is up (jm_after.cfg); with limbs on, also the cheat Ania found (Steam cheat guide: g_saberrealisticcombat, more gore with higher values; in single player it is a command the game takes only with cheats on)
         # Lightsabers cut off limbs: the game's switch (g_saberMoreRealistic) holds only while cheats are on (tested: turning them
         # off sets it back to 0), so with this setting the level loads as a "dev" level and cheats stay on; $map0 is the load command
         $map0 = $(if ($st.limbs) { 'devmap' } else { 'map' }); $cheatsOff = $(if ($st.limbs) { '' } else { "helpusobi 0`r`n" })
         # a single lightsaber gets all three fighting styles (Ania, third list): single player knows only the style picked when the game's own character was made
-        if ($st.saber_type -eq 'single' -or $mode -eq 'tutorial') { $after += "wait 150`r`nhelpusobi 1`r`nwait 30`r`naddsaberstyle SS_FAST`r`naddsaberstyle SS_MEDIUM`r`naddsaberstyle SS_STRONG`r`nwait 30`r`n$cheatsOff" }
+        if ($st.saber_type -eq 'single' -or $mode -eq 'tutorial') { $after += "addsaberstyle SS_FAST`r`naddsaberstyle SS_MEDIUM`r`naddsaberstyle SS_STRONG`r`n" }
         if ($buy -and ($buy.give -or $buy.ask)) {
             # after the level is up (loading a level switches cheats off): ask the levels, then run jm_give.cfg (the menu rewrites it once it read the answers), then cheats off
             [void](Write-GiveCfg $buy @{})
-            $after += "wait 200`r`nhelpusobi 1`r`nwait 30`r`n" + (($buy.ask | ForEach-Object { "$_`r`n" }) -join '') + "wait 150`r`nexec jm_give.cfg`r`nwait 100`r`n$cheatsOff"
+            $after += (($buy.ask | ForEach-Object { "$_`r`n" }) -join '') + "wait 60`r`nexec jm_give.cfg`r`nwait 5`r`n"   # 60 frames: time for the menu to read the answers and rewrite jm_give.cfg (it looks every 50 ms)
         }
-        if ($mode -eq 'tutorial') { Write-HintScript; $after += "wait 200`r`nhelpusobi 1`r`nwait 30`r`nrunscript jm_hint`r`nwait 30`r`n$cheatsOff" }   # the Force keys on screen (runscript needs cheats on for a moment)
+        if ($mode -eq 'tutorial') { Write-HintScript; $after += "runscript jm_hint`r`nwait 5`r`n" }   # the Force keys on screen (runscript needs cheats on for a moment)
+        $after += $cheatsOff + "cl_noprint 0`r`n"
         if ($env:JM_TESTCFG) { $after += $env:JM_TESTCFG.Replace(';', "`r`n") + "`r`n" }   # automatic tests only
         Set-Content -LiteralPath (Join-Path $GAME 'base\jm_after.cfg') -Value $after -Encoding ASCII
         # the briefing screen starts the level when the player clicks (automatic tests can skip it with JM_NOBRIEF)

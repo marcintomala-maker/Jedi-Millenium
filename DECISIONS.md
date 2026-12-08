@@ -3,6 +3,8 @@
 Why things are the way they are. Newest first.
 
 ## 2026-12-08 (Escape and brightness)
+- Start-up file: keep waits short (game waits block key binds) and wrap it in cl_noprint 1/0, since the log still gets the lines.
+- Saber fighters we make (jmr_*, jmsj_*) get aggression 5 so saber-vs-saber fights don't stall.
 - **Republic bosses** are our copies of the game's boss characters (jmb_<type>) with a new look/blade only, picked by Ania in a local picker page (game pictures, never shipped).
 - **Private low.cfg = full detail**: the game's own low-spec preset is replaced, not fought after the fact.
 - **Mission-critical allies x4 health** (Ania) through the level's own health key (it wins over the character file, no difficulty scaling).
