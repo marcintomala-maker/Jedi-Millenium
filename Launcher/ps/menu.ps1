@@ -911,7 +911,7 @@ function Get-NpcTable {
 # our extra characters: the cutscene look-alikes and the Jedi that fight you (Enemies: Republic)
 function Write-OurNpcs {
     $nd = Join-Path $GAME 'base\ext_data\npcs'; New-Item -ItemType Directory -Force -Path $nd | Out-Null
-    $p = Join-Path $nd 'jm_swap.npc'; $ver = '// Jedi Millenium characters v11'
+    $p = Join-Path $nd 'jm_swap.npc'; $ver = '// Jedi Millenium characters v12'
     if ((Test-Path -LiteralPath $p) -and ((Get-Content -LiteralPath $p -TotalCount 1) -eq $ver)) { return }
     Get-NpcTable; $out = "$ver`r`n"
     $block = { param($name) $m = [regex]::Match($script:npcText, "(?ims)^\s*$name\s*\{([^{}]*)\}"); if ($m.Success) { $m.Groups[1].Value } }
@@ -923,7 +923,7 @@ function Write-OurNpcs {
         if ($b -notmatch '(?im)^\s*playerTeam') { $b += "`r`n`tplayerTeam`tTEAM_ENEMY`r`n`tenemyTeam`tTEAM_PLAYER`r`n" }
         $out += "$j`r`n{" + $b + "}`r`n`r`n"
     }
-    foreach ($k in $SITH_JEDI) {
+    foreach ($k in 'jedi', 'jedimaster') {   # two kinds only (students; trainers and masters), to keep the file small
         $b0 = & $block $k; if (-not $b0) { continue }
         $b0 = $b0 -replace '(?im)^\s*(customSkin|customRGBA|saber2?Color\d?|sex|snd|sndcombat|sndjedi)\s+.*$', '' -replace '(?im)^(\s*playerModel\s+)\S+', '${1}jedi_tf'
         $kinds = @('single', 'single', 'single', 'dual', 'dual', 'staff', 'staff', 'staff') | Get-Random -Count 8   # Ania: the usual random lightsaber type (one, two or staff), one per version
@@ -941,8 +941,15 @@ function Write-OurNpcs {
         if ($r.saber) { $b += "`r`n`tsaberColor`t$($r.saber)`r`n`tsaberColor2`t$($r.saber)`r`n`tsaber2Color`t$($r.saber)`r`n" }
         $out += "jmb_$k`r`n{" + $b + "}`r`n`r`n"
     }
-    [IO.File]::WriteAllText($p, $out, [Text.Encoding]::GetEncoding(28591))
+    # The game reads all character files into one fixed space ("make the .npc files smaller", Ania 2026-12-08 on Korriban). So our
+    # file is written without comments or extra spaces, and the game's own files get compact private copies under the same names
+    # (same characters, only comments and spacing taken out; a loose file in the private copy wins over the game's archive).
+    $l1 = [Text.Encoding]::GetEncoding(28591)
+    foreach ($f in [JM]::Entries('ext_data/npcs/')) { if ($f -notmatch '\.npc$') { continue }; [IO.File]::WriteAllText((Join-Path $nd ($f -split '/')[-1]), (Compress-NpcText ($l1.GetString([JM]::Raw($f)))), $l1) }
+    [IO.File]::WriteAllText($p, "$ver`n" + (Compress-NpcText $out), $l1)
+    Write-Log ("character files: ours {0} bytes, all {1} bytes" -f (Get-Item -LiteralPath $p).Length, ((Get-ChildItem -LiteralPath $nd -Filter *.npc | Measure-Object Length -Sum).Sum))
 }
+function Compress-NpcText([string]$s) { (([regex]::Replace($s, '(?s)/\*.*?\*/', '') -split "`n" | ForEach-Object { ($_ -replace '//.*$', '').Trim() -replace '\s+', ' ' } | Where-Object { $_ }) -join "`n") + "`n" }
 # ---------------------------------------------------------------- Skip cutscenes / Realistic lightsabers (private copies of game data)
 # Skip cutscenes: the game's own skip (what pressing a key during a cutscene does: run the scene's "skip" script and
 # fast-forward until the camera is back) is put at the start of every cutscene script, in private copies
@@ -1116,7 +1123,7 @@ function Set-LookAlikes($ents, $keys) {
     foreach ($e in $ents) {
         $c = $e['classname']; if (-not $c -or -not $c.StartsWith('NPC_')) { continue }
         $ty = Get-AllyType $e; if (-not $ty) { continue }; $k = $ty.ToLower()
-        if ($SITH_JEDI -contains $k) { $e['NPC_type'] = "jmsj_${k}_" + (Get-Random -Minimum 1 -Maximum 9); if ($c -ne 'NPC_spawner') { $e['classname'] = 'NPC_spawner'; $e['spawnflags'] = [string]([int]$e['spawnflags'] -band -bnot 15) }; continue }
+        if ($SITH_JEDI -contains $k) { $e['NPC_type'] = "jmsj_$(if ($k -in 'jeditrainer', 'jedimaster') { 'jedimaster' } else { 'jedi' })_" + (Get-Random -Minimum 1 -Maximum 9); if ($c -ne 'NPC_spawner') { $e['classname'] = 'NPC_spawner'; $e['spawnflags'] = [string]([int]$e['spawnflags'] -band -bnot 15) }; continue }
         if ($keys -contains $k -and $SWAP_NAME[$k]) { $e['NPC_type'] = $SWAP_NAME[$k]; if ($c -ne 'NPC_spawner') { $e['classname'] = 'NPC_spawner'; $e['spawnflags'] = [string]([int]$e['spawnflags'] -band -bnot 15) } }
     }
 }

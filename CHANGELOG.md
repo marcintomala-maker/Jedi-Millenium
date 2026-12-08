@@ -1,6 +1,7 @@
 # Changelog
 
 ## 2026-12-08 (Escape and brightness)
+- Fixed: Korriban (any mission) stopped with "make the .npc files smaller": all character files share one fixed space in the game. Our file is written compact (56 KB -> 35 KB; the Sith Twi'leks use two fighting kinds, students and masters, instead of four), and the game's own character files get compact private copies under the same names (only comments and spaces removed). All together 131 KB, less than the 137 KB that worked before. Not played.
 - Enemies: Republic: the Jedi on your side (Korriban, Academy) become Sith: white Twi'lek, random head, last torso, third legs, red lightsabers of a random type (one, two or a staff), female voice; each Jedi kind (student, trainer, master) keeps its fighting. Kyle, Luke and Rosh keep their own look-alikes. Checked offline: kor1 24, kor2 11 changed. Not played.
 - Enemies: Republic bosses (Ania's picks): Tavion keeps her look with a purple blade (all three of her kinds); Alora is a red Twi'lek (head b3, torso b1, legs a1) with yellow blades; the Kothos twins are white Kel Dor (head b1, torso e1, legs d1). Fighting style, weapons, health and voices stay. Rax, Lannik Racto, Boba Fett and Ragnos stay as they are. Checked offline: vjun3 3, kor2 7, hoth3 2, taspir2 12 changed. Not played.
 - Main menu: the Enemies button's tooltip tells the story of the chosen side (Republic: alternative timeline, the Sith rule; Sith: default timeline).
