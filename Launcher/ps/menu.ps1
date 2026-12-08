@@ -911,7 +911,7 @@ function Get-NpcTable {
 # our extra characters: the cutscene look-alikes and the Jedi that fight you (Enemies: Republic)
 function Write-OurNpcs {
     $nd = Join-Path $GAME 'base\ext_data\npcs'; New-Item -ItemType Directory -Force -Path $nd | Out-Null
-    $p = Join-Path $nd 'jm_swap.npc'; $ver = '// Jedi Millenium characters v10'
+    $p = Join-Path $nd 'jm_swap.npc'; $ver = '// Jedi Millenium characters v11'
     if ((Test-Path -LiteralPath $p) -and ((Get-Content -LiteralPath $p -TotalCount 1) -eq $ver)) { return }
     Get-NpcTable; $out = "$ver`r`n"
     $block = { param($name) $m = [regex]::Match($script:npcText, "(?ims)^\s*$name\s*\{([^{}]*)\}"); if ($m.Success) { $m.Groups[1].Value } }
@@ -926,7 +926,11 @@ function Write-OurNpcs {
     foreach ($k in $SITH_JEDI) {
         $b0 = & $block $k; if (-not $b0) { continue }
         $b0 = $b0 -replace '(?im)^\s*(customSkin|customRGBA|saber2?Color\d?|sex|snd|sndcombat|sndjedi)\s+.*$', '' -replace '(?im)^(\s*playerModel\s+)\S+', '${1}jedi_tf'
-        for ($h = 1; $h -le 8; $h++) { $out += "jmsj_${k}_$h`r`n{" + $b0 + "`r`n`tcustomSkin`t$($SITH_HEADS[$h - 1])|torso_f1|lower_c1`r`n`tcustomRGBA`t255 255 255 255`r`n`tsaberColor`tred`r`n`tsaberColor2`tred`r`n`tsaber2Color`tred`r`n`tsex`tfemale`r`n`tsnd`tfemale_jedi2`r`n`tsndcombat`tfemale_jedi2`r`n`tsndjedi`tfemale_jedi2`r`n}`r`n`r`n" }
+        $kinds = @('single', 'single', 'single', 'dual', 'dual', 'staff', 'staff', 'staff') | Get-Random -Count 8   # Ania: the usual random lightsaber type (one, two or staff), one per version
+        for ($h = 1; $h -le 8; $h++) {
+            $sb = $b0 -replace '(?im)^\s*(saber|saber2|saberStyle)\s+.*$', ''
+            $sb += $(switch ($kinds[$h - 1]) { 'single' { "`r`n`tsaber`tsingle_$(Get-Random -Minimum 1 -Maximum 10)`r`n`tsaberStyle`t1`r`n`tsaberStyle`t2`r`n`tsaberStyle`t3" } 'dual' { "`r`n`tsaber`tsingle_$(Get-Random -Minimum 1 -Maximum 10)`r`n`tsaber2`tsingle_$(Get-Random -Minimum 1 -Maximum 10)`r`n`tsaberStyle`t6" } default { "`r`n`tsaber`tdual_$(Get-Random -Minimum 1 -Maximum 6)`r`n`tsaberStyle`t7" } })
+            $out += "jmsj_${k}_$h`r`n{" + $sb + "`r`n`tcustomSkin`t$($SITH_HEADS[$h - 1])|torso_f1|lower_c1`r`n`tcustomRGBA`t255 255 255 255`r`n`tsaberColor`tred`r`n`tsaberColor2`tred`r`n`tsaber2Color`tred`r`n`tsex`tfemale`r`n`tsnd`tfemale_jedi2`r`n`tsndcombat`tfemale_jedi2`r`n`tsndjedi`tfemale_jedi2`r`n}`r`n`r`n" }
     }
     # Enemies: Republic bosses (Ania 2026-12-08, picked in the boss picker): Tavion keeps her look with a purple blade; Alora is
     # a red Twi'lek with yellow blades; the Kothos twins are white Kel Dor. Fighting style, weapons, health and voices stay.
