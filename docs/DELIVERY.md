@@ -11,3 +11,7 @@
 4. Commit, push (GitHub Desktop), check with `git ls-remote`.
 5. Update `CHANGELOG.md`, and `DECISIONS.md` if something was decided.
 6. Report: what changed, what was tested and how, what is untested.
+7. Delivering to Ania's or Marcin's PC: write the folder or zip with the
+   bridge (device_commit_files), not as a download from the thread. If a zip
+   is attached to a message, say it must be unblocked before unzipping
+   (see `HOW TO RUN.txt`).

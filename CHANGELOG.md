@@ -1,6 +1,7 @@
 # Changelog
 
 ## 2026-12-09 (Credits)
+- New `HOW TO RUN.txt` with the Unblock steps, at the top of the zip and next to the launcher (it was only in a subfolder's README before). No "Run anyway" step: with Smart App Control on there is no such button. Not built or run yet (make_dist.ps1 change untested).
 - Main menu: CREDITS now opens a credits screen that rolls slowly (mouse wheel scrolls, BACK or Esc closes): Jedi Millenium by Marcin "Durago" Tomala, a gold spacer, then Jedi Academy's own closing credits. The 'uses your own copy' line is gone. The game's credits are read from the player's install (strings/english/credits.str), not copied into our files. Not run yet on Windows: only checked by reading the code and the real credits file's layout.
 
 ## 2026-12-09 (Playtest: Korriban and the last mission)

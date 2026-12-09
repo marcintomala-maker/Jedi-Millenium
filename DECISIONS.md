@@ -3,6 +3,7 @@
 Why things are the way they are. Newest first.
 
 ## 2026-12-09 (Credits)
+- Unblock steps go in `HOW TO RUN.txt` at the top of the zip and next to the launcher, because nobody opens README files in subfolders (from UT Millenium, Ania said yes).
 - The credits screen shows Jedi Academy's own credits list under ours (Ania). It is read at run time from the player's own install (credits.str, text RAVEN), so no game text goes into the repo or zip.
 - No 'uses your own copy' line in the credits (Ania: obsolete there).
 
