@@ -621,7 +621,7 @@ $MENU_TIP = @{
 function Get-MenuTip($id) {
     if ($id -match '^m_(.+)$') { return Get-SetTip $Matches[1] }
     if ($id -eq 'enemy') { return $(switch ($st.enemy) {   # Ania 2026-12-08: the story behind each side
-        'Republic' { @('Alternative timeline: play as a Dark Jedi, stopping', 'the last Jedi and Sith from taking back the galaxy.', 'Click to change.') }   # Ania 2026-12-09: you play a Dark Jedi, not a Sith
+        'Republic' { @('Alternative timeline: play as a Dark Jedi, fighting', 'both the Sith cults and the last of the Jedi.', 'Click to change.') }   # Ania 2026-12-09: you play a Dark Jedi, not a Sith
         'Sith' { @('Default timeline: the Jedi try to stop a Sith cult', 'from taking back control of the galaxy.', 'Click to change.') }
         default { @('Each match picks Sith or Republic at random.', 'Click to change.') } }) }
     $MENU_TIP[$id]
