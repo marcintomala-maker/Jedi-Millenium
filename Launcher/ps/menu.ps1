@@ -940,7 +940,7 @@ function Write-OurNpcs($rep) {
     $p = Join-Path $nd 'jm_swap.npc'; $ver = '// Jedi Millenium characters v14'   # written fresh every time: the game's own files depend on Enemies and Realistic lightsabers
     Get-NpcTable; $out = "$ver`r`n"
     $block = { param($name) $m = [regex]::Match($script:npcText, "(?ims)^\s*$name\s*\{([^{}]*)\}"); if ($m.Success) { $m.Groups[1].Value } }
-    foreach ($k in $SWAP_NAME.Keys) { if (-not $SWAP_PICK[$k]) { continue }; $b = & $block $k; if (-not $b) { continue }; $b = $b -replace '(?im)^\s*customSkin\s+\S+\s*$', '' -replace '(?im)^(\s*playerModel\s+)\S+', "`${1}$($SWAP_PICK[$k])" -replace '(?im)^\s*saber2?Color\d?\s+\S+\s*$', ''; if ($k -eq 'kyle') { $b = $b -replace '(?im)^\s*(saber2|saberStyle)\s+\S+\s*$', ''; $b = $b -replace '(?im)^(\s*saber\s+)\S+', '${1}dual_1'; $b += "`r`n`tsaberColor`tred`r`n`tsaberColor2`tred`r`n`tsaberStyle`t7`r`n" }   # Ania 2026-12-08: Kyle's look-alike fights with a red staff (two-bladed lightsaber); two sabers were too busy to look at
+    foreach ($k in $SWAP_NAME.Keys) { if (-not $SWAP_PICK[$k]) { continue }; $b = & $block $k; if (-not $b) { continue }; $b = $b -replace '(?im)^\s*customSkin\s+\S+\s*$', '' -replace '(?im)^(\s*playerModel\s+)\S+', "`${1}$($SWAP_PICK[$k])" -replace '(?im)^\s*saber2?Color\d?\s+\S+\s*$', ''; if ($k -eq 'kyle') { $b += "`r`n`tsaberColor`tred`r`n`tsaberColor2`tred`r`n" }   # Ania 2026-12-09: Kyle's look-alike keeps his own single saber (its lock, parry and disarm bonuses and his three styles), in red
         elseif ($b -match '(?im)^\s*saber\s') { $b += "`r`n`tsaberColor`tred`r`n`tsaberColor2`tred`r`n`tsaber2Color`tred`r`n" }; $out += "$($SWAP_NAME[$k])`r`n{" + $b + "}`r`n`r`n" }
     foreach ($j in $RAND.Republic.force + $RAND.Republic.elite) {
         $b = & $block ($j.Substring(4)); if (-not $b) { continue }
@@ -1122,7 +1122,7 @@ function Get-AllyType($e) {
 $REP_BOSS = @{
     tavion_new = @{ saber = 'purple' }; tavion_scepter = @{ saber = 'purple' }; tavion_sith_sword = @{ saber = 'purple' }
     alora = @{ model = 'jedi_tf'; skin = 'head_b3|torso_b1|lower_a1'; rgba = '255 40 40 255'; saber = 'yellow' }; alora_dual = @{ model = 'jedi_tf'; skin = 'head_b3|torso_b1|lower_a1'; rgba = '255 40 40 255'; saber = 'yellow' }
-    kyle_boss = @{ model = $SWAP_PICK.kyle; staff = $true; saber = 'red' }   # the boss Kyle (Korriban, dark side ending) looks and fights like his look-alike: red staff
+    kyle_boss = @{ model = $SWAP_PICK.kyle; saber = 'red' }   # the boss Kyle (Korriban, dark side ending) gets his look-alike's look; his own saber, in red (Ania 2026-12-09)
     vkothos = @{ model = 'jedi_kdm'; skin = 'head_b1|torso_e1|lower_d1'; rgba = '255 255 255 255' }; dkothos = @{ model = 'jedi_kdm'; skin = 'head_b1|torso_e1|lower_d1'; rgba = '255 255 255 255' }
 }
 # Enemies: Republic (Ania 2026-12-08): the Jedi on your side (Korriban, the Academy) become Sith: a white Twi'lek with a random

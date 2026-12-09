@@ -3,6 +3,7 @@
 Why things are the way they are. Newest first.
 
 ## 2026-12-09 (Playtest: Korriban and the last mission)
+- Kyle's look-alike keeps his own single saber (red), not a staff: the saber carries his boss bonuses (Ania chose single).
 - Never rename a game character to restyle it: the game ties boss powers, effects, toughness and AI to character names (OpenJK NPC_spawn.cpp, NPC_stats.cpp). Restyle in the private copy of the game's own entry instead.
 - One function (Write-OurNpcs) writes every character file copy on each start (compact, Republic bosses, Realistic lightsabers health).
 - The last mission's closing credits count as a win (its credits script is replaced; cg_endcredits 1 is also read).
