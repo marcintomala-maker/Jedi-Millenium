@@ -1013,10 +1013,12 @@ function Write-OurNpcs($rep) {
         $b0 = & $block $k; if (-not $b0) { continue }
         $b0 = ($b0 -replace '(?im)^\s*(customSkin|customRGBA|saber2?Color\d?|sex|snd|sndcombat|sndjedi|aggression)\s+.*$', '') + "`r`n`taggression`t5" -replace '(?im)^(\s*playerModel\s+)\S+', '${1}jedi_tf'
         $kinds = @('single', 'single', 'single', 'dual', 'dual', 'staff', 'staff', 'staff') | Get-Random -Count 8   # Ania: the usual random lightsaber type (one, two or staff), one per version
+        $hs = @($SITH_HEADS_ONE | Get-Random -Count 4) + @($SITH_HEADS_ONE | Get-Random); $hi = 0
         for ($h = 1; $h -le 8; $h++) {
+            $head = if ($kinds[$h - 1] -eq 'staff') { 'head_b4' } else { $hs[$hi]; $hi++ }
             $sb = $b0 -replace '(?im)^\s*(saber|saber2|saberStyle)\s+.*$', ''
             $sb += $(switch ($kinds[$h - 1]) { 'single' { "`r`n`tsaber`tsingle_$(Get-Random -Minimum 1 -Maximum 10)`r`n`tsaberStyle`t1`r`n`tsaberStyle`t2`r`n`tsaberStyle`t3" } 'dual' { "`r`n`tsaber`tsingle_$(Get-Random -Minimum 1 -Maximum 10)`r`n`tsaber2`tsingle_$(Get-Random -Minimum 1 -Maximum 10)`r`n`tsaberStyle`t6" } default { "`r`n`tsaber`tdual_$(Get-Random -Minimum 1 -Maximum 6)`r`n`tsaberStyle`t7" } })
-            $out += "jmsj_${k}_$h`r`n{" + $sb + "`r`n`tcustomSkin`t$($SITH_HEADS[$h - 1])|torso_f1|lower_c1`r`n`tcustomRGBA`t$($SITH_SKINS[$h - 1]) 255`r`n`tsaberColor`tred`r`n`tsaberColor2`tred`r`n`tsaber2Color`tred`r`n`tsex`tfemale`r`n`tsnd`tfemale_jedi2`r`n`tsndcombat`tfemale_jedi2`r`n`tsndjedi`tfemale_jedi2`r`n}`r`n`r`n" }
+            $out += "jmsj_${k}_$h`r`n{" + $sb + "`r`n`tcustomSkin`t$head|torso_f1|lower_c1`r`n`tcustomRGBA`t255 255 255 255`r`n`tsaberColor`tred`r`n`tsaberColor2`tred`r`n`tsaber2Color`tred`r`n`tsex`tfemale`r`n`tsnd`tfemale_jedi2`r`n`tsndcombat`tfemale_jedi2`r`n`tsndjedi`tfemale_jedi2`r`n}`r`n`r`n" }
     }
     # The game reads all character files into one fixed space ("make the .npc files smaller", Ania 2026-12-08 on Korriban). So our
     # file is written without comments or extra spaces, and the game's own files get compact private copies under the same names
@@ -1195,8 +1197,8 @@ $REP_BOSS = @{
 # head, the last torso, the third legs and red lightsabers. Each Jedi kind keeps its own fighting; 8 versions, one per head.
 $SITH_JEDI = @('jedi', 'jedi2', 'jeditrainer', 'jedimaster')
 $SITH_HEADS = @('head_a1', 'head_a2', 'head_a3', 'head_a4', 'head_b1', 'head_b2', 'head_b3', 'head_b4')
-# Skin colour per version (Ania 2026-12-09: same uniform, different people). On the Twi'lek model the colour only tints skin, not clothes.
-$SITH_SKINS = @('255 255 255', '120 160 255', '110 200 120', '255 150 200', '190 140 240', '240 220 120', '170 170 170', '120 220 220')
+# Ania 2026-12-09: all white; heads 2, 3, 4, 7 and 8 only; the staff users always head 8 (b4), the others 2, 3, 4 or 7
+$SITH_HEADS_ONE = @('head_a2', 'head_a3', 'head_a4', 'head_b3')
 # Show allies as their look-alikes (only the ones named in $keys)
 function Set-LookAlikes($ents, $keys) {
     foreach ($e in $ents) {

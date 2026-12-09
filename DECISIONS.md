@@ -430,4 +430,4 @@ Why things are the way they are. Newest first.
 - **No changes to the game yet** (Marcin, 2026-12-04): analysis and setup only
   until the design doc is written.
 - 2026-12-09: Dismemberment stops at game level 2 (arms, hands, legs). Level 3 heads/waists leave the head on custom-look models (the game cuts the surface "head", these models use "heada"/"headb"). Ania asked to fix; no Route A fix exists.
-- 2026-12-09: Sith Twi'leks (Enemies: Republic allies) get one skin colour per head version (8), uniform unchanged; replaces all-white.
+- 2026-12-09: Sith Twi'leks (Enemies: Republic allies): all white; heads a2, a3, a4, b3 for single/dual sabers, b4 always for staffs (Ania's pick; skin colours tried and dropped).
