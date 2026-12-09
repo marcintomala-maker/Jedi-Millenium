@@ -1533,7 +1533,8 @@ function Save-ScreenShot {
         $d = Join-Path $GAME 'base\screenshots'; New-Item -ItemType Directory -Force -Path $d | Out-Null; $bm.Save((Join-Path $d 'jm_end.jpg'), [Drawing.Imaging.ImageFormat]::Jpeg); $bm.Dispose()
     } catch { Write-Log "no end picture: $_" }
 }
-function Read-New($file) { if (-not (Test-Path -LiteralPath $file)) { return '' }; $fs = [IO.File]::Open($file, 'Open', 'Read', 'ReadWrite'); try { if ($fs.Length -le $script:run.seen) { return '' }; $fs.Position = $script:run.seen; $sr = New-Object IO.StreamReader($fs); $t = $sr.ReadToEnd(); $script:run.seen = $fs.Length; $t } finally { $fs.Close() } }
+# only whole lines are taken (Ania 2026-12-09, kill counts): a line the game was still writing waits for the next look, so a kill line cut in two is not lost
+function Read-New($file) { if (-not (Test-Path -LiteralPath $file)) { return '' }; $fs = [IO.File]::Open($file, 'Open', 'Read', 'ReadWrite'); try { if ($fs.Length -le $script:run.seen) { return '' }; $fs.Position = $script:run.seen; $buf = New-Object byte[] ($fs.Length - $script:run.seen); $n = $fs.Read($buf, 0, $buf.Length); $end = [Array]::LastIndexOf($buf, [byte]10, $n - 1); if ($end -lt 0) { return '' }; $script:run.seen += $end + 1; [Text.Encoding]::GetEncoding(28591).GetString($buf, 0, $end + 1) } finally { $fs.Close() } }
 # Ania (fourth list): the NVIDIA overlay's "press Alt+Z" popup, shown as a game starts, knocks the game out (it lost focus or
 # dropped to the taskbar until she pressed Alt+Tab, Esc and clicked). For the first minute the menu checks twice a second: if the
 # game is minimized, or the NVIDIA overlay is the window in front, the game is put back in front.
