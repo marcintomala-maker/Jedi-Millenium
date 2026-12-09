@@ -1,6 +1,7 @@
 # Changelog
 
 ## 2026-12-09 (Playtest: Korriban and the last mission)
+- Kill counts: the boss Kyle (last mission, Enemies: Republic) now counts as a Force user kill; the game files list him on your side, so he was never counted. An enemy whose level script sets its own death script now reports its death through its target instead (the script would have replaced ours). Checked offline in kor2. Not played.
 - Kill counts: the menu now reads the game's log only in whole lines, so a kill line the game was still writing can't be cut in two and missed. Checked with a small test file; not played.
 - Main menu: the Enemies: Republic tooltip now says you play as a Dark Jedi stopping the last Jedi and Sith (was: the Sith took over).
 - Enemies: Republic: Kyle's look-alike (cutscenes and the boss fight) uses Kyle's own single saber again, in red, instead of the red staff; the staff dropped his saber's lock, parry and disarm bonuses and his three styles (his boss moves don't need the saber). Checked offline in the kor2 files. Not played.

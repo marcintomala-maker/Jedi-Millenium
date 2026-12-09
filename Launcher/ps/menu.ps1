@@ -1142,6 +1142,7 @@ function Set-LookAlikes($ents, $keys) {
 function Get-EnemyKind($e) {
     $c = $e['classname']; if (-not $c -or -not $c.StartsWith('NPC_')) { return $null }
     $type = $e['NPC_type']
+    if (($c -eq 'NPC_Kyle' -and ([int]$e['spawnflags'] -band 1)) -or $type -ieq 'kyle_boss') { return @{ type = 'kyle_boss'; cat = 'force'; swap = $false; rk = $false } }   # the boss Kyle (kor2, dark side ending) is on your side in the game's files, but you fight him: his death counts as a Force user (Ania 2026-12-09)
     if (-not $type) {
         if ($c -like 'NPC_Monster_*' -or $c -eq 'NPC_MineMonster') { return @{ type = $c; cat = 'soldier'; swap = $false } }
         if ($c -like 'NPC_Droid_*') { if ($c -in 'NPC_Droid_Gonk', 'NPC_Droid_Mouse', 'NPC_Droid_R2D2', 'NPC_Droid_R5D2', 'NPC_Droid_Protocol') { return $null }; return @{ type = $c; cat = 'droid'; swap = $false } }
@@ -1410,7 +1411,8 @@ function Build-MissionLevel($map, $side, $swapCutscenes) {
     $runners = @{}
     foreach ($e in $ents) {
         $cat = $e['jm_cat']; if (-not $cat) { continue }; $e.Remove('jm_cat')
-        if (-not $e['deathscript']) { $e['deathscript'] = "jm_k$cat"; $hooked[$cat]++ }
+        $setsDeath = $false; if ($e['spawnscript']) { try { $setsDeath = [Text.Encoding]::ASCII.GetString([JM]::Raw("scripts/$($e['spawnscript'].ToLower()).ibi")).Contains('SET_DEATHSCRIPT') } catch { } }   # a spawn script that sets its own death script would replace ours (the boss Kyle's does)
+        if (-not $e['deathscript'] -and -not $setsDeath) { $e['deathscript'] = "jm_k$cat"; $hooked[$cat]++ }
         elseif (-not $e['NPC_target']) { $e['NPC_target'] = "jm_k$cat"; $runners[$cat] = 1; $hooked[$cat]++ }
         else { $hooked.none++ }
     }
