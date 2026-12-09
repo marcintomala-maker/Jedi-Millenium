@@ -899,7 +899,7 @@ function Start-JA($exe, $cfgName, $cfgText, $extra) {
 # game's own files) with a new list of who is where. Everything a mission needs (names, scripts, keys,
 # bosses, allies) stays as it was; only the enemy types change, and every enemy reports its death.
 # Cutscene swap (Enemies: Republic): the good guys of a mission are shown as Sith side people (Marcin's picks).
-$SWAP_PICK = @{ kyle = 'desann'; luke = 'luke'; rosh_penin = 'reborn'; rosh_penin_noforce = 'reborn'; jedi = 'desann'; jedi2 = 'desann'; prisoner = 'imperial'; protocol = $null; chewie = 'trandoshan' }   # Ania 2026-12-07: the Sith side's people (cultists) all look like Desann; the protocol droid becomes the game's own Imperial one (protocol_imp)
+$SWAP_PICK = @{ kyle = 'kyle'; luke = 'luke'; rosh_penin = 'reborn'; rosh_penin_noforce = 'reborn'; jedi = 'desann'; jedi2 = 'desann'; prisoner = 'imperial'; protocol = $null; chewie = 'trandoshan' }   # Ania 2026-12-07: the Sith side's people (cultists) all look like Desann; the protocol droid becomes the game's own Imperial one (protocol_imp)
 $SWAP_NAME = @{ kyle = 'jmky'; luke = 'jmlu'; rosh_penin = 'jm_rosh_pn'; rosh_penin_noforce = 'jm_rosh_nf'; jedi = 'jmje'; jedi2 = 'jmje2'; prisoner = 'jm_priso'; protocol = 'protocol_imp'; chewie = 'jm_chewie' }   # Chewbacca: a Trandoshan, who growls too (Ania 2026-12-07)
 # Random enemies (DECISIONS 2026-12-05): every swappable enemy becomes a soldier of the chosen side, then
 # 15-25% of them (rounded up) become Force users, never more than 2 in one group. In kor1/kor2 all of them are Force users.
@@ -940,7 +940,7 @@ function Write-OurNpcs($rep) {
     $p = Join-Path $nd 'jm_swap.npc'; $ver = '// Jedi Millenium characters v14'   # written fresh every time: the game's own files depend on Enemies and Realistic lightsabers
     Get-NpcTable; $out = "$ver`r`n"
     $block = { param($name) $m = [regex]::Match($script:npcText, "(?ims)^\s*$name\s*\{([^{}]*)\}"); if ($m.Success) { $m.Groups[1].Value } }
-    foreach ($k in $SWAP_NAME.Keys) { if (-not $SWAP_PICK[$k]) { continue }; $b = & $block $k; if (-not $b) { continue }; $b = $b -replace '(?im)^\s*customSkin\s+\S+\s*$', '' -replace '(?im)^(\s*playerModel\s+)\S+', "`${1}$($SWAP_PICK[$k])" -replace '(?im)^\s*saber2?Color\d?\s+\S+\s*$', ''; if ($k -eq 'luke') { $b += "`r`n`tcustomSkin`tjmdark`r`n" }; if ($k -eq 'kyle') { $b += "`r`n`tsaberColor`tred`r`n`tsaberColor2`tred`r`n" }   # Ania 2026-12-09: Kyle's look-alike keeps his own single saber (its lock, parry and disarm bonuses and his three styles), in red
+    foreach ($k in $SWAP_NAME.Keys) { if (-not $SWAP_PICK[$k]) { continue }; $b = & $block $k; if (-not $b) { continue }; $b = $b -replace '(?im)^\s*customSkin\s+\S+\s*$', '' -replace '(?im)^(\s*playerModel\s+)\S+', "`${1}$($SWAP_PICK[$k])" -replace '(?im)^\s*saber2?Color\d?\s+\S+\s*$', ''; if ($k -eq 'luke') { $b += "`r`n`tcustomSkin`tjmdark`r`n" }; if ($k -eq 'kyle') { $b += "`r`n`tcustomSkin`tred`r`n" }; if ($k -eq 'kyle') { $b += "`r`n`tsaberColor`tred`r`n`tsaberColor2`tred`r`n" }   # Ania 2026-12-09: Kyle's look-alike keeps his own single saber (its lock, parry and disarm bonuses and his three styles), in red
         elseif ($b -match '(?im)^\s*saber\s') { $b += "`r`n`tsaberColor`tred`r`n`tsaberColor2`tred`r`n`tsaber2Color`tred`r`n" }; $out += "$($SWAP_NAME[$k])`r`n{" + $b + "}`r`n`r`n" }
     foreach ($j in $RAND.Republic.force + $RAND.Republic.elite) {
         $b = & $block ($j.Substring(4)); if (-not $b) { continue }
@@ -978,7 +978,7 @@ function Write-OurNpcs($rep) {
             $name = $m.Groups[1].Value; $b = $m.Groups[2].Value; $key = $name.ToLower()
             if ($st.realsaber -and $BIG_ONES -contains $name) { $b = [regex]::Replace($b, '(?im)^health (\d+)', { param($h) 'health ' + [string]([int]([int]$h.Groups[1].Value * 1.5)) }) }
             if ($rep -and $REP_BOSS.ContainsKey($key)) { $r = $REP_BOSS[$key]
-                if ($r.model) { $b = $b -replace '(?im)^(customSkin|customRGBA) .*\n', '' -replace '(?im)^playerModel \S+', "playerModel $($r.model)"; if ($r.skin) { $b += "customSkin $($r.skin)`ncustomRGBA $($r.rgba)`n" } }
+                if ($r.model) { $b = $b -replace '(?im)^(customSkin|customRGBA) .*\n', '' -replace '(?im)^playerModel \S+', "playerModel $($r.model)"; if ($r.skin) { $b += "customSkin $($r.skin)`n" }; if ($r.rgba) { $b += "customRGBA $($r.rgba)`n" } }
                 if ($r.staff) { $b = $b -replace '(?im)^(saber2?|saberStyle) .*\n', ''; $b += "saber dual_1`nsaberStyle 7`n" }
                 if ($r.saber) { $b = $b -replace '(?im)^saber2?Color\d? .*\n', ''; $b += "saberColor $($r.saber)`nsaberColor2 $($r.saber)`nsaber2Color $($r.saber)`n" } }
             "$name`n{`n$b}" })
@@ -1128,7 +1128,7 @@ function Get-AllyType($e) {
 $REP_BOSS = @{
     tavion_new = @{ saber = 'purple' }; tavion_scepter = @{ saber = 'purple' }; tavion_sith_sword = @{ saber = 'purple' }
     alora = @{ model = 'jedi_tf'; skin = 'head_b3|torso_b1|lower_a1'; rgba = '255 40 40 255'; saber = 'yellow' }; alora_dual = @{ model = 'jedi_tf'; skin = 'head_b3|torso_b1|lower_a1'; rgba = '255 40 40 255'; saber = 'yellow' }
-    kyle_boss = @{ model = $SWAP_PICK.kyle; saber = 'red' }   # the boss Kyle (Korriban, dark side ending) gets his look-alike's look; his own saber, in red (Ania 2026-12-09)
+    kyle_boss = @{ model = $SWAP_PICK.kyle; skin = 'red'; saber = 'red' }   # the boss Kyle (Korriban, dark side ending) gets his look-alike's look; his own saber, in red (Ania 2026-12-09)
     vkothos = @{ model = 'jedi_kdm'; skin = 'head_b1|torso_e1|lower_d1'; rgba = '255 255 255 255' }; dkothos = @{ model = 'jedi_kdm'; skin = 'head_b1|torso_e1|lower_d1'; rgba = '255 255 255 255' }
 }
 # Enemies: Republic (Ania 2026-12-08): the Jedi on your side (Korriban, the Academy) become Sith: a white Twi'lek with a random
@@ -1234,7 +1234,7 @@ $SPEAKER = @{   # model, skin, rect, mins, maxs (from the game's menus); Enemies
     kyle = @('kyle', 'menu', '415 288 145 145', '15 -20 18', '60 20 55'); luke = @('luke', 'menu', '415 285 149 149', '15 -20 18', '60 20 55')
     prot = @('protocol', 'menu', '426 317 116 116', '15 -20 17', '60 20 50'); wedge = @('rebel_pilot', 'default', '426 317 116 116', '15 -20 18', '60 20 50')
 }
-$SPEAKER_REP = @{ kyle = @('desann', 'default'); luke = @('luke', 'jmdark'); wedge = @('imperial', 'officer'); prot = @('protocol', 'imp') }
+$SPEAKER_REP = @{ kyle = @('kyle', 'red'); luke = @('luke', 'jmdark'); wedge = @('imperial', 'officer'); prot = @('protocol', 'imp') }
 function Write-Briefing($map, $mode, $swap, $after, $map0 = 'map') {
     $l1 = [Text.Encoding]::GetEncoding(28591); $ud = Join-Path $GAME 'base\ui'; New-Item -ItemType Directory -Force -Path $ud | Out-Null
     $q = { param($s) '"' + ($s -replace '"', "'") + '"' }
