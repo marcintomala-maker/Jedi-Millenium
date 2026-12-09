@@ -1,6 +1,7 @@
 # Changelog
 
 ## 2026-12-09 (Playtest: Korriban and the last mission)
+- Main menu: the Enemies: Republic tooltip now says you play as a Dark Jedi stopping the last of the Jedi (was: the Sith took over).
 - Enemies: Republic: Kyle's look-alike (cutscenes and the boss fight) uses Kyle's own single saber again, in red, instead of the red staff; the staff dropped his saber's lock, parry and disarm bonuses and his three styles (his boss moves don't need the saber). Checked offline in the kor2 files. Not played.
 - Main menu: button click and hover sounds 60% quieter (Ania: too loud). Music unchanged.
 - Fixed: Tavion's scepter beam fired nothing, and other boss specials could be missing, with Enemies: Republic. The game gives a boss its special attacks, effects and toughness by its character name; our bosses had new names. Now the game's own boss entries are changed in place (private copies), names kept. Checked offline: kor2 files (Tavion purple, Alora red Twi'lek, Kothos white Kel Dor). Not played.
