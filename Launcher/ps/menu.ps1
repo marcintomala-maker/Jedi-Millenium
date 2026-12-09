@@ -531,7 +531,7 @@ $RES = @('desktop') + @($RES_ALL | Where-Object { $p = $_.Split('x'); [int]$p[0]
 $OPTS = @(
     @{ tab = 'game'; id = 'music'; t = 'Menu music'; ty = 'check'; tip = @('The music in this menu.') }
     @{ tab = 'game'; id = 'realsaber'; t = 'Realistic lightsabers'; ty = 'check'; tip = @('Lightsabers kill in a hit or two, yours and the enemies''.', 'Bosses and big monsters last a bit longer.') }
-    @{ tab = 'game'; id = 'limbs'; t = 'Dismemberment'; ty = 'check'; tip = @('Lightsaber hits can cut off arms, legs and heads.') }
+    @{ tab = 'game'; id = 'limbs'; t = 'Dismemberment'; ty = 'check'; tip = @('Lightsaber hits can cut off arms, hands and legs.') }
     @{ tab = 'game'; id = 'morefu'; t = 'More Force users'; ty = 'check'; tip = @('In missions, half of the enemies use the Force.', 'Enemies the story needs stay as they are.') }
     @{ tab = 'game'; id = 'subs'; t = 'Subtitles'; ty = 'cycle'; v = @(0, 1); n = @('Off', 'On'); tip = @('Text at the bottom of the screen when people talk.') }
     @{ tab = 'game'; id = 'fov'; t = 'Field of view'; ty = 'cycle'; v = @(80, 90, 100, 110); n = @('80 (original)', '90', '100', '110'); tip = @('How wide you see. Bigger shows more around you.') }
@@ -1016,7 +1016,7 @@ function Write-OurNpcs($rep) {
         for ($h = 1; $h -le 8; $h++) {
             $sb = $b0 -replace '(?im)^\s*(saber|saber2|saberStyle)\s+.*$', ''
             $sb += $(switch ($kinds[$h - 1]) { 'single' { "`r`n`tsaber`tsingle_$(Get-Random -Minimum 1 -Maximum 10)`r`n`tsaberStyle`t1`r`n`tsaberStyle`t2`r`n`tsaberStyle`t3" } 'dual' { "`r`n`tsaber`tsingle_$(Get-Random -Minimum 1 -Maximum 10)`r`n`tsaber2`tsingle_$(Get-Random -Minimum 1 -Maximum 10)`r`n`tsaberStyle`t6" } default { "`r`n`tsaber`tdual_$(Get-Random -Minimum 1 -Maximum 6)`r`n`tsaberStyle`t7" } })
-            $out += "jmsj_${k}_$h`r`n{" + $sb + "`r`n`tcustomSkin`t$($SITH_HEADS[$h - 1])|torso_f1|lower_c1`r`n`tcustomRGBA`t255 255 255 255`r`n`tsaberColor`tred`r`n`tsaberColor2`tred`r`n`tsaber2Color`tred`r`n`tsex`tfemale`r`n`tsnd`tfemale_jedi2`r`n`tsndcombat`tfemale_jedi2`r`n`tsndjedi`tfemale_jedi2`r`n}`r`n`r`n" }
+            $out += "jmsj_${k}_$h`r`n{" + $sb + "`r`n`tcustomSkin`t$($SITH_HEADS[$h - 1])|torso_f1|lower_c1`r`n`tcustomRGBA`t$($SITH_SKINS[$h - 1]) 255`r`n`tsaberColor`tred`r`n`tsaberColor2`tred`r`n`tsaber2Color`tred`r`n`tsex`tfemale`r`n`tsnd`tfemale_jedi2`r`n`tsndcombat`tfemale_jedi2`r`n`tsndjedi`tfemale_jedi2`r`n}`r`n`r`n" }
     }
     # The game reads all character files into one fixed space ("make the .npc files smaller", Ania 2026-12-08 on Korriban). So our
     # file is written without comments or extra spaces, and the game's own files get compact private copies under the same names
@@ -1195,6 +1195,8 @@ $REP_BOSS = @{
 # head, the last torso, the third legs and red lightsabers. Each Jedi kind keeps its own fighting; 8 versions, one per head.
 $SITH_JEDI = @('jedi', 'jedi2', 'jeditrainer', 'jedimaster')
 $SITH_HEADS = @('head_a1', 'head_a2', 'head_a3', 'head_a4', 'head_b1', 'head_b2', 'head_b3', 'head_b4')
+# Skin colour per version (Ania 2026-12-09: same uniform, different people). On the Twi'lek model the colour only tints skin, not clothes.
+$SITH_SKINS = @('255 255 255', '120 160 255', '110 200 120', '255 150 200', '190 140 240', '240 220 120', '170 170 170', '120 220 220')
 # Show allies as their look-alikes (only the ones named in $keys)
 function Set-LookAlikes($ents, $keys) {
     foreach ($e in $ents) {
@@ -1527,7 +1529,7 @@ function Start-Mode($mode) {
         try { Write-SaberScript } catch { Write-Log "saber script: $_" }
         try { Write-CreditsScript } catch { Write-Log "closing credits: $_" }
         $buy = $null; if ($mode -eq 'mission') { $buy = Use-MissionPurchases $map }   # the training keeps the purchases for later
-        $cfg = "set logfile 2`r`nset developer 1`r`nset con_notifytime 0`r`nset com_maxfps $($st.fps)`r`nset g_dismemberment $(if ($st.limbs) { 3 } else { 0 })`r`n$(if ($st.limbs) { "set helpusobi 1`r`nset g_saberMoreRealistic 2`r`n" })"   # Settings > Lightsabers cut off limbs: the game's own limb switches (realistic 2: every lightsaber hit can cut, as 1 cut almost never - Ania 2026-12-07) (g_saberMoreRealistic can only be set before the level loads)   # developer 1 writes what the menu reads to the log; con_notifytime 0 keeps those lines off the screen   # a fixed frame rate (jumps and physics depend on it in this engine); dismemberment on (DESIGN)
+        $cfg = "set logfile 2`r`nset developer 1`r`nset con_notifytime 0`r`nset com_maxfps $($st.fps)`r`nset g_dismemberment $(if ($st.limbs) { 2 } else { 0 })`r`n$(if ($st.limbs) { "set helpusobi 1`r`nset g_saberMoreRealistic 2`r`n" })"   # Settings > Lightsabers cut off limbs: the game's own limb switches. Level 2 = arms, hands and legs; level 3 also heads and waists, but on the custom-look characters (Twi'leks, Zabraks...) a cut-off head stays on the body too, the game's own flaw (Ania 2026-12-09), so we stop at 2 (realistic 2: every lightsaber hit can cut, as 1 cut almost never - Ania 2026-12-07) (g_saberMoreRealistic can only be set before the level loads)   # developer 1 writes what the menu reads to the log; con_notifytime 0 keeps those lines off the screen   # a fixed frame rate (jumps and physics depend on it in this engine); dismemberment on (DESIGN)
         # Ania 2026-12-08: at mission start she could not move until the pistol came. The game's "wait" holds every command after it,
         # key presses too, so this file now waits as little as it can (about 1 s in all, was up to 9 s) and its lines stay off the screen.
         $after = "cl_noprint 1`r`nwait 20`r`nhelpusobi 1`r`n" + $DETAIL_CMDS + $(if ($st.limbs) { "g_saberRealisticCombat 1`r`n" } else { '' })   # what runs once the level is up (jm_after.cfg); with limbs on, also the cheat Ania found (Steam cheat guide: g_saberrealisticcombat, more gore with higher values; in single player it is a command the game takes only with cheats on)
