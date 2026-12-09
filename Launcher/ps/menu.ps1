@@ -615,7 +615,7 @@ $MENU_TIP = @{
     ffa = @('Everyone fights everyone. Reach the kill target', 'before you lose all 5 lives.')
     duel = @('Enemy Force users come at you in small waves.', 'Beat 10 or 15 of them before you lose all 3 lives.')
     tutorial = @('Practise your Force powers and lightsaber.')
-    credits = @('Who made Jedi Millenium.')
+    credits = @('Who made Jedi Millenium and Jedi Academy.')
     exit = @('Close Jedi Millenium.')
 }
 function Get-MenuTip($id) {
@@ -815,6 +815,7 @@ function Set-View($v) {
     if ($v -eq 'end') { $script:VW = $SW; $script:VH = $SH; $script:btns = @(@{ id = 'continue'; r = @(400, 640, 200, 56) }); $script:endBmp = Build-End $script:result; $script:Z = [Math]::Min(1.0, [Math]::Min(($wa.Height - 60) / $SH, ($wa.Width - 40) / $SW)) }
     elseif ($v -eq 'brief') { $script:VW = $SW; $script:VH = $SH; $script:btns = @(@{ id = 'go'; r = @(0, 0, $SW, $SH) }); $script:briefBmp = Build-ArenaBrief $script:pick.mode $script:pick.map; $script:Z = [Math]::Min(1.0, [Math]::Min(($wa.Height - 60) / $SH, ($wa.Width - 40) / $SW)) }
     elseif ($v -eq 'set') { $script:VW = $SW; $script:VH = $SH; $script:btns = Get-SettingsButtons; $script:setBmp = Build-Settings; $script:Z = [Math]::Min(1.0, [Math]::Min(($wa.Height - 60) / $SH, ($wa.Width - 40) / $SW)) }
+    elseif ($v -eq 'cred') { $script:VW = $LW; $script:VH = $LH; $script:btns = @(@{ id = 'back'; r = @(185, 920, 230, 50) }); if (-not $script:credLines) { $script:credLines = Get-CreditLayout }; if (-not $script:credBmp) { $script:credBmp = Build-CreditsBg }; $script:credY = -40; $script:Z = [Math]::Min(1.0, ($wa.Height - 60) / $LH) }
     elseif ($v -eq 'shop') { $script:VW = $SW; $script:VH = $SHOP_H; $script:btns = Get-ShopButtons; $script:shopBmp = Build-Shop; $script:Z = [Math]::Min(1.0, [Math]::Min(($wa.Height - 60) / $SHOP_H, ($wa.Width - 40) / $SW)) }
     else { $script:VW = $LW; $script:VH = $LH; $script:btns = $buttons; $script:menuBmp = Build-Menu; $script:Z = [Math]::Min(1.0, ($wa.Height - 60) / $LH) }
     $form.ClientSize = New-Object Drawing.Size ([int]($script:VW * $script:Z)), ([int]($script:VH * $script:Z))
@@ -836,13 +837,14 @@ function Draw-HoverLayer($g) {
 }
 $form.Add_Paint({
         $g = $_.Graphics; $g.ScaleTransform($script:Z, $script:Z); $g.InterpolationMode = 'Bilinear'
-        $g.DrawImageUnscaled($(switch ($script:view) { 'shop' { $script:shopBmp } 'set' { $script:setBmp } 'end' { $script:endBmp } 'brief' { $script:briefBmp } default { $script:menuBmp } }), 0, 0)
+        $g.DrawImageUnscaled($(switch ($script:view) { 'shop' { $script:shopBmp } 'set' { $script:setBmp } 'end' { $script:endBmp } 'brief' { $script:briefBmp } 'cred' { $script:credBmp } default { $script:menuBmp } }), 0, 0)
         $kx = $script:VW / $LW; $ky = $script:VH / $LH
         $t = [Environment]::TickCount / 1000.0
         foreach ($p in $parts) {
             $a = 0.55 + 0.45 * [Math]::Sin($t * 2 + $p.p); $col = $(if ($p.gold) { $GOLD } else { $C::FromArgb(140, 190, 255) })
             foreach ($k in 4, 2, 1) { $g.FillEllipse((New-Object Drawing.SolidBrush ($C::FromArgb([int](60 / $k * $a), $col))), [float]($p.x * $kx - $p.r * $k), [float]($p.y * $ky - $p.r * $k), [float]($p.r * $k * 2), [float]($p.r * $k * 2)) }
         }
+        if ($script:view -eq 'cred') { Draw-Credits $g }
         Draw-HoverLayer $g
         if ($script:note -and [datetime]::Now -lt $script:noteUntil) {
             $y0 = $script:VH / 2 - 120
@@ -855,6 +857,64 @@ function Find-Button($e) { $x = $e.X / $script:Z; $y = $e.Y / $script:Z; foreach
 $form.Add_MouseMove({ $b = Find-Button $_; if ($b -ne $script:hover) { $script:hover = $b; if ($b) { $sndHover.Fire() } } })
 function Show-Note($lines, $sec = 4) { $script:note = $lines; $script:noteUntil = [datetime]::Now.AddSeconds($sec) }
 function Line($t, $px = 30, $col = $WHITE, $f = $null) { @{ t = $t; px = $px; c = $col; f = $(if ($f) { $f } else { $hope }) } }
+
+# ---------------------------------------------------------------- credits
+# Credits (Ania 2026-12-09): Jedi Millenium first, a gold spacer under Marcin Tomala, then Jedi Academy's own closing credits.
+# The game's credits are read from the player's own install (strings/english/credits.str, text RAVEN: the same text the game
+# scrolls at its end), never copied into our files. Its marks: (#CARD) and (#DOTENTRY) lines are "job;name;name", the line after
+# (#TITLE) is a heading, (#LINE) lines are plain. Line breaks in it are written as the two characters \n.
+function CL($t, $px, $c, $f, $gap = 4) { @{ t = $t; px = $px; c = $c; f = $f; gap = $gap } }   # $f = $null: empty space, 'rule': the gold spacer
+function Get-CreditLines {
+    CL 'JEDI MILLENIUM' 40 $GOLD $hope 14
+    CL 'by Marcin "Durago" Tomala' 20 $WHITE $ergo 40
+    CL '' 2 $GOLD 'rule' 40
+    CL 'STAR WARS' 30 $GOLD $hope 6
+    CL 'JEDI KNIGHT: JEDI ACADEMY' 26 $GOLD $hope 34
+    $txt = $null
+    try {
+        $raw = [Text.Encoding]::GetEncoding(1252).GetString([JM]::Raw('strings/english/credits.str'))
+        if ($raw -match 'REFERENCE\s+RAVEN\s*\r?\n(?:[^\r\n]*\r?\n)*?\s*LANG_ENGLISH\s+"([^\r\n]*)"') { $txt = $Matches[1] }
+    } catch { Write-Log "credits: $_" }
+    if (-not $txt) { CL 'by Raven Software, LucasArts and Activision' 18 $GREY $ergo; return }
+    $mode = ''
+    foreach ($s in ($txt -replace '&amp;', '&').Split([string[]]@('\n'), [StringSplitOptions]::None)) {
+        $s = $s.Trim(); if (-not $s) { continue }
+        if ($s -match '^\(#(\w+)\)$') { $mode = $Matches[1].ToUpper(); continue }
+        if ($mode -eq 'TITLE') { CL '' 0 $GOLD $null 26; CL $s.ToUpper() 24 $GOLD $hope 18 }
+        elseif ($mode -in 'CARD', 'DOTENTRY') {
+            $p = @($s.Split(';') | ForEach-Object { $_.Trim() } | Where-Object { $_ })
+            CL $p[0] 15 $YEL $ergo 6
+            for ($i = 1; $i -lt $p.Count; $i++) { CL $p[$i] 18 $WHITE $ergo $(if ($i -eq $p.Count - 1) { 20 } else { 3 }) }
+            if ($p.Count -eq 1) { CL '' 0 $GOLD $null 14 }
+        }
+        else { CL $s 18 $WHITE $ergo 4 }
+    }
+    CL '' 0 $GOLD $null 60
+}
+function Get-CreditLayout {   # each line gets its place from the top of the list; credMax: how far the list can scroll
+    $y = 0; $out = foreach ($e in @(Get-CreditLines)) { $e.y = $y; $y += $e.px + $e.gap; $e }
+    $script:credMax = [Math]::Max(0, $y - 420); @($out)
+}
+$CRED_TOP = 30; $CRED_BOTTOM = 900   # the list scrolls between these; BACK sits below
+function Build-CreditsBg {
+    $b = New-Object Drawing.Bitmap $LW, $LH; $g = [Drawing.Graphics]::FromImage($b); $g.InterpolationMode = 'HighQualityBicubic'; $g.SmoothingMode = 'AntiAlias'
+    $g.DrawImage($img.bg, -200, 0, 1000, 1000); [JM]::Draw($g, $img.stars, 0, 0, 2000, 1000, 0.55)
+    $g.FillRectangle((New-Object Drawing.SolidBrush ($C::FromArgb(170, 0, 0, 10))), 0, 0, $LW, $LH)
+    Draw-Frame $g 185 920 230 50 $img.small $BLUE 1 0.85; Draw-Label $g $hope 185 932 230 'BACK' 22 $GREY
+    $g.Dispose(); $b
+}
+function Draw-Credits($g) {
+    $g.SetClip((New-Object Drawing.RectangleF 0, $CRED_TOP, $LW, ($CRED_BOTTOM - $CRED_TOP)))
+    foreach ($e in $script:credLines) {
+        $yy = $CRED_TOP + 20 + $e.y - $script:credY
+        if ($yy -lt $CRED_TOP - 60 -or $yy -gt $CRED_BOTTOM) { continue }
+        if ($e.f -eq 'rule') { $g.DrawLine((New-Object Drawing.Pen $GOLD, 2), 170, [float]$yy, 430, [float]$yy); continue }
+        if (-not $e.f -or -not $e.t) { continue }
+        $sc = $e.px / $e.f.pt; $w = $e.f.Width($e.t, $sc); if ($w -gt $LW - 40) { $sc *= ($LW - 40) / $w; $w = $LW - 40 }   # long lines get smaller, not cut
+        $e.f.Text($g, ($LW - $w) / 2, [float]$yy, $e.t, $sc, $e.c, 1, $true)
+    }
+    $g.ResetClip()
+}
 
 # ---------------------------------------------------------------- starting the game
 function Get-ScreenSize {   # Settings: Resolution (your screen or a modern size); a window as big as the screen becomes 80% of it
@@ -1640,6 +1700,7 @@ $form.Add_MouseClick({
         $b = Find-Button $ev; if (-not $b) { return }; $sndClick.Fire()
         if ($script:view -eq 'end') { Set-View 'menu'; return }
         if ($script:view -eq 'brief') { Start-Brief; return }
+        if ($script:view -eq 'cred') { Set-View 'menu'; return }
         if ($script:view -eq 'shop') { if ($b.id -eq 'back') { Set-View 'menu' } else { Invoke-ShopClick $b.id }; return }
         if ($script:view -eq 'set') { if ($b.id -eq 'back') { $script:keyWait = $null; Set-View 'menu' } else { Invoke-SettingsClick $b.id ($ev.X / $script:Z); Set-MenuVolumes }; return }
                 switch ($b.id) {
@@ -1656,16 +1717,17 @@ $form.Add_MouseClick({
             'shop' { Set-View 'shop' }
             'character' { Start-Character }
             'settings' { Set-View 'set' }
-            'credits' { Show-Note @((Line 'JEDI MILLENIUM' 34 $GOLD), (Line 'by Marcin Tomala' 22 $WHITE $ergo), (Line 'Uses your own copy of Star Wars' 18 $GREY $ergo), (Line 'Jedi Knight: Jedi Academy (Raven / LucasArts)' 18 $GREY $ergo)) 6 }
+            'credits' { Set-View 'cred' }
             'exit' { $form.Close() }
         }
     })
 $form.KeyPreview = $true
-$form.Add_MouseWheel({ if ($script:keyWait) { Set-WaitedKey $(if ($_.Delta -gt 0) { 'MWHEELUP' } else { 'MWHEELDOWN' }) } })
-$form.Add_KeyDown({ if ($script:keyWait) { if ($_.KeyCode -eq 'Escape') { $script:keyWait = $null; $script:setBmp = Build-Settings; $form.Invalidate() } else { $k = Get-GameKey $_.KeyCode; if ($k) { Set-WaitedKey $k } }; $_.SuppressKeyPress = $true; return }; if ($script:view -eq 'brief') { if ($_.KeyCode -eq 'Escape') { $sndClick.Fire(); $script:pick = $null; Set-View 'menu' } elseif ($_.KeyCode -in 'Return', 'Space') { $sndClick.Fire(); Start-Brief }; return }; if ($_.KeyCode -in 'Escape', 'Return', 'Space' -and $script:view -eq 'end') { $sndClick.Fire(); Set-View 'menu'; return }; if ($_.KeyCode -eq 'Escape' -and $script:view -in 'shop', 'char', 'set') { $sndClick.Fire(); Set-View 'menu' } })
+$form.Add_MouseWheel({ if ($script:keyWait) { Set-WaitedKey $(if ($_.Delta -gt 0) { 'MWHEELUP' } else { 'MWHEELDOWN' }) } elseif ($script:view -eq 'cred') { $script:credY = [Math]::Max(-40, [Math]::Min($script:credMax, $script:credY - $_.Delta / 120 * 80)) } })   # credits: the wheel scrolls
+$form.Add_KeyDown({ if ($script:keyWait) { if ($_.KeyCode -eq 'Escape') { $script:keyWait = $null; $script:setBmp = Build-Settings; $form.Invalidate() } else { $k = Get-GameKey $_.KeyCode; if ($k) { Set-WaitedKey $k } }; $_.SuppressKeyPress = $true; return }; if ($script:view -eq 'brief') { if ($_.KeyCode -eq 'Escape') { $sndClick.Fire(); $script:pick = $null; Set-View 'menu' } elseif ($_.KeyCode -in 'Return', 'Space') { $sndClick.Fire(); Start-Brief }; return }; if ($_.KeyCode -in 'Escape', 'Return', 'Space' -and $script:view -eq 'end') { $sndClick.Fire(); Set-View 'menu'; return }; if ($_.KeyCode -eq 'Escape' -and $script:view -in 'shop', 'char', 'set', 'cred') { $sndClick.Fire(); Set-View 'menu' } })
 $timer = New-Object Windows.Forms.Timer; $timer.Interval = 50
 $timer.Add_Tick({
         if ($script:run) { Watch-Game; return }
+        if ($script:view -eq 'cred' -and $script:credY -lt $script:credMax) { $script:credY += 1.5 }   # credits roll slowly by themselves
         foreach ($p in $parts) { $p.y -= $p.v; if ($p.y -lt -10) { $p.y = $LH + 10; $p.x = $rnd.NextDouble() * $LW } }
         if ($st.music -and $music.NaturalDuration.HasTimeSpan -and $music.Position -ge $music.NaturalDuration.TimeSpan) { $music.Position = [TimeSpan]::Zero; $music.Play() }
         $form.Invalidate()

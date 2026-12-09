@@ -9,6 +9,14 @@ starting any feature in either project.
   Never ship an unsigned launcher exe. What works: a `.cmd` launcher plus
   PowerShell scripts shipped as `.txt` and run with `iex (Get-Content -Raw ...)`.
 - Scripts only get blocked when they carry Mark of the Web (downloaded files).
+  Windows' own unzip copies the mark onto every file inside, so an unzipped
+  download's `.cmd` is blocked (UT Millenium, 2026-12-09). No script can fix
+  this (Windows blocks it before any code runs). Fix: tick "Unblock" in the
+  zip's Properties before unzipping; the box only shows when the mark is
+  there. Files written by Claude's bridge (device_commit_files) have no mark.
+- With SAC ON, SmartScreen's "Windows protected your PC > Run anyway" box is
+  switched off, and SAC's own block has no override (Eric Lawrence, Apr 2026;
+  Microsoft SAC FAQ). Never tell players to click "Run anyway".
 - PowerShell may run in **Constrained Language Mode**: no `Add-Type`, no
   `ArrayList`, no arbitrary .NET. Use cmdlets, `curl.exe`, `tar.exe`,
   `robocopy`, `certutil -hashfile ... SHA256`.
