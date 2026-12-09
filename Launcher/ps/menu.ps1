@@ -348,6 +348,20 @@ function Write-HintScript {
     $bw.Flush(); $gd = Join-Path $GAME 'base\scripts'; New-Item -ItemType Directory -Force -Path $gd | Out-Null
     [IO.File]::WriteAllBytes((Join-Path $gd 'jm_hint.IBI'), $ms.ToArray())
 }
+# Ania 2026-12-09: the last mission (kor2) ended with the game's own closing credits and then started again, instead of our
+# MISSION CLEARED. Both endings run kor2/theClosingCredits, which starts the credits (SET_CLOSINGCREDITS sets cg_endcredits 1).
+# Its private copy first writes "mapname academy" to the log through the video command (there is no video jm_none; the game
+# runs the rest, as for the quiet skip) and switches the log's detail back on, then starts the credits; the menu reads either
+# line as a won mission and closes the game.
+function Write-CreditsScript {
+    $ms = New-Object IO.MemoryStream; $bw = New-Object IO.BinaryWriter($ms); $bw.Write([byte[]](73, 66, 73, 0)); $bw.Write([single]1.57)
+    foreach ($s in @(@('SET_VIDEO_PLAY', 'jm_none;set developer 1;echo mapname academy'), @('SET_CLOSINGCREDITS', 'true'))) {
+        $bw.Write([int]26); $bw.Write([int]2); $bw.Write([byte]0)
+        foreach ($v in $s) { $b = [Text.Encoding]::ASCII.GetBytes($v + [char]0); $bw.Write([int]4); $bw.Write([int]$b.Length); $bw.Write($b) }
+    }
+    $bw.Flush(); $gd = Join-Path $GAME 'base\scripts\kor2'; New-Item -ItemType Directory -Force -Path $gd | Out-Null
+    [IO.File]::WriteAllBytes((Join-Path $gd 'theclosingcredits.ibi'), $ms.ToArray())
+}
 function Use-MissionPurchases($map) {
     $give = @(); $ask = @(); $lv = @{}
     if ($NO_WEAPON_START -contains $map) { $give += 'runscript jm_saber' }   # our level script (Mission\scripts): sets the saber the way the game's own scripts do (picking up the saber item crashed the game)
@@ -360,7 +374,7 @@ function Use-MissionPurchases($map) {
     # the campaign raises the core powers (push, pull, speed, sight) to 2 after tier 1 and 3 after tier 2 (academy3/academy5 scripts
     # give_neutral_level2/3), so a mission gets at least its tier's level: t1_* 1, t2_* 2, the rest 3
     $tier = $(if ($map -like 't1_*') { 1 } elseif ($map -like 't2_*') { 2 } else { 3 }); $core = @(2, 3, 4, 14)
-    foreach ($k in $SP_FORCE.Keys) { $c = $SP_FORCE[$k]; $l = Get-Bought $k; $min = $(if ($core -contains $k) { $tier } else { 1 }); if ($SP_REPORTS -contains $c) { $l = [Math]::Max($min, $l); $ask += $c; $lv[$c] = $l } elseif ($core -contains $k) { $lv[$c] = [Math]::Max($min, $l) } elseif ($l -gt 0) { $lv[$c] = $l } }
+    foreach ($k in $SP_FORCE.Keys) { $c = $SP_FORCE[$k]; $l = Get-Bought $k; $min = $(if ($core -contains $k) { $tier } else { 1 }); if ($SP_REPORTS -contains $c) { $l = [Math]::Max($min, $l); $ask += $c; $lv[$c] = $l } else { $lv[$c] = [Math]::Max($min, $l) } }   # Ania 2026-12-09: Drain, Protect, Absorb (and Rage) were missing at level 1; the game can't report these, and a fresh start has them at 0, so they are set to at least 1
     foreach ($k in 'setForceJump', 'setSaberOffense', 'setSaberDefense') { $ask += $k; $lv[$k] = 3 }
     $ask += 'setSaberThrow'; $lv['setSaberThrow'] = [Math]::Max(1, (Get-Bought 17))   # Saber Throw is bought in the shop now (fifth list): exactly the shop level, at least 1 (see Write-GiveCfg)
     Write-Log ("mission loadout: {0}; force {1}" -f ($give -join '; '), (($lv.Keys | ForEach-Object { "$_ $($lv[$_])" }) -join ', '))
@@ -850,9 +864,20 @@ function Get-ScreenSize {   # Settings: Resolution (your screen or a modern size
 # Keys: Settings > Controls, written by Write-GameConfig. Tested 2026-12-06: the game skips a cutscene only with the Use key (Jump,
 # Attack and Forward did not), so Jump is bound as Jump + a tap of Use (skips a cutscene, jumps otherwise). Enter no longer uses things
 # (it skipped cutscenes by accident). Esc can't be given a job: the game keeps it for its own menu.
+# Round crosshair (Ania 2026-12-09): the game draws its screen pictures for a 4:3 screen and stretches them sideways on a wider
+# one, so the crosshair came out oval. A private shader file draws the game's own crosshair pictures narrower by the same
+# amount (texture squeezed around its middle), so they look round again. Nothing changes on a 4:3 screen.
+function Write-CrosshairShader($s) {
+    $p = Join-Path $GAME 'base\shaders\jm_crosshair.shader'; $k = ($s[0] / $s[1]) / (4.0 / 3.0)
+    if ($k -lt 1.02) { if (Test-Path -LiteralPath $p) { Remove-Item -LiteralPath $p -Force }; return }
+    $ci = [Globalization.CultureInfo]::InvariantCulture; $ks = $k.ToString('0.####', $ci); $t0 = (-($k - 1) / 2).ToString('0.####', $ci)
+    $txt = foreach ($c in 'a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j') { "gfx/2d/crosshair$c`r`n{`r`n	nopicmip`r`n	nomipmaps`r`n	{`r`n		clampmap gfx/2d/crosshair$c`r`n		blendFunc GL_SRC_ALPHA GL_ONE_MINUS_SRC_ALPHA`r`n		rgbGen vertex`r`n		alphaGen vertex`r`n		tcMod transform $ks 0 0 1 $t0 0`r`n	}`r`n}`r`n" }
+    New-Item -ItemType Directory -Force -Path (Split-Path $p) | Out-Null; [IO.File]::WriteAllText($p, ($txt -join ''), [Text.Encoding]::ASCII)
+}
 function Start-JA($exe, $cfgName, $cfgText, $extra) {
     $s = Get-ScreenSize
     try { Write-GameConfig $(if ($exe -eq 'jasp.exe') { 'sp' } else { 'mp' }) } catch { Write-Log "game settings: $_" }
+    try { Write-CrosshairShader $s } catch { Write-Log "crosshair: $_" }
     # The original game reads only a short command line (tested 2026-12-06: 948 characters were dropped whole, so the game
     # opened its own main menu; it broke when the folder sat one level deeper). Only the folders go on the command line;
     # every other setting goes first into the start file, which runs before the level loads.
@@ -909,10 +934,9 @@ function Get-NpcTable {
     }
 }
 # our extra characters: the cutscene look-alikes and the Jedi that fight you (Enemies: Republic)
-function Write-OurNpcs {
+function Write-OurNpcs($rep) {
     $nd = Join-Path $GAME 'base\ext_data\npcs'; New-Item -ItemType Directory -Force -Path $nd | Out-Null
-    $p = Join-Path $nd 'jm_swap.npc'; $ver = '// Jedi Millenium characters v13'
-    if ((Test-Path -LiteralPath $p) -and ((Get-Content -LiteralPath $p -TotalCount 1) -eq $ver)) { return }
+    $p = Join-Path $nd 'jm_swap.npc'; $ver = '// Jedi Millenium characters v14'   # written fresh every time: the game's own files depend on Enemies and Realistic lightsabers
     Get-NpcTable; $out = "$ver`r`n"
     $block = { param($name) $m = [regex]::Match($script:npcText, "(?ims)^\s*$name\s*\{([^{}]*)\}"); if ($m.Success) { $m.Groups[1].Value } }
     foreach ($k in $SWAP_NAME.Keys) { if (-not $SWAP_PICK[$k]) { continue }; $b = & $block $k; if (-not $b) { continue }; $b = $b -replace '(?im)^\s*customSkin\s+\S+\s*$', '' -replace '(?im)^(\s*playerModel\s+)\S+', "`${1}$($SWAP_PICK[$k])" -replace '(?im)^\s*saber2?Color\d?\s+\S+\s*$', ''; if ($k -eq 'kyle') { $b = $b -replace '(?im)^\s*(saber2|saberStyle)\s+\S+\s*$', ''; $b = $b -replace '(?im)^(\s*saber\s+)\S+', '${1}dual_1'; $b += "`r`n`tsaberColor`tred`r`n`tsaberColor2`tred`r`n`tsaberStyle`t7`r`n" }   # Ania 2026-12-08: Kyle's look-alike fights with a red staff (two-bladed lightsaber); two sabers were too busy to look at
@@ -933,20 +957,26 @@ function Write-OurNpcs {
             $sb += $(switch ($kinds[$h - 1]) { 'single' { "`r`n`tsaber`tsingle_$(Get-Random -Minimum 1 -Maximum 10)`r`n`tsaberStyle`t1`r`n`tsaberStyle`t2`r`n`tsaberStyle`t3" } 'dual' { "`r`n`tsaber`tsingle_$(Get-Random -Minimum 1 -Maximum 10)`r`n`tsaber2`tsingle_$(Get-Random -Minimum 1 -Maximum 10)`r`n`tsaberStyle`t6" } default { "`r`n`tsaber`tdual_$(Get-Random -Minimum 1 -Maximum 6)`r`n`tsaberStyle`t7" } })
             $out += "jmsj_${k}_$h`r`n{" + $sb + "`r`n`tcustomSkin`t$($SITH_HEADS[$h - 1])|torso_f1|lower_c1`r`n`tcustomRGBA`t255 255 255 255`r`n`tsaberColor`tred`r`n`tsaberColor2`tred`r`n`tsaber2Color`tred`r`n`tsex`tfemale`r`n`tsnd`tfemale_jedi2`r`n`tsndcombat`tfemale_jedi2`r`n`tsndjedi`tfemale_jedi2`r`n}`r`n`r`n" }
     }
-    # Enemies: Republic bosses (Ania 2026-12-08, picked in the boss picker): Tavion keeps her look with a purple blade; Alora is
-    # a red Twi'lek with yellow blades; the Kothos twins are white Kel Dor. Fighting style, weapons, health and voices stay.
-    foreach ($k in $REP_BOSS.Keys) {
-        $b = & $block $k; if (-not $b) { continue }; $r = $REP_BOSS[$k]
-        $b = $b -replace '(?im)^\s*saber2?Color\d?\s+\S+\s*$', ''
-        if ($r.model) { $b = $b -replace '(?im)^\s*customSkin\s+\S+\s*$', '' -replace '(?im)^\s*customRGBA\s+.*$', '' -replace '(?im)^(\s*playerModel\s+)\S+', "`${1}$($r.model)"; $b += "`r`n`tcustomSkin`t$($r.skin)`r`n`tcustomRGBA`t$($r.rgba)`r`n" }
-        if ($r.saber) { $b += "`r`n`tsaberColor`t$($r.saber)`r`n`tsaberColor2`t$($r.saber)`r`n`tsaber2Color`t$($r.saber)`r`n" }
-        $out += "jmb_$k`r`n{" + $b + "}`r`n`r`n"
-    }
     # The game reads all character files into one fixed space ("make the .npc files smaller", Ania 2026-12-08 on Korriban). So our
     # file is written without comments or extra spaces, and the game's own files get compact private copies under the same names
     # (same characters, only comments and spacing taken out; a loose file in the private copy wins over the game's archive).
     $l1 = [Text.Encoding]::GetEncoding(28591)
-    foreach ($f in [JM]::Entries('ext_data/npcs/')) { if ($f -notmatch '\.npc$') { continue }; [IO.File]::WriteAllText((Join-Path $nd ($f -split '/')[-1]), (Compress-NpcText ($l1.GetString([JM]::Raw($f)))), $l1) }
+    # Enemies: Republic bosses (Ania 2026-12-08, boss picker) are changed inside these copies, under their own names: the game
+    # gives a boss its powers by name (Tavion's scepter beam and its effects, boss toughness, the Kothos twins healing, Kyle's
+    # boss fight), so renamed copies lost them (Ania: Tavion's beam fired nothing; the boss Kyle kept his own look).
+    # Realistic lightsabers: bosses and big monsters get 1.5x health here too (DECISIONS 2026-12-05).
+    foreach ($f in [JM]::Entries('ext_data/npcs/')) {
+        if ($f -notmatch '\.npc$') { continue }
+        $txt = [regex]::Replace((Compress-NpcText ($l1.GetString([JM]::Raw($f)))), '(?m)^(\w+)\n\{\n([^{}]*)\}', { param($m)
+            $name = $m.Groups[1].Value; $b = $m.Groups[2].Value; $key = $name.ToLower()
+            if ($st.realsaber -and $BIG_ONES -contains $name) { $b = [regex]::Replace($b, '(?im)^health (\d+)', { param($h) 'health ' + [string]([int]([int]$h.Groups[1].Value * 1.5)) }) }
+            if ($rep -and $REP_BOSS.ContainsKey($key)) { $r = $REP_BOSS[$key]
+                if ($r.model) { $b = $b -replace '(?im)^(customSkin|customRGBA) .*\n', '' -replace '(?im)^playerModel \S+', "playerModel $($r.model)"; if ($r.skin) { $b += "customSkin $($r.skin)`ncustomRGBA $($r.rgba)`n" } }
+                if ($r.staff) { $b = $b -replace '(?im)^(saber2?|saberStyle) .*\n', ''; $b += "saber dual_1`nsaberStyle 7`n" }
+                if ($r.saber) { $b = $b -replace '(?im)^saber2?Color\d? .*\n', ''; $b += "saberColor $($r.saber)`nsaberColor2 $($r.saber)`nsaber2Color $($r.saber)`n" } }
+            "$name`n{`n$b}" })
+        [IO.File]::WriteAllText((Join-Path $nd ($f -split '/')[-1]), $txt, $l1)
+    }
     [IO.File]::WriteAllText($p, "$ver`n" + (Compress-NpcText $out), $l1)
     Write-Log ("character files: ours {0} bytes, all {1} bytes" -f (Get-Item -LiteralPath $p).Length, ((Get-ChildItem -LiteralPath $nd -Filter *.npc | Measure-Object Length -Sum).Sum))
 }
@@ -1071,17 +1101,7 @@ function Set-RealisticSabers($on) {
         $txt = [regex]::Replace($txt, '(?m)^(\s*\w+\s*\r?\n?\s*)\{', "`$1{`r`n`tdamageScale`t$SABER_SCALE`r`n`tdamageScale2`t$SABER_SCALE")
         New-Item -ItemType Directory -Force -Path $d | Out-Null; [IO.File]::WriteAllText($dst, $txt, $l1)
     }
-    # bosses and big monsters take x20, not one-hit kills (DECISIONS 2026-12-05): 1.5x health in private copies of the game's character files
-    foreach ($e in [JM]::Entries('ext_data/npcs/')) {
-        if ($e -notmatch '\.npc$') { continue }; $dst = Join-Path $GAME ('base\' + $e.Replace('/', '\'))
-        if (Test-Path -LiteralPath $dst) { Remove-Item -LiteralPath $dst -Force }
-        if (-not $on) { continue }
-        $l1 = [Text.Encoding]::GetEncoding(28591); $txt = $l1.GetString([JM]::Raw($e)); $hit = $false
-        $txt = [regex]::Replace($txt, '(?ms)^(\s*)(\w+)(\s*\{.*?^\s*\})', { param($m)
-            if ($BIG_ONES -notcontains $m.Groups[2].Value) { return $m.Value }; $script:bigHit = $true
-            $m.Groups[1].Value + $m.Groups[2].Value + [regex]::Replace($m.Groups[3].Value, '(?im)^(\s*health\s+)(\d+)', { param($h) $h.Groups[1].Value + [string]([int]([int]$h.Groups[2].Value * 1.5)) }) })
-        if ($script:bigHit) { $script:bigHit = $false; New-Item -ItemType Directory -Force -Path (Split-Path $dst) | Out-Null; [IO.File]::WriteAllText($dst, $txt, $l1) }
-    }
+    # bosses and big monsters get 1.5x health: done in Write-OurNpcs, which writes all character file copies
 }
 $BIG_ONES = @('Tavion', 'Tavion_new', 'Tavion_scepter', 'Tavion_sith_sword', 'alora', 'alora_dual', 'DKothos', 'VKothos', 'rosh_dark', 'Ragnos', 'boba_fett', 'Desann', 'Galak_Mech', 'Kyle_boss', 'rancor', 'mutant_rancor', 'wampa', 'atst', 'mark1', 'mark2')
 # Who an ally entity is (the class names its type unless NPC_type does); $null if we leave it alone
@@ -1101,19 +1121,8 @@ function Get-AllyType($e) {
 $REP_BOSS = @{
     tavion_new = @{ saber = 'purple' }; tavion_scepter = @{ saber = 'purple' }; tavion_sith_sword = @{ saber = 'purple' }
     alora = @{ model = 'jedi_tf'; skin = 'head_b3|torso_b1|lower_a1'; rgba = '255 40 40 255'; saber = 'yellow' }; alora_dual = @{ model = 'jedi_tf'; skin = 'head_b3|torso_b1|lower_a1'; rgba = '255 40 40 255'; saber = 'yellow' }
+    kyle_boss = @{ model = $SWAP_PICK.kyle; staff = $true; saber = 'red' }   # the boss Kyle (Korriban, dark side ending) looks and fights like his look-alike: red staff
     vkothos = @{ model = 'jedi_kdm'; skin = 'head_b1|torso_e1|lower_d1'; rgba = '255 255 255 255' }; dkothos = @{ model = 'jedi_kdm'; skin = 'head_b1|torso_e1|lower_d1'; rgba = '255 255 255 255' }
-}
-# Enemies: Republic: the bosses become our versions (jmb_<type>). The game picks a boss's kind from its class and spawn flags
-# (NPC_spawn: Tavion 1 = scepter, 2 = Sith sword; Alora 1 = two lightsabers; Kothos 1 = Vil, else Dasariah).
-function Set-RepBosses($ents) {
-    $done = 0
-    foreach ($e in $ents) {
-        $c = $e['classname']; if (-not $c -or -not $c.StartsWith('NPC_')) { continue }; $sf = [int]$e['spawnflags']; $ty = $e['NPC_type']
-        if (-not $ty) { $ty = switch ($c) { 'NPC_Tavion_New' { if ($sf -band 1) { 'tavion_scepter' } elseif ($sf -band 2) { 'tavion_sith_sword' } else { 'tavion_new' } } 'NPC_Alora' { if ($sf -band 1) { 'alora_dual' } else { 'alora' } } 'NPC_Kothos' { if ($sf -band 1) { 'vkothos' } else { 'dkothos' } } default { $null } } }
-        if (-not $ty -or -not $REP_BOSS.ContainsKey($ty.ToLower())) { continue }
-        $e['NPC_type'] = 'jmb_' + $ty.ToLower(); if ($c -ne 'NPC_spawner') { $e['classname'] = 'NPC_spawner'; $e['spawnflags'] = [string]($sf -band -bnot 15) }; $done++
-    }
-    if ($done) { Write-Log "Republic bosses: $done changed" }
 }
 # Enemies: Republic (Ania 2026-12-08): the Jedi on your side (Korriban, the Academy) become Sith: a white Twi'lek with a random
 # head, the last torso, the third legs and red lightsabers. Each Jedi kind keeps its own fighting; 8 versions, one per head.
@@ -1278,7 +1287,7 @@ function Write-PauseMenus {
     $m = $m.Substring(0, $r[0] + $r[1]) + "`r`n" + (& $btn 'jm_resume' 200 'RESUME' 'uiScript closeingame') + (& $btn 'jm_quit' 330 'MAIN MENU' 'uiScript Quit') + "}`r`n}`r`n"
     [IO.File]::WriteAllText((Join-Path $ud 'jamp\ingame.menu'), $m, $l1)
 }
-function Build-Tutorial($swap) { Remove-LevelCopies; if ($swap) { Get-NpcTable; Write-OurNpcs }; Set-LevelEnd 'yavin2' 'academy2' $swap }   # Enemies: Republic: the same look-alikes as in missions (Ania 2026-12-07)   # the Tutorial is Kyle's Force training (yavin2) only (Ania: it opened the crash-landing level before it)
+function Build-Tutorial($swap) { Remove-LevelCopies; Get-NpcTable; Write-OurNpcs $swap; Set-LevelEnd 'yavin2' 'academy2' $swap }   # Enemies: Republic: the same look-alikes as in missions (Ania 2026-12-07)   # the Tutorial is Kyle's Force training (yavin2) only (Ania: it opened the crash-landing level before it)
 # Push-capable enemies away from cliffs (DECISIONS 2026-12-05, a heuristic): the level's kill zones (trigger_hurt boxes, e.g. pits
 # and chasms) are read from the level file; an enemy standing within 384 units of one that lies below its feet never becomes a Force user.
 function Get-KillZones($bytes, $ents) {
@@ -1353,16 +1362,17 @@ function Set-AllyHealth($ents) {
     }
     if ($done) { Write-Log ("allies that fail the mission when they die, health x4: " + ($done -join ', ')) }
 }
+$HOLD_SCRIPTS = @('common/guard', 'common/cultist_reborn_no_react', 'kor1/no_react', 'kor2/no_react', 't1_rail/no_react', 't1_fatal/defendingguy', 't1_fatal/defendingguy2', 't1_sour/stay_here', 't1_sour/stay_put', 't1_surprise/new_tuskin_ambush_1', 't1_surprise/new_tuskin_ambush_2', 't1_surprise/new_tuskin_ambush_3', 't1_surprise/new_tuskin_ambush_4', 't1_surprise/new_tuskin_ambush_5', 't2_dpredicament/spawnhangartrooper', 't2_dpredicament/crouchinghangartrooper')   # the game's scripts that only hold an enemy in place
 function Build-MissionLevel($map, $side, $swapCutscenes) {
     $md = Join-Path $GAME 'base\maps'; New-Item -ItemType Directory -Force -Path $md | Out-Null
     Remove-LevelCopies
-    Get-NpcTable; Write-OurNpcs
+    Get-NpcTable; Write-OurNpcs $swapCutscenes
     foreach ($old in 'base\ext_data\npcs\jm_secret.npc', 'base\scripts\jm_secretwin.IBI') { $op = Join-Path $GAME $old; if (Test-Path -LiteralPath $op) { Remove-Item -LiteralPath $op } }   # the secret mission was scrapped (Marcin)
     $bytes = [JM]::Raw("maps/$map.bsp"); $l1 = [Text.Encoding]::GetEncoding(28591)
     $ofs = [BitConverter]::ToInt32($bytes, 8); $len = [BitConverter]::ToInt32($bytes, 12)
     $ents = Read-Ents ($l1.GetString($bytes, $ofs, $len))
     try { Set-AllyHealth $ents } catch { Write-Log "ally health: $_" }
-    if ($swapCutscenes) { Set-LookAlikes $ents @($SWAP_NAME.Keys); Set-RepBosses $ents }
+    if ($swapCutscenes) { Set-LookAlikes $ents @($SWAP_NAME.Keys) }
     # who can be randomized, and their groups (spawned together = same name; else close together)
     $cand = @(); $hooked = @{ force = 0; soldier = 0; droid = 0; none = 0 }; $drops = Get-KillZones $bytes $ents; $solid = Get-BspSolid $bytes
     foreach ($e in $ents) {
@@ -1391,6 +1401,9 @@ function Build-MissionLevel($map, $side, $swapCutscenes) {
         if ($e['jm_cat'] -eq 'force' -and -not $c.air) { $sf = $sf -band -bnot 16 }
         $sf = $sf -band -bnot 256   # SHY (Ania 2026-12-08: on Hoth a shooter crouched in place until she came close)
         $e['classname'] = 'NPC_spawner'; $e['NPC_type'] = $ty; $e['spawnflags'] = [string]$sf
+        # Ania 2026-12-09 (Korriban): two Force users stood still until she came close. The level gave those spots a script that only says
+        # "don't chase" (or "don't look"); a Force user put there now fights like the others.
+        if ($e['jm_cat'] -eq 'force' -and $e['spawnscript'] -and $HOLD_SCRIPTS -contains $e['spawnscript'].ToLower()) { $e.Remove('spawnscript') }
     }
     # every enemy reports its death' (a script prints an invisible line the menu reads): its death script, or else the thing it fires when it dies
     $runners = @{}
@@ -1443,6 +1456,7 @@ function Start-Mode($mode) {
         # our level scripts (Mod\scripts\*.IBI) into the private copy
         $sd = Join-Path $DATA 'Mod\scripts'; if (Test-Path -LiteralPath $sd) { $gd = Join-Path $GAME 'base\scripts'; New-Item -ItemType Directory -Force -Path $gd | Out-Null; Copy-Item -Path (Join-Path $sd '*.IBI') -Destination $gd -Force }
         try { Write-SaberScript } catch { Write-Log "saber script: $_" }
+        try { Write-CreditsScript } catch { Write-Log "closing credits: $_" }
         $buy = $null; if ($mode -eq 'mission') { $buy = Use-MissionPurchases $map }   # the training keeps the purchases for later
         $cfg = "set logfile 2`r`nset developer 1`r`nset con_notifytime 0`r`nset com_maxfps $($st.fps)`r`nset g_dismemberment $(if ($st.limbs) { 3 } else { 0 })`r`n$(if ($st.limbs) { "set helpusobi 1`r`nset g_saberMoreRealistic 2`r`n" })"   # Settings > Lightsabers cut off limbs: the game's own limb switches (realistic 2: every lightsaber hit can cut, as 1 cut almost never - Ania 2026-12-07) (g_saberMoreRealistic can only be set before the level loads)   # developer 1 writes what the menu reads to the log; con_notifytime 0 keeps those lines off the screen   # a fixed frame rate (jumps and physics depend on it in this engine); dismemberment on (DESIGN)
         # Ania 2026-12-08: at mission start she could not move until the pistol came. The game's "wait" holds every command after it,
@@ -1548,7 +1562,8 @@ function Watch-Game {
         }
     } else {
         $t = Read-New (Join-Path $GAME 'base\qconsole.log')
-        if (-not $gm.endAt -and $gm.mode -eq 'mission' -and $t -match '(?m)(mapname|Server:)\s*academy') { $gm.won = $true; $gm.endAt = [datetime]::Now.AddSeconds(1) }
+        if (-not $gm.endAt -and $gm.mode -eq 'mission' -and $t -match '(?m)(mapname|Server:)\s*academy|cg_endcredits 1') {   # cg_endcredits 1: the last mission's ending starts the game's closing credits (Ania 2026-12-09: they rolled and the mission began again)
+            $gm.won = $true; $gm.endAt = [datetime]::Now.AddSeconds(1) }
         if (-not $gm.endAt -and $gm.mode -eq 'tutorial' -and $t -match '(?m)^Server:\s*academy2') { $gm.won = $true; $gm.endAt = [datetime]::Now; Write-Log 'tutorial finished' }
         if ($gm.mode -eq 'mission') {
             # deaths our level copy reports (invisible center lines), and the player's own death (the game switches to its "death" music)

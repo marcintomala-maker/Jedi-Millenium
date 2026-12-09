@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-12-09 (Playtest: Korriban and the last mission)
+- Fixed: Tavion's scepter beam fired nothing, and other boss specials could be missing, with Enemies: Republic. The game gives a boss its special attacks, effects and toughness by its character name; our bosses had new names. Now the game's own boss entries are changed in place (private copies), names kept. Checked offline: kor2 files (Tavion purple, Alora red Twi'lek, Kothos white Kel Dor). Not played.
+- Fixed: the boss Kyle in the last mission (Enemies: Republic) kept his own look in the fight; he now has his look-alike and a red staff, like in the cutscenes. Checked offline. Not played.
+- Fixed: a hidden problem where Realistic lightsabers deleted the compact character files, which could bring back the Korriban 'make the .npc files smaller' error on the next start. All character file copies are now written in one place, fresh on every start.
+- Fixed: the last mission played the game's closing credits and then started again. The credits are now replaced by our win: the menu sees the ending and shows MISSION CLEARED. Not played (a test start of the ending script from the console didn't run it, so this is untested).
+- Fixed: Force users we put on Korriban (and some other levels) stood still until you came close; the level's 'don't chase' scripts are no longer given to them. Not played.
+- Fixed: Drain, Protect, Absorb and Rage were missing in missions unless bought; every non-lightsaber power now starts at level 1 at least. Not played.
+- Crosshair is drawn round on wide screens (the game stretched it sideways): a private shader squeezes the game's own crosshair pictures by the screen's width. The shader loads without errors in a test start; the look itself is not seen yet.
+
 ## 2026-12-08 (Escape and brightness)
 - Mission start: you can move right away. Our start-up commands waited up to about 9 seconds in total, and the game's waits hold key presses too; now about 1.5 seconds, and their lines are hidden from the screen (still written to the log). Not played.
 - Enemies: Republic (Korriban and others): the Jedi enemies and the Sith Twi'leks on your side get the highest aggression, so they attack instead of standing and staring. The stare is the game's own lightsaber AI waiting for an opening (both sides had medium aggression); teams were checked and are right. Checked offline: kor1 character file. Not played.

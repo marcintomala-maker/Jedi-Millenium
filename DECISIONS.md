@@ -2,6 +2,14 @@
 
 Why things are the way they are. Newest first.
 
+## 2026-12-09 (Playtest: Korriban and the last mission)
+- Never rename a game character to restyle it: the game ties boss powers, effects, toughness and AI to character names (OpenJK NPC_spawn.cpp, NPC_stats.cpp). Restyle in the private copy of the game's own entry instead.
+- One function (Write-OurNpcs) writes every character file copy on each start (compact, Republic bosses, Realistic lightsabers health).
+- The last mission's closing credits count as a win (its credits script is replaced; cg_endcredits 1 is also read).
+- Level scripts that only hold an enemy in place are dropped for Force users we place there.
+- Every non-lightsaber power starts at level 1 in missions.
+- Crosshair: squeezed by a private shader to look round on wide screens (game art untouched).
+
 ## 2026-12-08 (Escape and brightness)
 - Start-up file: keep waits short (game waits block key binds) and wrap it in cl_noprint 1/0, since the log still gets the lines.
 - Saber fighters we make (jmr_*, jmsj_*) get aggression 5 so saber-vs-saber fights don't stall.
