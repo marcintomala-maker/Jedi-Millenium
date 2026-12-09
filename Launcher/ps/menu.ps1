@@ -113,7 +113,8 @@ $sndClick = New-Sound 'sound/interface/button1.mp3' 0.8
 $sndHover = New-Sound 'sound/interface/menuroam.mp3' 0.5
 $music = New-Object System.Windows.Media.MediaPlayer
 # Settings > Sound applies to this menu too (Ania 2026-12-08): effects from Sound effects, music from Music (the old fixed levels sit at the defaults 5 and 3)
-function Set-MenuVolumes { $sndClick.Volume = [Math]::Min(1.0, 0.16 * $st.vol); $sndHover.Volume = 0.1 * $st.vol; $music.Volume = [Math]::Min(1.0, 0.35 * $st.mvol / 3) }
+function Set-MenuVolumes { $sndClick.Volume = [Math]::Min(1.0, 0.064 * $st.vol); $sndHover.Volume = 0.04 * $st.vol;   # Ania 2026-12-09: button sounds 60% quieter (were 0.16 and 0.1)
+    $music.Volume = [Math]::Min(1.0, 0.35 * $st.mvol / 3) }
 try { $music.Open([Uri](Get-Cached 'music/yavin2/yavtemp2_explore.mp3')); Set-MenuVolumes; if ($st.music) { $music.Play() } } catch { Write-Log "no music: $_" }   # menu music: the Jedi temple's quiet music, calmer (Ania, fifth list)
 
 # ---------------------------------------------------------------- layout (600 x 1000 design units)
