@@ -2,6 +2,10 @@
 
 Why things are the way they are. Newest first.
 
+## 2026-12-09 (Credits)
+- The credits screen shows Jedi Academy's own credits list under ours (Ania). It is read at run time from the player's own install (credits.str, text RAVEN), so no game text goes into the repo or zip.
+- No 'uses your own copy' line in the credits (Ania: obsolete there).
+
 ## 2026-12-09 (Playtest: Korriban and the last mission)
 - Kyle's look-alike keeps his own single saber (red), not a staff: the saber carries his boss bonuses (Ania chose single).
 - Never rename a game character to restyle it: the game ties boss powers, effects, toughness and AI to character names (OpenJK NPC_spawn.cpp, NPC_stats.cpp). Restyle in the private copy of the game's own entry instead.

@@ -1,5 +1,8 @@
 # Changelog
 
+## 2026-12-09 (Credits)
+- Main menu: CREDITS now opens a credits screen that rolls slowly (mouse wheel scrolls, BACK or Esc closes): Jedi Millenium by Marcin "Durago" Tomala, a gold spacer, then Jedi Academy's own closing credits. The 'uses your own copy' line is gone. The game's credits are read from the player's install (strings/english/credits.str), not copied into our files. Not run yet on Windows: only checked by reading the code and the real credits file's layout.
+
 ## 2026-12-09 (Playtest: Korriban and the last mission)
 - Enemies: Republic: Rosh (on your side) is Rosh again (was a Reborn), in the red outfit the game ships for him, with a red saber. The dark Rosh you fight stays as in the game. Checked offline. Not played.
 - Enemies: Republic: Kyle is Kyle again (was Desann's model), in the red outfit the game ships for him, with his normal face and his own saber in red; the same in cutscenes, the boss fight and the briefing. Checked offline (kor2 files). Not played.
