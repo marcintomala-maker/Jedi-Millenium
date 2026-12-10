@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-10 (Secret duel rework)
+- Secret duel (Ania): after 10 won Duel Arenas, it now comes in 1 Duel Arena start in 100 (was 1 in 4). Its last wave is Sith Rosh with two High Cultists, all with red lightsabers (was Rosh alone); beat all three for the 1000 reward.
+- Sith Rosh keeps the Strong lightsaber style (new check in the bots' fighting code); he and the High Cultists get full lightsaber skill.
+- Tested: the multiplayer rules build on Linux with no errors or warnings (Rules/build_qvm.sh). Not tested: the PowerShell changes were not run (no Windows here), the secret duel was not played, and the High Cultist entry depends on the game's own Cultist bot entry in bots.txt (falls back to the cultist model if it is not found).
+
 ## 2026-12-10 (Chandrila: falling trooper, Force levels, Force user spread)
 - Fixed: with Dismemberment on (the default) every mission gave Heal, Grip and Mind Trick at level 2 instead of 1, and Speed 2 instead of 1 in tier 1 missions. Missions start in the game's cheat mode then, and the game gives those free levels at load (OpenJK wp_saber.cpp WP_InitForcePowers; Ania's log: "Current forceHeal level is 2"); our menu only ever raised levels. Every power is now set to its exact level. Checked that no mission's own scripts give the player Force levels (only the Academy, the tutorial and enemy scripts set any).
 - Fixed: in Chandrila a stormtrooper appeared, leapt into the air and fell to his death. The level makes the Force user on that spot (the second enemy of the mission) jump down from a ledge; a soldier put there made the same leap. Spots that a level script makes jump (t1_rail 1, t3_rift 2, t3_stamp 3; Korriban has only Force users anyway) now always stay Force users, like mid-air spots. Found in the game's own level and script files.

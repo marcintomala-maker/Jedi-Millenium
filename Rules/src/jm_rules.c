@@ -13,7 +13,7 @@ static void JM_InitArena( void );
 
 static vmCvar_t jm_weapons;
 static vmCvar_t jm_force;
-static vmCvar_t jm_mode, jm_target, jm_lives, jm_pool, jm_skill, jm_money, jm_boss;
+static vmCvar_t jm_mode, jm_target, jm_lives, jm_pool, jm_skill, jm_money, jm_boss, jm_escort;
 static int jmKicked[MAX_CLIENTS];
 
 void JM_Init( void ) {
@@ -72,8 +72,10 @@ void JM_GiveLoadout( gentity_t *ent ) {
    jm_lives   player lives (every death costs one)
    jm_pool    enemy bot names for the waves, separated by |
    jm_skill   bot skill for the waves
-   jm_boss    secret duel: this bot comes alone as the last wave, at the top skill (5);
-              beating it pays 1000 instead of 200 (DECISIONS: secret duel)
+   jm_boss    secret duel: this bot is the last wave, at the top skill (5), and fights in the
+              Strong style (JM_StrongStyle); clearing the duel pays 1000 instead of 200
+   jm_escort  secret duel: two of this bot come with the boss in the last wave (Ania 2026-12-10:
+              two high-ranking cultists with red sabers), also at the top skill
    The player is the one human. Free Arena counts only the player's kills;
    Duel Arena counts every enemy death (there are no allies). The launcher
    reads JM_Kill / JM_End lines from games.log. */
@@ -89,6 +91,10 @@ static char jmPool[16][40]; static int jmPoolCount;
 /* Duel Arena waves, planned at the start (Marcin): 1 enemy 70%, 2 enemies 20%, 3 enemies 10%;
    at least one wave of 2; a wave of 3 at most once and never first. The sizes add up to the kill target. */
 static int jmPlan[64], jmPlanCount;
+/* the secret duel's last wave: the boss, plus two escorts when jm_escort is set */
+static int JM_BossWave( void ) {
+	return jm_escort.string[0] ? 3 : 1;
+}
 static void JM_PlanWaves( int target ) {
 	int left = target, s, three = 0, i, j, has2 = 0, r;
 	jmPlanCount = 0;
@@ -120,10 +126,11 @@ static void JM_InitArena( void ) {
 	trap_Cvar_Register( &jm_skill, "jm_skill", "3", 0 );
 	trap_Cvar_Register( &jm_money, "jm_money", "0", 0 );
 	trap_Cvar_Register( &jm_boss, "jm_boss", "", 0 );
+	trap_Cvar_Register( &jm_escort, "jm_escort", "", 0 );
 	jmKills = 0; jmLives = jm_lives.integer; jmWave = 0; jmNextWave = 0; jmGraceUntil = 0; jmEnded = 0; jmExitAt = 0; jmEarned = 0;
 	Q_strncpyz( buf, jm_pool.string, sizeof( buf ) );
 	if ( jm_mode.integer == 2 ) {
-		if ( jm_boss.string[0] && jm_target.integer >= 1 ) { JM_PlanWaves( jm_target.integer - 1 ); jmPlan[jmPlanCount++] = 1; }   /* the secret boss is the last wave, alone */
+		if ( jm_boss.string[0] && jm_target.integer >= JM_BossWave() ) { JM_PlanWaves( jm_target.integer - JM_BossWave() ); jmPlan[jmPlanCount++] = JM_BossWave(); }   /* the secret boss (and his escort) is the last wave */
 		else JM_PlanWaves( jm_target.integer );
 	}
 	jmPoolCount = 0; s = buf;
@@ -196,9 +203,33 @@ int JM_BlockRespawn( gentity_t *ent ) {
 	return 2;
 }
 
+/* the secret duel's boss and escort: is this bot one of them? (names as in the launcher's bot list) */
+static int JM_BossParty( gentity_t *ent, int bossOnly ) {
+	char name[MAX_NETNAME];
+	if ( jm_mode.integer != 2 || !jm_boss.string[0] || !ent || !ent->client || !( ent->r.svFlags & SVF_BOT ) ) return 0;
+	Q_strncpyz( name, ent->client->pers.netname, sizeof( name ) ); Q_CleanStr( name );
+	if ( !Q_stricmp( name, jm_boss.string ) ) return 1;
+	return !bossOnly && jm_escort.string[0] && !Q_stricmp( name, jm_escort.string );
+}
+
+/* for the bots (ai_main.c): 1 = keep the Strong lightsaber style instead of switching around
+   (Ania 2026-12-10: the secret duel's Rosh prefers the Strong style) */
+int JM_StrongStyle( int client ) {
+	return client >= 0 && client < MAX_CLIENTS && JM_BossParty( &g_entities[client], 1 );
+}
+
 void JM_RunFrame( void ) {
 	int i, alive = 0, size, r, h;
 	if ( !jm_mode.integer ) return;
+	/* the boss and his escort fight with full lightsaber skill (Strong style needs attack level 3),
+	   whatever their personality file gives them */
+	if ( jm_mode.integer == 2 && jm_boss.string[0] ) for ( i = 0; i < level.maxclients; i++ ) {
+		gentity_t *b = &g_entities[i];
+		if ( !b->inuse || !JM_BossParty( b, 0 ) ) continue;
+		b->client->ps.fd.forcePowersKnown |= ( 1 << FP_SABER_OFFENSE ) | ( 1 << FP_SABER_DEFENSE );
+		if ( b->client->ps.fd.forcePowerLevel[FP_SABER_OFFENSE] < FORCE_LEVEL_3 ) b->client->ps.fd.forcePowerLevel[FP_SABER_OFFENSE] = FORCE_LEVEL_3;
+		if ( b->client->ps.fd.forcePowerLevel[FP_SABER_DEFENSE] < FORCE_LEVEL_3 ) b->client->ps.fd.forcePowerLevel[FP_SABER_DEFENSE] = FORCE_LEVEL_3;
+	}
 	if ( jmExitAt && level.time >= jmExitAt ) { jmExitAt = 0; LogExit( "Jedi Millenium arena over." ); return; }
 	if ( jm_mode.integer != 2 || jmEnded || level.intermissiontime ) return;
 	h = JM_Human();
@@ -217,6 +248,8 @@ void JM_RunFrame( void ) {
 	if ( size > jm_target.integer - jmKills ) size = jm_target.integer - jmKills;
 	if ( jm_boss.string[0] && jmWave == jmPlanCount - 1 ) {
 		trap_SendConsoleCommand( EXEC_APPEND, va( "addbot \"%s\" 5 red\n", jm_boss.string ) );
+		if ( jm_escort.string[0] ) for ( i = 0; i < 2; i++ ) trap_SendConsoleCommand( EXEC_APPEND, va( "addbot \"%s\" 5 red\n", jm_escort.string ) );
+		size = JM_BossWave();
 		JM_Say( "^1A SITH LORD APPEARS" );
 	} else for ( i = 0; i < size && jmPoolCount; i++ ) {
 		trap_SendConsoleCommand( EXEC_APPEND, va( "addbot \"%s\" %i red\n", jmPool[Q_irand( 0, jmPoolCount - 1 )], jm_skill.integer ) );

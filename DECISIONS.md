@@ -2,6 +2,12 @@
 
 Why things are the way they are. Newest first.
 
+## 2026-12-10 (Secret duel rework, Ania)
+- **Secret duel chance: 1 Duel Arena start in 100** once 10 Duel Arenas are won (was 1 in 4).
+- **Secret duel last wave: Sith Rosh plus two High Cultists** with red lightsabers (was Rosh alone). All three must fall to clear it; clearing still pays 1000 and shows SECRET SITH LORD DEFEATED. The kill target grows by 3 so the normal waves stay the same length.
+- **Sith Rosh prefers the Strong style:** the rules keep him on Strong (Claude's reading of "prefers": always Strong; stock bots switch style by the enemy's health). He and the cultists get full lightsaber skill (attack and defense level 3) and the top bot skill.
+- **High Cultist = the game's own Cultist bot** (its look, lightsaber hilt and fighting from the player's bots.txt) with a red blade. Claude's pick: the game has no separate "high-ranking cultist" look for multiplayer bots that we could check without the game files; their rank shows in their skill.
+
 ## 2026-12-10 (Chandrila playtest)
 - **Mission Force levels are set exactly**, not only raised: the game's cheat mode (Dismemberment on) hands out free level 2 powers.
 - **No mission Force bonuses** (Ania: only what progression needs, the rest from the shop): every power level 1 or the bought level; Jump and saber skills full. Replaces 'Mission powers by tier' (2026-12-06) and 'Higher level wins' (2026-12-05). Push, pull and sight are needed (doors, objects, sight triggers) but at any level.
@@ -110,7 +116,7 @@ Why things are the way they are. Newest first.
 - **Story Clothes dropped** ("if impossible or way too difficult, then just ignore this request").
 - **Shop help at the top; powers bought in the Shop work in missions too** (already the case; the higher level wins).
 - **Arena bots use the original game's AI.** Bot skill = difficulty + 2. Found: at Normal (skill 3) Free Arena bots mostly fight each other and leave an idle player alone; at Hardest (skill 5) they killed an idle player twice in a minute. Kept as is unless Marcin wants harder bots.
-- **Secret duel chance:** 1 match in 4 once unlocked (Claude's pick; DECISIONS only said "can appear").
+- ~~**Secret duel chance:** 1 match in 4 once unlocked~~ -> 1 in 100 (Ania 2026-12-10).
 - **Secret mission friendly Rosh:** Enemies Sith -> a random Jedi student of the game; Enemies Republic -> the Reborn cutscene pick. Voice lines stay.
 - ~~**Secret mission chance:** 1 start in 20~~ -> **0.1%** of mission starts once unlocked (Marcin: a weight of 1 against 999 for the normal pool).
 - **Mission end on a failed objective shows YOU DIED** (the game kills the player then; we can't tell the two apart from outside).
@@ -373,6 +379,7 @@ Why things are the way they are. Newest first.
   reward 1000 money.
 - **Secret duel:** after 10 won Duel Arenas (secret), Sith Rosh can appear as
   the last enemy of all waves, always alone, on an Empire-important duel map.
+  (2026-12-10: now with two High Cultists, 1 start in 100; see above.)
 - **Cheats disabled.** Typing a cheat prints: "Ah, cheats. I remember how I
   used to write these down on sticky notes for all my games back in the good
   old pre-2010 times. We dont do cheats anymore though. Sorry!"
