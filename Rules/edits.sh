@@ -67,10 +67,14 @@ perl -0pi -e 's/(int BotIsAChickenWuss\(bot_state_t \*bs\)\n\{\n\tint bWRange;\n
 grep -q 'if ( JM_ArenaHuman() >= 0 ) return 0;' "$G/ai_main.c"
 perl -0pi -e 's/(\n\tif \(bs->revengeEnemy && bs->revengeEnemy->health > 0 &&\n\t\tbs->revengeEnemy->client && bs->revengeEnemy->client->pers.connected == CON_CONNECTED\)\n\t\{ \/\/if we hate someone, always try to get to them)/\n\t{ int jmH = JM_ArenaHuman(); if ( jmH >= 0 && jmH != bs->client && !bs->currentEnemy && bs->wpDestSwitchTime < level.time \&\& g_entities[jmH].client ) { tempInt = GetNearestVisibleWP( g_entities[jmH].client->ps.origin, 0 ); if ( tempInt != -1 \&\& TotalTrailDistance( bs->wpCurrent->index, tempInt, bs ) != -1 ) { bs->wpDestination = gWPArray[tempInt]; bs->wpDestSwitchTime = level.time + Q_irand( 2000, 4000 ); return; } } }$1/' "$G/ai_main.c"
 grep -q 'int jmH = JM_ArenaHuman();' "$G/ai_main.c"
+# secret duel (Ania 2026-12-10): Sith Rosh prefers the Strong lightsaber style. Stock bots switch style by the enemy's
+# health and at random; JM_StrongStyle keeps the boss on Strong (it needs attack level 3, which the rules give him).
+perl -0pi -e 's/(\n\t\t\tif \( g_entities\[bs->client\]\.client->ps\.fd\.saberAnimLevel != SS_STAFF\n\t\t\t\t&& g_entities\[bs->client\]\.client->ps\.fd\.saberAnimLevel != SS_DUAL \))/\n\t\t\tif ( JM_StrongStyle( bs->client ) ) { if ( g_entities[bs->client].client->ps.fd.saberAnimLevel != SS_STRONG \&\& g_entities[bs->client].client->ps.fd.saberAnimLevel != SS_STAFF \&\& g_entities[bs->client].client->ps.fd.saberAnimLevel != SS_DUAL \&\& g_entities[bs->client].client->ps.fd.forcePowerLevel[FP_SABER_OFFENSE] > 2 ) Cmd_SaberAttackCycle_f( \&g_entities[bs->client] ); }\n\t\t\telse$1/' "$G/ai_main.c"
+grep -q 'if ( JM_StrongStyle( bs->client ) )' "$G/ai_main.c"
 # bought weapons: on the list of items in use, so the players' game loads their look with the level
 perl -0pi -e 's/(\n\tSaveRegisteredItems\(\);)/\n\tJM_RegisterOwned();$1/' "$G/g_main.c"
 grep -q 'JM_RegisterOwned();' "$G/g_main.c"
-printf '\nvoid JM_Init( void );\nvoid JM_RegisterOwned( void );\nint JM_ArenaHuman( void );\nvoid JM_GiveLoadout( gentity_t *ent );\nvoid JM_PlayerDie( gentity_t *self, gentity_t *attacker );\nint JM_BlockRespawn( gentity_t *ent );\nvoid JM_RunFrame( void );\n' >> "$G/g_local.h"
+printf '\nvoid JM_Init( void );\nvoid JM_RegisterOwned( void );\nint JM_ArenaHuman( void );\nint JM_StrongStyle( int client );\nvoid JM_GiveLoadout( gentity_t *ent );\nvoid JM_PlayerDie( gentity_t *self, gentity_t *attacker );\nint JM_BlockRespawn( gentity_t *ent );\nvoid JM_RunFrame( void );\n' >> "$G/g_local.h"
 # owned weapons: given right after the normal spawn weapons
 perl -0pi -e 's/(\n\tif \( client->sess.sessionTeam == TEAM_SPECTATOR \)\s*\n\t\{\n\t\tclient->ps.stats\[STAT_WEAPONS\] = 0;)/\n\tJM_GiveLoadout( ent );$1/' "$G/g_client.c"
 grep -q 'JM_GiveLoadout( ent );' "$G/g_client.c"
