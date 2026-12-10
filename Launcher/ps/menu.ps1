@@ -615,7 +615,7 @@ $MENU_TIP = @{
     shop = @('Spend your credits on weapons and Force upgrades.', 'They are yours in missions and arenas.')
     character = @('Choose how you look and your lightsaber.')
     settings = @('Game, picture, sound and key settings.')
-    mission = @('Play a random story mission.', 'Winning it pays 1200 credits.')
+    mission = @('Play a random story mission.', 'Winning it pays 1000 credits.')
     ffa = @('Everyone fights everyone. Reach the kill target', 'before you lose all 5 lives.')
     duel = @('Enemy Force users come at you in small waves.', 'Beat 10 or 15 of them before you lose all 3 lives.')
     tutorial = @('Practise your Force powers and lightsaber.')
@@ -1704,15 +1704,15 @@ function End-Game {
     $earn = 0; $rows = @(); $title = 'GAME OVER'; $tc = $WHITE
     if ($gm.mode -in 'ffa', 'duel') {
         if ($gm.rules) { $earn += $gm.earned }   # our rules rolled the money (it was shown in the game)
-        else { for ($i = 0; $i -lt $gm.kills; $i++) { $earn += $rnd.Next(10, 16) }; if ($gm.won) { $earn += $(if ($gm.mode -eq 'ffa') { 300 } else { 200 }) } }
+        else { $earn += 15 * $gm.kills; if ($gm.won) { $earn += $(if ($gm.mode -eq 'ffa') { 300 } else { 200 }) } }
         $st.k_force += $gm.kills
         if ($gm.won) { $st.w_arena++; if ($gm.mode -eq 'duel') { $st.w_duel++ }; $title = $(if ($gm.secretWon) { 'SECRET SITH LORD DEFEATED' } else { 'ARENA CLEARED' }); $tc = $GOLD } elseif ($gm.died) { $title = 'YOU DIED'; $tc = $RED2 } else { $title = 'MATCH OVER'; $tc = $WHITE }
         $rows += @{ t = ("Kills: {0}" -f $gm.kills); c = $WHITE }
     } elseif ($gm.mode -eq 'mission') {
-        # money for kills (DESIGN: Force users 10-15, soldiers 3-6, droids 2-4) and 300 for the mission
-        for ($i = 0; $i -lt $gm.kf; $i++) { $earn += $rnd.Next(10, 16) }; for ($i = 0; $i -lt $gm.ks; $i++) { $earn += $rnd.Next(3, 7) }; for ($i = 0; $i -lt $gm.kd; $i++) { $earn += $rnd.Next(2, 5) }
+        # money for kills (Ania 2026-12-10: Force user 10, soldier 5, droid 2; was 10-15, 3-6, 2-4) and 1000 for the mission (was 1200)
+        $earn += 10 * $gm.kf + 5 * $gm.ks + 2 * $gm.kd
         $st.k_force += $gm.kf; $st.k_soldier += $gm.ks; $st.k_droid += $gm.kd; $gm.kills = $gm.kf + $gm.ks + $gm.kd
-        if ($gm.won) { $earn += 1200; $st.w_mission++; $title = 'MISSION CLEARED'; $tc = $GOLD } elseif ($gm.failed) { $title = 'YOU FAILED'; $tc = $RED2 } elseif ($gm.died) { $title = 'YOU DIED'; $tc = $RED2 } else { $title = 'MISSION OVER'; $tc = $WHITE }
+        if ($gm.won) { $earn += 1000; $st.w_mission++; $title = 'MISSION CLEARED'; $tc = $GOLD } elseif ($gm.failed) { $title = 'YOU FAILED'; $tc = $RED2 } elseif ($gm.died) { $title = 'YOU DIED'; $tc = $RED2 } else { $title = 'MISSION OVER'; $tc = $WHITE }
         $rows += @{ t = ("Force users {0}   Soldiers {1}   Droids {2}" -f $gm.kf, $gm.ks, $gm.kd); c = $WHITE }
     } elseif ($gm.mode -eq 'tutorial') {
         if ($gm.won) { $title = 'TRAINING COMPLETE'; $tc = $GOLD } else { $title = 'TRAINING OVER'; $tc = $WHITE }

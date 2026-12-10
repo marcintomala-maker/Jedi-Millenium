@@ -178,7 +178,7 @@ void JM_PlayerDie( gentity_t *self, gentity_t *attacker ) {
 	}
 	if ( jm_mode.integer == 1 && !( attacker && attacker->client && attacker != self && !( attacker->r.svFlags & SVF_BOT ) ) ) return;
 	jmKills++;
-	jmEarned += Q_irand( 10, 15 );   /* every enemy here is a Force user: 10-15 credits */
+	jmEarned += 15;   /* every enemy here is a Force user: 15 credits (Ania 2026-12-10, was 10-15) */
 	G_LogPrintf( "JM_Kill: %i of %i earned %i\n", jmKills, jm_target.integer, jmEarned );
 	if ( jmKills >= jm_target.integer ) { JM_End( qtrue ); return; }
 	JM_Hud();

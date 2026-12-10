@@ -7,6 +7,7 @@
 - Missions: Force users are now 22-32% of the swappable enemies (was 15-25%; Ania: +7). More Force users (50%) unchanged.
 - Missions: at least one Force user in the first 30 enemies, and never 30 enemies in a row without one, on top of the share. "In a row" means by distance from where you start, an estimate: a level file has no play order. A computer check of 200 builds per mission: the first Force user is on average enemy 1 to 5 (worst case 19), the longest stretch without one is at most 30 (was up to 37).
 - Missions: pure casters (Force users without a lightsaber) are at least 6 enemies apart in that order and never two in the same group (Ania: two casters in one room).
+- Rewards (Ania): missions pay 10 per Force user, 5 per soldier, 2 per droid (were 10-15, 3-6, 2-4) and 1000 for a win (was 1200; menu tooltip updated). Arenas pay 15 per kill (was 10-15), in our rules and in the menu's fallback. Clear rewards in arenas unchanged.
 - New Tools/test_mission_levels.ps1: builds every mission's level copy offline and checks the above.
 
 ## 2026-12-09 (Credits)
