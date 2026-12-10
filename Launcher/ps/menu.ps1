@@ -805,7 +805,7 @@ function Get-EndItems($r) {
     $titleY = $(if ($mis) { 100 } else { 156 }); $ruleY = $(if ($mis) { 168 } else { 250 }); $y = $(if ($mis) { 186 } else { 290 })
     $step = $(if ($objs.Count -gt 5) { 36 } elseif ($mis) { 40 } else { 58 });   # many objectives: the other lines move closer
     $rowPx = $(if ($mis) { 26 } else { 30 })
-    $objStep = 34; if ($mis) { $free = 628 - $y - $plain * $step - 52; $objStep = [Math]::Max(26, [Math]::Min(34, [Math]::Floor($free / $objs.Count)))   # 26: text stays 16 px (smaller letters spaced badly, test 2026-12-10) }
+    $objStep = 34; if ($mis) { $free = 628 - $y - $plain * $step - 52; $objStep = [Math]::Max(26, [Math]::Min(34, [Math]::Floor($free / $objs.Count))) }   # 26: text stays 16 px (smaller letters spaced badly, test 2026-12-10)
     $objPx = [Math]::Min(20, [Math]::Floor($objStep * 0.62))
     $t = 0.15; $items = @(); $lastObj = $false
     $px = Get-FitPx $hope $r.title 72 940 30   # long titles get smaller
