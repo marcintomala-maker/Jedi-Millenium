@@ -369,13 +369,13 @@ function Use-MissionPurchases($map) {
     # Ania 2026-12-07: the blaster pistol is always yours, in missions too (the game's own weapon screen, which gave it, is skipped)
     $gunCmds = @('give weapon_blaster_pistol'); foreach ($w in $GUNS) { if ($st.buy_w -band (1 -shl $w.b)) { $gunCmds += "give $($SP_GUN[$w.b])" } }   # picks the weapon up, as if found in the level
     if ($gunCmds) { $give += $gunCmds + 'give ammo' }   # every ammo type filled up
-    # DESIGN: lightsaber skills and Force Jump always full, every other power at least level 1 (higher if bought or if the mission gives more),
-    # so a mission never lacks a power it needs (a fresh start has the campaign's powers at 0)
-    # (the game reports its current level only for these; the others are set only when bought, so a mission's higher level is never lowered blindly)
-    # the campaign raises the core powers (push, pull, speed, sight) to 2 after tier 1 and 3 after tier 2 (academy3/academy5 scripts
-    # give_neutral_level2/3), so a mission gets at least its tier's level: t1_* 1, t2_* 2, the rest 3
-    $tier = $(if ($map -like 't1_*') { 1 } elseif ($map -like 't2_*') { 2 } else { 3 }); $core = @(2, 3, 4, 14)
-    foreach ($k in $SP_FORCE.Keys) { $c = $SP_FORCE[$k]; $l = Get-Bought $k; $min = $(if ($core -contains $k) { $tier } else { 1 }); if ($SP_REPORTS -contains $c) { $l = [Math]::Max($min, $l); $ask += $c; $lv[$c] = $l } else { $lv[$c] = [Math]::Max($min, $l) } }   # Ania 2026-12-09: Drain, Protect, Absorb (and Rage) were missing at level 1; the game can't report these, and a fresh start has them at 0, so they are set to at least 1
+    # DESIGN: lightsaber skills and Force Jump always full, every other power level 1 or the bought level (a fresh start has every power at 0)
+    # Ania 2026-12-10: no mission bonuses, only what a mission needs plus the shop. The tier levels for push, pull, speed and sight
+    # (2 or 3 in later missions) are gone. What the missions need was checked in the game's level files and code (OpenJK
+    # wp_saber.cpp, g_mover.cpp, g_trigger.cpp): Force-moved doors and objects (push or pull, in t1_surprise, t3_rift, hoth2, vjun2,
+    # taspir1, kor1, kor2, t1_danger) and Force Sight triggers (t3_rift) work at any level; a higher level only reaches further
+    # (push/pull 384 units at level 1, 512 at level 3). No level entity needs Speed. So every power starts at level 1 (the shop's base).
+    foreach ($k in $SP_FORCE.Keys) { $c = $SP_FORCE[$k]; $lv[$c] = [Math]::Max(1, (Get-Bought $k)); if ($SP_REPORTS -contains $c) { $ask += $c } }   # Ania 2026-12-09: Drain, Protect, Absorb (and Rage) were missing at level 1; a fresh start has every power at 0
     foreach ($k in 'setForceJump', 'setSaberOffense', 'setSaberDefense') { $ask += $k; $lv[$k] = 3 }
     $ask += 'setSaberThrow'; $lv['setSaberThrow'] = [Math]::Max(1, (Get-Bought 17))   # Saber Throw is bought in the shop now (fifth list): exactly the shop level, at least 1 (see Write-GiveCfg)
     Write-Log ("mission loadout: {0}; force {1}" -f ($give -join '; '), (($lv.Keys | ForEach-Object { "$_ $($lv[$_])" }) -join ', '))
@@ -966,7 +966,7 @@ function Start-JA($exe, $cfgName, $cfgText, $extra) {
 $SWAP_PICK = @{ kyle = 'kyle'; luke = 'luke'; rosh_penin = 'rosh_penin'; rosh_penin_noforce = 'rosh_penin'; jedi = 'desann'; jedi2 = 'desann'; prisoner = 'imperial'; protocol = $null; chewie = 'trandoshan' }   # Ania 2026-12-07: the Sith side's people (cultists) all look like Desann; the protocol droid becomes the game's own Imperial one (protocol_imp)
 $SWAP_NAME = @{ kyle = 'jmky'; luke = 'jmlu'; rosh_penin = 'jm_rosh_pn'; rosh_penin_noforce = 'jm_rosh_nf'; jedi = 'jmje'; jedi2 = 'jmje2'; prisoner = 'jm_priso'; protocol = 'protocol_imp'; chewie = 'jm_chewie' }   # Chewbacca: a Trandoshan, who growls too (Ania 2026-12-07)
 # Random enemies (DECISIONS 2026-12-05): every swappable enemy becomes a soldier of the chosen side, then
-# 15-25% of them (rounded up) become Force users, never more than 2 in one group. In kor1/kor2 all of them are Force users.
+# 22-32% of them (rounded up) become Force users, never more than 2 in one group (Ania 2026-12-10, was 15-25%). In kor1/kor2 all of them are Force users.
 # (human_merc_cnc is left out: his exploding blue shots were too much - Ania 2026-12-07)
 # (RebornAcrobat, RebornFencer and RebornForceUser are left out: their looks are missing from the game, they showed grey with white stripes - Ania 2026-12-07)
 $RAND = @{
