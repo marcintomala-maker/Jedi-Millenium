@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-10 (Animated end screen)
+- The end screen now builds itself line by line: the title grows in, a line draws out, then kills, mission time and each of the mission's objectives slide in, with DONE (green) or FAILED (red) stamped next to each a moment later and a soft tick. Objectives you never reached show as ???. Money and CONTINUE come last. Click or press a key to show it all at once. Arenas and the tutorial get the same animation without objectives.
+- Missions: our copies of the level's scripts write a hidden line just before the game marks an objective done or failed (same trick as the kill counts), so the menu knows which objectives you finished. Objective texts come from your own install (the same text as the TAB screen).
+- Mission time on the end screen (from the level loading to the end).
+- End screen music from the game: the closing credits theme after a win; the death music and then the dark Korriban music after a death or failed mission. CONTINUE brings back the menu music.
+- Checked (read-only, on Ania's PC): every objective the missions show has text, no empty entries; several missions never mark some objectives done themselves (t2_rogue, kor1, vjun2, t3_stamp...), which the end screen covers.
+- Not run yet: nothing here has been run on Windows. No PowerShell was available to check the code; the objective notes, the animation and the music are untested. A test switch (JM_TESTEND=t1_sour or t1_sour:won) saves frames of the end screen without starting the game.
+
 ## 2026-12-10 (Chandrila: falling trooper, Force levels, Force user spread)
 - Fixed: with Dismemberment on (the default) every mission gave Heal, Grip and Mind Trick at level 2 instead of 1, and Speed 2 instead of 1 in tier 1 missions. Missions start in the game's cheat mode then, and the game gives those free levels at load (OpenJK wp_saber.cpp WP_InitForcePowers; Ania's log: "Current forceHeal level is 2"); our menu only ever raised levels. Every power is now set to its exact level. Checked that no mission's own scripts give the player Force levels (only the Academy, the tutorial and enemy scripts set any).
 - Fixed: in Chandrila a stormtrooper appeared, leapt into the air and fell to his death. The level makes the Force user on that spot (the second enemy of the mission) jump down from a ledge; a soldier put there made the same leap. Spots that a level script makes jump (t1_rail 1, t3_rift 2, t3_stamp 3; Korriban has only Force users anyway) now always stay Force users, like mid-air spots. Found in the game's own level and script files.

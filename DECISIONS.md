@@ -2,6 +2,13 @@
 
 Why things are the way they are. Newest first.
 
+## 2026-12-10 (Ania: animated mission end screen)
+- **The end screen is animated by our menu** (not inside the game, so the 2026-12-06 parking of the in-game slow-motion version doesn't apply): title, kills, mission time, each objective with DONE / FAILED, money and CONTINUE appear one by one. A click or key while it runs shows everything; the next one continues. Same animation for arenas and the tutorial (no objectives there).
+- **Objectives on the end screen:** the mission's objectives in story order (from the game's scripts), without the step counters the game swaps out (bombs / caches left), t1_danger's hint and t2_rancor's prisoner count. A win marks all DONE. Otherwise: done ones DONE, the first one not done FAILED, the rest shown as ??? (text hidden, not reached yet). Claude's reading: an objective before one that was done counts as done (the game never marks some objectives done, and notes printed during cutscenes don't reach the log).
+- **Mission time** runs from the level loading to the mission's end (cutscenes included, pause screen included).
+- **End screen music** (Claude's picks by name, from the game's own files, not listened to): a win plays the closing credits theme (music/endcredits.mp3); a death or failure plays the game's death music, then the dark Korriban music. Quitting keeps the menu music. Ania can swap them.
+- **Objective texts checked** (read-only, Ania's install): every objective a mission shows has English text; no empty entries. Our briefing shows the briefing text, not objectives.
+
 ## 2026-12-10 (Chandrila playtest)
 - **Mission Force levels are set exactly**, not only raised: the game's cheat mode (Dismemberment on) hands out free level 2 powers.
 - **No mission Force bonuses** (Ania: only what progression needs, the rest from the shop): every power level 1 or the bought level; Jump and saber skills full. Replaces 'Mission powers by tier' (2026-12-06) and 'Higher level wins' (2026-12-05). Push, pull and sight are needed (doors, objects, sight triggers) but at any level.
