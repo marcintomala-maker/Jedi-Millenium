@@ -2,6 +2,15 @@
 
 Why things are the way they are. Newest first.
 
+## 2026-12-10 (Chandrila playtest)
+- **Mission Force levels are set exactly**, not only raised: the game's cheat mode (Dismemberment on) hands out free level 2 powers.
+- **No mission Force bonuses** (Ania: only what progression needs, the rest from the shop): every power level 1 or the bought level; Jump and saber skills full. Replaces 'Mission powers by tier' (2026-12-06) and 'Higher level wins' (2026-12-05). Push, pull and sight are needed (doors, objects, sight triggers) but at any level.
+- **Spots a level script makes jump (BS_JUMP) stay Force users** (as mid-air spots; with Sith the game's own Force user stays).
+- **Force users 22-32%** of swappable enemies without More Force users (Ania: +7; Claude's reading: the whole range moves up, as with the +5 before).
+- **At least one Force user in the first 30 enemies and in every 30 in a row**, on top of the share (Ania asked for the first 30; Claude extended it to every 30 because she met none for half a mission). Order = distance from the start (estimate).
+- **Pure casters at least 6 enemies apart and never two in one group** (Ania).
+- **Rewards** (Ania): mission kills Force user 10, soldier 5, droid 2, mission win 1000; arena kills 15. Arena clear rewards stay (300 / 200 / 1000 secret duel).
+
 ## 2026-12-09 (Credits)
 - Unblock steps go in `HOW TO RUN.txt` at the top of the zip and next to the launcher, because nobody opens README files in subfolders (from UT Millenium, Ania said yes).
 - The credits screen shows Jedi Academy's own credits list under ours (Ania). It is read at run time from the player's own install (credits.str, text RAVEN), so no game text goes into the repo or zip.
