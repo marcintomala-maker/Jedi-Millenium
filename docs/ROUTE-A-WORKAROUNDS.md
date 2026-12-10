@@ -168,7 +168,7 @@ The single player notes below are kept only as a fallback.
   fighting style - one of the two, not both. Untested.
 - **Sky:** our pack replaces the sky pictures. Untested.
 - **Red tint:** level-script screen fade with red colour. Untested.
-- **Secret duel (Rosh as last wave):** with Duel Arena waves. Untested.
+- **Secret duel (Rosh and two High Cultists as the last wave, Rosh on the Strong style):** with Duel Arena waves; style kept by our rules (JM_StrongStyle in the bots' code). Untested in game.
 
 ## Rules and settings
 - **Dismemberment on:** `g_dismemberment`. Untested.

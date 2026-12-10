@@ -1663,13 +1663,23 @@ function Build-MissionLevel($map, $side, $swapCutscenes) {
     Write-Log ("level ends sent to the Academy: $ends")
     Write-Log ("mission level {0} ({1}): {2} enemies changed ({3} soldiers, {4} Force users, {10} of them on mid-air spots ({14} where the level makes them jump), {11} in place of flying troopers); death reports: {5} Force, {6} soldiers, {7} droids, {8} not counted{9}; {12} Force users added so no 30 enemies in a row are without one; first Force user is enemy {13} from the start; casters at enemy {15}" -f $map, $side, $cand.Count, $made.soldier, $made.force, $hooked.force, $hooked.soldier, $hooked.droid, $hooked.none, $(if ($swapCutscenes) { '; cutscene swap on' }), $made.air, $made.rk, $made.extra, $firstF, $made.jmp, $(if ($castAt) { $castAt -join ' ' } else { '-' }))
 }
-# the secret duel's Sith Rosh: the game's bot list (from your install) plus our one entry, as a private copy
+# the secret duel's Sith Rosh and his two High Cultists: the game's bot list (from your install) plus our entries, as a private copy
 $FFA_SIZE = @{ 'mp/ffa1' = 0; 'mp/ffa2' = 1; 'mp/ffa3' = 1; 'mp/ffa4' = 1; 'mp/ffa5' = 2 }   # map size from the level's bounds (Vjun Sentinel small ... Taspir 2 large)
 $SECRET_DUEL_MAPS = @('mp/duel3', 'mp/duel4', 'mp/duel10', 'mp/duel2')   # Imperial Shaft, Imperial Control Room, Vjun Fuel Processing, Generator Room
 function Write-BotList($side) {
     $d = Join-Path $GAME 'base\botfiles'; New-Item -ItemType Directory -Force -Path $d | Out-Null
     $l1 = [Text.Encoding]::GetEncoding(28591); $txt = $l1.GetString([JM]::Raw('botfiles/bots.txt'))
-    $txt += "`r`n{`r`nname`t`t`"Sith Rosh`"`r`nmodel`t`trosh_penin/red`r`ncolor1`t`t0`r`ncolor2`t`t0`r`nsaber1`t`t`"single_9`"`r`nsaber2`t`t`"none`"`r`npersonality`t/botfiles/Tavion.jkb`r`n}`r`n"   # Rosh's looks, red saber, Tavion's fighting style
+    $txt += "`r`n{`r`nname`t`t`"Sith Rosh`"`r`nmodel`t`trosh_penin/red`r`ncolor1`t`t0`r`ncolor2`t`t0`r`nsaber1`t`t`"single_9`"`r`nsaber2`t`t`"none`"`r`npersonality`t/botfiles/Tavion.jkb`r`n}`r`n"   # Rosh's looks, red saber, Tavion's fighting style (the rules keep him on the Strong style)
+    # High Cultist (Ania 2026-12-10): the game's own Cultist bot (its look, lightsaber and fighting) with a red blade; the rules give
+    # him full lightsaber skill and the top bot skill. Falls back to the cultist model if the game's entry is not found.
+    $cu = [regex]::Match($txt, '\{[^{}]*\bname\s+"Cultist"[^{}]*\}', 'IgnoreCase')
+    $cm = 'cultist'; $cs = ''; $cp = '/botfiles/Reborn.jkb'
+    if ($cu.Success) { $b = $cu.Value
+        if ($b -match '\bmodel\s+"?([^"\r\n]+?)"?\s*\r?\n') { $cm = $Matches[1] }
+        if ($b -match '\bsaber1\s+"?([^"\r\n]+?)"?\s*\r?\n') { $cs = $Matches[1] }
+        if ($b -match '\bpersonality\s+"?([^"\r\n]+?)"?\s*\r?\n') { $cp = $Matches[1] } }
+    if (-not $cs -or $cs -eq 'none') { $cs = 'single_1' }
+    $txt += "`r`n{`r`nname`t`t`"High Cultist`"`r`nmodel`t`t$cm`r`ncolor1`t`t0`r`ncolor2`t`t0`r`nsaber1`t`t`"$cs`"`r`nsaber2`t`t`"none`"`r`npersonality`t$cp`r`n}`r`n"
     # Baron Durago (Ania 2026-12-07): human male, last head, last torso, first legs; orange (Enemies: Republic) or red (Enemies: Sith).
     # Third list: a staff lightsaber (the first staff hilt) and the ordinary Jedi bot's fighting (Kyle's reacts faster and turns quicker in a fight).
     $bc = $(if ($side -eq 'Sith') { @(255, 40, 40, 0) } else { @(255, 140, 20, 1) })   # colour (the Character screen's red / orange) and lightsaber colour number
@@ -1740,8 +1750,8 @@ function Start-Mode($mode) {
             } else {
                 # Duel Arena: the rules send waves of 1-3 enemies (all on the red team, so they don't fight each other); 10 or 15 kills, 3 lives
                 $gt = 6; $team = 'blue'; $n = 0; $target = @(10, 15) | Get-Random; if ($env:JM_TESTTARGET) { $target = [int]$env:JM_TESTTARGET }   # automatic tests only
-                # secret duel (DECISIONS): after 10 won Duel Arenas, sometimes Sith Rosh comes alone as the last wave, on an Empire map
-                if ($script:pick.secret) { $secret = $true; $target++; $rules += ' +set jm_boss "Sith Rosh"'; Write-Log 'secret duel' }
+                # secret duel (DECISIONS): after 10 won Duel Arenas, rarely Sith Rosh and two High Cultists come as the last wave, on an Empire map
+                if ($script:pick.secret) { $secret = $true; $target += 3; $rules += ' +set jm_boss "Sith Rosh" +set jm_escort "High Cultist"'; Write-Log 'secret duel' }
                 $rules += " +set jm_mode 2 +set jm_target $target +set jm_lives 3 +set fraglimit 0 +set g_teamForceBalance 0"
             }
         } else {
@@ -1888,8 +1898,8 @@ function Get-ArenaPick($mode) {
     if ($mode -eq 'ffa') { $map = Get-Pool $FFA 'off_f' | Get-Random }
     else {
         $map = Get-Pool $DUEL 'off_d' | Get-Random
-        # secret duel (DECISIONS): after 10 won Duel Arenas, sometimes Sith Rosh comes alone as the last wave, on an Empire map
-        if ($st.w_duel -ge 10 -and ((Get-Random -Maximum 4) -eq 0 -or $env:JM_TESTSECRET)) { $secret = $true; $map = $SECRET_DUEL_MAPS | Get-Random }
+        # secret duel (DECISIONS): after 10 won Duel Arenas, 1 Duel Arena start in 100 (Ania 2026-12-10, was 1 in 4), on an Empire map
+        if ($st.w_duel -ge 10 -and ((Get-Random -Maximum 100) -eq 0 -or $env:JM_TESTSECRET)) { $secret = $true; $map = $SECRET_DUEL_MAPS | Get-Random }
     }
     @{ mode = $mode; map = $map; secret = $secret }
 }

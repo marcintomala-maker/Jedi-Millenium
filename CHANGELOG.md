@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-10 (Secret duel rework)
+- Secret duel (Ania): after 10 won Duel Arenas, it now comes in 1 Duel Arena start in 100 (was 1 in 4). Its last wave is Sith Rosh with two High Cultists, all with red lightsabers (was Rosh alone); beat all three for the 1000 reward.
+- Sith Rosh keeps the Strong lightsaber style (new check in the bots' fighting code); he and the High Cultists get full lightsaber skill.
+- Tested: the multiplayer rules build on Linux with no errors or warnings (Rules/build_qvm.sh). Not tested: the PowerShell changes were not run (no Windows here), the secret duel was not played, and the High Cultist entry depends on the game's own Cultist bot entry in bots.txt (falls back to the cultist model if it is not found).
+
 ## 2026-12-10 (Animated end screen)
 - The end screen now builds itself line by line: the title grows in, a line draws out, then kills, mission time and each of the mission's objectives slide in, with DONE (green) or FAILED (red) stamped next to each a moment later and a soft tick. Objectives you never reached show as ???. Money and CONTINUE come last. Click or press a key to show it all at once. Arenas and the tutorial get the same animation without objectives.
 - Missions: our copies of the level's scripts write a hidden line just before the game marks an objective done or failed (same trick as the kill counts), so the menu knows which objectives you finished. Objective texts come from your own install (the same text as the TAB screen).
