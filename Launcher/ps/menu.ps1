@@ -315,7 +315,7 @@ function Use-Purchases {
 # single player knows the weapons by their item names (ext_data/items.dat); keys are our multiplayer weapon numbers
 $SP_GUN = @{ 5 = 'weapon_blaster'; 6 = 'weapon_disruptor'; 7 = 'weapon_bowcaster'; 8 = 'weapon_repeater'; 9 = 'weapon_demp2'; 10 = 'weapon_flechette'; 11 = 'weapon_rocket_launcher'; 12 = 'weapon_thermal'; 13 = 'weapon_trip_mine'; 14 = 'weapon_det_pack'; 15 = 'weapon_concussion_rifle' }
 $SP_FORCE = @{ 0 = 'setForceHeal'; 2 = 'setForceSpeed'; 3 = 'setForcePush'; 4 = 'setForcePull'; 5 = 'setMindTrick'; 6 = 'setForceGrip'; 7 = 'setForceLightning'; 8 = 'setForceRage'; 9 = 'setForceProtect'; 10 = 'setForceAbsorb'; 13 = 'setForceDrain'; 14 = 'setForceSight' }
-# Force levels: the mission's own level stays if it is higher. The game prints each level we ask for
+# Force levels are set exactly (see Write-GiveCfg). The game prints each level we ask for
 # ("Current forcePush level is 2") into qconsole.log; the menu reads it and writes jm_give.cfg, which the game runs a moment later.
 $SP_DESC = @{ 'forceHeal' = 'setForceHeal'; 'forceSpeed' = 'setForceSpeed'; 'forcePush' = 'setForcePush'; 'forcePull' = 'setForcePull'; 'forceMindTrick' = 'setMindTrick'; 'mindTrick' = 'setMindTrick'; 'forceJump' = 'setForceJump'; 'saberOffense' = 'setSaberOffense'; 'saberDefense' = 'setSaberDefense'; 'saberThrow' = 'setSaberThrow'; 'forceGrip' = 'setForceGrip'; 'forceLightning' = 'setForceLightning'; 'forceRage' = 'setForceRage'; 'forceProtect' = 'setForceProtect'; 'forceAbsorb' = 'setForceAbsorb'; 'forceDrain' = 'setForceDrain'; 'forceSight' = 'setForceSight' }
 # missions that start you with no weapons (info_player_start NOWEAPON): you keep your lightsaber anyway (Marcin)
@@ -381,9 +381,13 @@ function Use-MissionPurchases($map) {
     Write-Log ("mission loadout: {0}; force {1}" -f ($give -join '; '), (($lv.Keys | ForEach-Object { "$_ $($lv[$_])" }) -join ', '))
     @{ give = $give; ask = $ask; lv = $lv }
 }
-# jm_give.cfg: the gives plus a bought level wherever it is higher than what the game reported (none reported yet = the bought level)
+# jm_give.cfg: the gives plus every Force level, set exactly. Ania 2026-12-10: Heal was 2 in every mission. With Dismemberment on a
+# mission loads with cheats on (devmap), and the game then gives the player Heal, Grip, Mind Trick, Speed, Jump and Saber Throw at
+# level 2 (OpenJK wp_saber.cpp WP_InitForcePowers; her log: "Current forceHeal level is 2"). Only raising levels kept those, so every
+# level is now set to exactly what Use-MissionPurchases chose (the mission's tier level, or the bought level if higher). No mission
+# gives the player Force levels by itself when started on its own (CHANGELOG: a fresh start has every power at 0).
 function Write-GiveCfg($b, $seen) {
-    $c = @($b.give); foreach ($k in $b.lv.Keys) { if ($k -eq 'setSaberThrow' -or -not $seen.ContainsKey($k) -or $seen[$k] -lt $b.lv[$k]) { $c += "$k $($b.lv[$k])" } }   # Saber Throw is set exactly to the shop level (Ania 2026-12-08: it stayed at 3; with Dismemberment on, a level loads as a cheat level, which gives the player more Force)
+    $c = @($b.give); foreach ($k in $b.lv.Keys) { $c += "$k $($b.lv[$k])" }
     Set-Content -LiteralPath (Join-Path $GAME 'base\jm_give.cfg') -Value (($c -join "`r`n") + "`r`n") -Encoding ASCII
     $c
 }
@@ -1434,6 +1438,20 @@ function Set-AllyHealth($ents) {
     }
     if ($done) { Write-Log ("allies that fail the mission when they die, health x4: " + ($done -join ', ')) }
 }
+# Jumping enemies (Ania 2026-12-10, Chandrila: a stormtrooper appeared in the air, fell and died). Some of the game's Force users
+# are made to leap down from a ledge by a level script (behaviour BS_JUMP, e.g. t3_rift/jumpgoon2, the second enemy of that mission).
+# A soldier put on that spot makes the same leap and falls to his death. Those spots stay Force users, like mid-air spots.
+# Found with the game's files: t1_rail 1, t3_rift 2, t3_stamp 3 (kor1/kor2 have only Force users anyway).
+function Set-JumpMarks($ents, $map) {   # marks those spots with jm_jump (taken out again before the level is saved)
+    $l1 = [Text.Encoding]::GetEncoding(28591)
+    if (-not $script:jumpScripts) { $script:jumpScripts = @{}; foreach ($p in [JM]::Entries('scripts/')) { if ($p -notmatch '\.ibi$') { continue }; $t = $l1.GetString([JM]::Raw($p)); if ($t.IndexOf("BS_JUMP`0") -ge 0) { $script:jumpScripts[$p.Substring(8, $p.Length - 12).ToLower()] = $t.ToLower() } } }
+    $vals = @{}; foreach ($e in $ents) { foreach ($v in $e.Values) { $vals[([string]$v).Replace('\', '/').ToLower()] = 1 } }
+    $used = @($script:jumpScripts.Keys | Where-Object { $_.StartsWith("$map/") -or $vals.ContainsKey($_) })
+    foreach ($e in $ents) {
+        $nm = ([string]$e['NPC_targetname']).ToLower(); $ss = ([string]$e['spawnscript']).Replace('\', '/').ToLower()
+        foreach ($u in $used) { if (($ss -and $ss -eq $u) -or ($nm -and $script:jumpScripts[$u].Contains("$nm`0"))) { $e['jm_jump'] = $u } }
+    }
+}
 $HOLD_SCRIPTS = @('common/guard', 'common/cultist_reborn_no_react', 'kor1/no_react', 'kor2/no_react', 't1_rail/no_react', 't1_fatal/defendingguy', 't1_fatal/defendingguy2', 't1_sour/stay_here', 't1_sour/stay_put', 't1_surprise/new_tuskin_ambush_1', 't1_surprise/new_tuskin_ambush_2', 't1_surprise/new_tuskin_ambush_3', 't1_surprise/new_tuskin_ambush_4', 't1_surprise/new_tuskin_ambush_5', 't2_dpredicament/spawnhangartrooper', 't2_dpredicament/crouchinghangartrooper')   # the game's scripts that only hold an enemy in place
 function Build-MissionLevel($map, $side, $swapCutscenes) {
     $md = Join-Path $GAME 'base\maps'; New-Item -ItemType Directory -Force -Path $md | Out-Null
@@ -1446,25 +1464,50 @@ function Build-MissionLevel($map, $side, $swapCutscenes) {
     try { Set-AllyHealth $ents } catch { Write-Log "ally health: $_" }
     if ($swapCutscenes) { Set-LookAlikes $ents @($SWAP_NAME.Keys) }
     # who can be randomized, and their groups (spawned together = same name; else close together)
-    $cand = @(); $hooked = @{ force = 0; soldier = 0; droid = 0; none = 0 }; $drops = Get-KillZones $bytes $ents; $solid = Get-BspSolid $bytes
+    $cand = @(); $hooked = @{ force = 0; soldier = 0; droid = 0; none = 0 }; $drops = Get-KillZones $bytes $ents; $solid = Get-BspSolid $bytes; Set-JumpMarks $ents $map
     foreach ($e in $ents) {
         $k = Get-EnemyKind $e; if (-not $k) { continue }
         $e['jm_cat'] = $k.cat
         if ($k.swap) {
             $grp = $e['targetname']; if (-not $grp) { $o = @(($e['origin'] -split '\s+') | ForEach-Object { [double]$_ }); if ($o.Count -ge 3) { $grp = 'at ' + [Math]::Floor($o[0] / 1024) + ' ' + [Math]::Floor($o[1] / 1024) + ' ' + [Math]::Floor($o[2] / 512) } }
             $cliff = Test-NearDrop $e $drops; if ($k.rk -and $cliff) { $e['jm_cat'] = 'soldier'; continue }   # a flying trooper over a deadly fall stays as it is
-            $cand += @{ e = $e; g = $grp; cliff = $cliff; rk = $k.rk; air = ($k.cat -eq 'force' -and (Test-MidAir $solid $e)) }   # only the game's own Force users' spots are checked: they are the ones that jump in
+            $jmp = ($k.cat -eq 'force' -and [bool]$e['jm_jump'])
+            $cand += @{ e = $e; g = $grp; cliff = $cliff; rk = $k.rk; air = ($jmp -or ($k.cat -eq 'force' -and (Test-MidAir $solid $e))); jmp = $jmp }   # a jumping spot counts as a mid-air spot   # only the game's own Force users' spots are checked: they are the ones that jump in
         }
     }
     $r = $RAND[$side]; if (-not $r) { $cand = @() }; $allForce = $map -in $ALL_FORCE
-    $nF = $(if ($allForce) { $cand.Count } elseif ($st.morefu) { [Math]::Ceiling($cand.Count * 0.5) } else { [Math]::Ceiling($cand.Count * (Get-Random -Minimum 15 -Maximum 26) / 100.0) })   # without More Force users: 15-25% (Ania 2026-12-07: was 10-20%, +5)
+    $nF = $(if ($allForce) { $cand.Count } elseif ($st.morefu) { [Math]::Ceiling($cand.Count * 0.5) } else { [Math]::Ceiling($cand.Count * (Get-Random -Minimum 22 -Maximum 33) / 100.0) })   # without More Force users: 22-32% (Ania 2026-12-10: +7, was 15-25%; 2026-12-07: was 10-20%, +5)
     $grpMax = $(if ($st.morefu) { 99 } else { 2 })   # Settings > More Force users (Ania 2026-12-07): half of the swappable enemies, any number in a group (cliff edges still kept free)
-    $inGrp = @{}; $made = @{ force = 0; soldier = 0 }
-    $air = @($cand | Where-Object { $_.air -or $_.rk }); $made.air = @($cand | Where-Object { $_.air }).Count; $made.rk = @($cand | Where-Object { $_.rk }).Count
-    foreach ($c in @($air) + @(if ($cand.Count) { $cand | Where-Object { -not $_.air -and -not $_.rk } | Get-Random -Count $cand.Count })) {   # mid-air spots first: always Force users (they count toward the share)   # a level with no swappable enemies has none (Ania: a mission did not start)
+    # The order you meet enemies in, estimated by their distance from where you start (a level file has no play order). Ania 2026-12-10:
+    # no Force users for half of a mission, and two casters in one room.
+    $st0 = @($ents | Where-Object { $_['classname'] -eq 'info_player_start' } | Select-Object -First 1); $p0 = @(0, 0, 0)
+    if ($st0.Count -and $st0[0]['origin']) { $p0 = @(($st0[0]['origin'] -split '\s+') | ForEach-Object { [double]$_ }) }
+    foreach ($c in $cand) { $o = @(($c.e['origin'] -split '\s+') | ForEach-Object { [double]$_ }); $c.d = $(if ($o.Count -ge 3) { [Math]::Sqrt([Math]::Pow($o[0] - $p0[0], 2) + [Math]::Pow($o[1] - $p0[1], 2) + [Math]::Pow($o[2] - $p0[2], 2)) } else { 1e9 }) }
+    $cand = @($cand | Sort-Object { $_.d }); for ($i = 0; $i -lt $cand.Count; $i++) { $cand[$i].n = $i }
+    # 1) who becomes a Force user: mid-air spots and flying troopers always, then a random share (at most 2 per group, never by a cliff)
+    $inGrp = @{}; $made = @{ force = 0; soldier = 0; extra = 0 }
+    $made.air = @($cand | Where-Object { $_.air }).Count; $made.jmp = @($cand | Where-Object { $_.jmp }).Count; $made.rk = @($cand | Where-Object { $_.rk }).Count
+    foreach ($c in $cand) { if ($c.air -or $c.rk) { $c.f = $true; $inGrp[[string]$c.g] = [int]$inGrp[[string]$c.g] + 1; $made.force++ } }
+    if ($cand.Count) { foreach ($c in @($cand | Where-Object { -not $_.f } | Get-Random -Count $cand.Count)) { $g = [string]$c.g; if ($made.force -lt $nF -and ($allForce -or ([int]$inGrp[$g] -lt $grpMax -and -not $c.cliff))) { $c.f = $true; $inGrp[$g] = [int]$inGrp[$g] + 1; $made.force++ } } }   # a level with no swappable enemies has none (Ania: a mission did not start)
+    # 2) Ania 2026-12-10: at least one Force user in the first 30 enemies, and never 30 in a row without one, on top of the share
+    # (never by a cliff edge)
+    $last = -1
+    for ($i = 0; $i -lt $cand.Count; $i++) {
+        if ($cand[$i].f) { $last = $i; continue }
+        if ($i - $last -lt 30) { continue }
+        $ok = @($cand[($last + 1)..$i] | Where-Object { -not $_.cliff }); if (-not $ok.Count) { continue }
+        $c = $ok | Get-Random; $c.f = $true; $made.force++; $made.extra++; $last = $c.n
+    }
+    # 3) what each one is: 1 in 10 an elite, 1 in 4 a caster (no lightsaber), the rest lightsaber fighters. Ania 2026-12-10: two casters
+    # must be at least 6 enemies apart in that order, and never in the same group.
+    $lastCaster = -99; $casterGrp = @{}
+    foreach ($c in $cand) {
         $e = $c.e; $g = [string]$c.g
-        if ($c.air -and $side -eq 'Sith') { $made.force++; $e['jm_cat'] = 'force'; continue }   # with Sith the game's own Force user stays on a mid-air spot, as the game made it
-        if ($c.air -or $c.rk -or ($made.force -lt $nF -and ($allForce -or ([int]$inGrp[$g] -lt $grpMax -and -not $c.cliff)))) { $ty = $(if ((Get-Random -Maximum 10) -eq 0) { $r.elite | Get-Random } elseif ($r.caster -and (Get-Random -Maximum 4) -eq 0) { $r.caster | Get-Random } else { $r.force | Get-Random }); $inGrp[$g] = [int]$inGrp[$g] + 1; $made.force++; $e['jm_cat'] = 'force' }   # fifth list: 1 in 4 Force users without a lightsaber, the rest with one
+        if ($c.f -and $c.air -and $side -eq 'Sith') { $e['jm_cat'] = 'force'; if ($r.caster -contains $e['NPC_type']) { $lastCaster = $c.n; $casterGrp[$g] = 1 }; continue }   # with Sith the game's own Force user stays on a mid-air spot, as the game made it
+        if ($c.f) {
+            $canCast = $r.caster -and ($c.n - $lastCaster -ge 6) -and -not $casterGrp[$g]
+            $ty = $(if ((Get-Random -Maximum 10) -eq 0) { $r.elite | Get-Random } elseif ($canCast -and (Get-Random -Maximum 4) -eq 0) { $lastCaster = $c.n; $casterGrp[$g] = 1; $r.caster | Get-Random } else { $r.force | Get-Random }); $e['jm_cat'] = 'force'
+        }
         else { $ty = $r.soldier | Get-Random; $made.soldier++; $e['jm_cat'] = 'soldier' }
         $sf = [int]$e['spawnflags'] -band -bnot 15   # low flags only chose the type
         # Flag 16 means "drop to the floor" for soldiers but "hang from the ceiling until you're seen" for Force users (game code,
@@ -1477,9 +1520,11 @@ function Build-MissionLevel($map, $side, $swapCutscenes) {
         # "don't chase" (or "don't look"); a Force user put there now fights like the others.
         if ($e['jm_cat'] -eq 'force' -and $e['spawnscript'] -and $HOLD_SCRIPTS -contains $e['spawnscript'].ToLower()) { $e.Remove('spawnscript') }
     }
+    $fOrder = @($cand | Where-Object { $_.f } | ForEach-Object { $_.n }); $firstF = $(if ($fOrder.Count) { $fOrder[0] + 1 } else { '-' })
     # every enemy reports its death' (a script prints an invisible line the menu reads): its death script, or else the thing it fires when it dies
     $runners = @{}
     foreach ($e in $ents) {
+        if ($e.Contains('jm_jump')) { $e.Remove('jm_jump') }
         $cat = $e['jm_cat']; if (-not $cat) { continue }; $e.Remove('jm_cat')
         $setsDeath = $false; if ($e['spawnscript']) { try { $setsDeath = [Text.Encoding]::ASCII.GetString([JM]::Raw("scripts/$($e['spawnscript'].ToLower()).ibi")).Contains('SET_DEATHSCRIPT') } catch { } }   # a spawn script that sets its own death script would replace ours (the boss Kyle's does)
         if (-not $e['deathscript'] -and -not $setsDeath) { $e['deathscript'] = "jm_k$cat"; $hooked[$cat]++ }
@@ -1493,7 +1538,7 @@ function Build-MissionLevel($map, $side, $swapCutscenes) {
     # the new list goes at the end of the file; the header points to it
     Save-Level $map $bytes $ents
     Write-Log ("level ends sent to the Academy: $ends")
-    Write-Log ("mission level {0} ({1}): {2} enemies changed ({3} soldiers, {4} Force users, {10} of them on mid-air spots, {11} in place of flying troopers); death reports: {5} Force, {6} soldiers, {7} droids, {8} not counted{9}" -f $map, $side, $cand.Count, $made.soldier, $made.force, $hooked.force, $hooked.soldier, $hooked.droid, $hooked.none, $(if ($swapCutscenes) { '; cutscene swap on' }), $made.air, $made.rk)
+    Write-Log ("mission level {0} ({1}): {2} enemies changed ({3} soldiers, {4} Force users, {10} of them on mid-air spots ({14} where the level makes them jump), {11} in place of flying troopers); death reports: {5} Force, {6} soldiers, {7} droids, {8} not counted{9}; {12} Force users added so no 30 enemies in a row are without one; first Force user is enemy {13} from the start" -f $map, $side, $cand.Count, $made.soldier, $made.force, $hooked.force, $hooked.soldier, $hooked.droid, $hooked.none, $(if ($swapCutscenes) { '; cutscene swap on' }), $made.air, $made.rk, $made.extra, $firstF, $made.jmp)
 }
 # the secret duel's Sith Rosh: the game's bot list (from your install) plus our one entry, as a private copy
 $FFA_SIZE = @{ 'mp/ffa1' = 0; 'mp/ffa2' = 1; 'mp/ffa3' = 1; 'mp/ffa4' = 1; 'mp/ffa5' = 2 }   # map size from the level's bounds (Vjun Sentinel small ... Taspir 2 large)
