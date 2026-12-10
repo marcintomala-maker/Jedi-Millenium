@@ -1500,13 +1500,15 @@ function Build-MissionLevel($map, $side, $swapCutscenes) {
     }
     # 3) what each one is: 1 in 10 an elite, 1 in 4 a caster (no lightsaber), the rest lightsaber fighters. Ania 2026-12-10: two casters
     # must be at least 6 enemies apart in that order, and never in the same group.
-    $lastCaster = -99; $casterGrp = @{}
+    $lastCaster = -99; $casterGrp = @{}; $castAt = @()
+    # casters the game itself put on spots we keep (Sith, mid-air or jumping spots) count too, wherever they are in the order
+    $fixedCast = @($cand | Where-Object { $_.f -and $_.air -and $side -eq 'Sith' -and $r.caster -contains $_.e['NPC_type'] }); foreach ($c in $fixedCast) { $casterGrp[[string]$c.g] = 1 }
     foreach ($c in $cand) {
         $e = $c.e; $g = [string]$c.g
-        if ($c.f -and $c.air -and $side -eq 'Sith') { $e['jm_cat'] = 'force'; if ($r.caster -contains $e['NPC_type']) { $lastCaster = $c.n; $casterGrp[$g] = 1 }; continue }   # with Sith the game's own Force user stays on a mid-air spot, as the game made it
+        if ($c.f -and $c.air -and $side -eq 'Sith') { $e['jm_cat'] = 'force'; continue }   # with Sith the game's own Force user stays on a mid-air spot, as the game made it
         if ($c.f) {
-            $canCast = $r.caster -and ($c.n - $lastCaster -ge 6) -and -not $casterGrp[$g]
-            $ty = $(if ((Get-Random -Maximum 10) -eq 0) { $r.elite | Get-Random } elseif ($canCast -and (Get-Random -Maximum 4) -eq 0) { $lastCaster = $c.n; $casterGrp[$g] = 1; $r.caster | Get-Random } else { $r.force | Get-Random }); $e['jm_cat'] = 'force'
+            $n0 = $c.n; $canCast = $r.caster -and ($n0 - $lastCaster -ge 6) -and -not $casterGrp[$g] -and -not @($fixedCast | Where-Object { [Math]::Abs($_.n - $n0) -lt 6 }).Count
+            $ty = $(if ((Get-Random -Maximum 10) -eq 0) { $r.elite | Get-Random } elseif ($canCast -and (Get-Random -Maximum 4) -eq 0) { $lastCaster = $c.n; $casterGrp[$g] = 1; $castAt += $c.n + 1; $r.caster | Get-Random } else { $r.force | Get-Random }); $e['jm_cat'] = 'force'
         }
         else { $ty = $r.soldier | Get-Random; $made.soldier++; $e['jm_cat'] = 'soldier' }
         $sf = [int]$e['spawnflags'] -band -bnot 15   # low flags only chose the type
@@ -1538,7 +1540,7 @@ function Build-MissionLevel($map, $side, $swapCutscenes) {
     # the new list goes at the end of the file; the header points to it
     Save-Level $map $bytes $ents
     Write-Log ("level ends sent to the Academy: $ends")
-    Write-Log ("mission level {0} ({1}): {2} enemies changed ({3} soldiers, {4} Force users, {10} of them on mid-air spots ({14} where the level makes them jump), {11} in place of flying troopers); death reports: {5} Force, {6} soldiers, {7} droids, {8} not counted{9}; {12} Force users added so no 30 enemies in a row are without one; first Force user is enemy {13} from the start" -f $map, $side, $cand.Count, $made.soldier, $made.force, $hooked.force, $hooked.soldier, $hooked.droid, $hooked.none, $(if ($swapCutscenes) { '; cutscene swap on' }), $made.air, $made.rk, $made.extra, $firstF, $made.jmp)
+    Write-Log ("mission level {0} ({1}): {2} enemies changed ({3} soldiers, {4} Force users, {10} of them on mid-air spots ({14} where the level makes them jump), {11} in place of flying troopers); death reports: {5} Force, {6} soldiers, {7} droids, {8} not counted{9}; {12} Force users added so no 30 enemies in a row are without one; first Force user is enemy {13} from the start; casters at enemy {15}" -f $map, $side, $cand.Count, $made.soldier, $made.force, $hooked.force, $hooked.soldier, $hooked.droid, $hooked.none, $(if ($swapCutscenes) { '; cutscene swap on' }), $made.air, $made.rk, $made.extra, $firstF, $made.jmp, $(if ($castAt) { $castAt -join ' ' } else { '-' }))
 }
 # the secret duel's Sith Rosh: the game's bot list (from your install) plus our one entry, as a private copy
 $FFA_SIZE = @{ 'mp/ffa1' = 0; 'mp/ffa2' = 1; 'mp/ffa3' = 1; 'mp/ffa4' = 1; 'mp/ffa5' = 2 }   # map size from the level's bounds (Vjun Sentinel small ... Taspir 2 large)

@@ -6,7 +6,7 @@
 # - no helper keys (jm_*) left in the level
 # - mission Force levels: every power set exactly (jm_give.cfg)
 # Usage: powershell -ExecutionPolicy Bypass -File Tools\test_mission_levels.ps1 [-JA <GameData folder>] [-Runs 3]
-param([string]$JA = 'C:\Steam\steamapps\common\Jedi Academy\GameData', [int]$Runs = 3)
+param([string]$JA = 'C:\Steam\steamapps\common\Jedi Academy\GameData', [int]$Runs = 3, [string[]]$Maps, [string[]]$Sides = @('Sith', 'Republic'))
 $ErrorActionPreference = 'Stop'
 $repo = Split-Path -Parent $PSScriptRoot
 $src = Join-Path $repo 'Launcher\ps\menu.ps1'
@@ -23,8 +23,8 @@ foreach ($a in $ast.FindAll({ param($n) $n -is [Management.Automation.Language.A
 $st = @{ morefu = 0; realsaber = 0; limbs = 1; buy_f = '';  buy_w = 0; saber = 'single_1'; saber_color = 'green' }
 [JM]::Open((Join-Path $JA 'base'))
 $bad = 0
-foreach ($side in 'Sith', 'Republic') {
-    foreach ($map in $MISSIONS) {
+foreach ($side in $Sides) {
+    foreach ($map in $(if ($Maps) { $Maps } else { $MISSIONS })) {
         for ($run = 1; $run -le $Runs; $run++) {
             Build-MissionLevel $map $side $false
             $line = (Get-Content -LiteralPath $LOG | Where-Object { $_ -match "mission level $map " } | Select-Object -Last 1) -replace '^\[[^\]]*\] ', ''
@@ -35,11 +35,11 @@ foreach ($side in 'Sith', 'Republic') {
             $p0 = @(($ents | Where-Object { $_['classname'] -eq 'info_player_start' } | Select-Object -First 1)['origin'] -split '\s+' | ForEach-Object { [double]$_ })
             $mine = @($ents | Where-Object { $_['classname'] -eq 'NPC_spawner' -and $_['deathscript'] -in 'jm_kforce', 'jm_ksoldier' -or $_['NPC_target'] -in 'jm_kforce', 'jm_ksoldier' } | ForEach-Object { $o = @($_['origin'] -split '\s+' | ForEach-Object { [double]$_ }); @{ e = $_; d = [Math]::Sqrt([Math]::Pow($o[0] - $p0[0], 2) + [Math]::Pow($o[1] - $p0[1], 2) + [Math]::Pow($o[2] - $p0[2], 2)); f = ($_['deathscript'] -eq 'jm_kforce' -or $_['NPC_target'] -eq 'jm_kforce') } } | Sort-Object { $_.d })
             $gap = 0; $run0 = 0; foreach ($m in $mine) { if ($m.f) { $run0 = 0 } else { $run0++; $gap = [Math]::Max($gap, $run0) } }
-            $casters = @(); for ($i = 0; $i -lt $mine.Count; $i++) { if ($RAND[$side].caster -contains $mine[$i].e['NPC_type']) { $casters += $i } }
+            $casters = @(); for ($i = 0; $i -lt $mine.Count; $i++) { $ty = $mine[$i].e['NPC_type']; if ($ty -and $RAND[$side].caster -contains $ty) { $casters += $i } }
             $close = 0; for ($i = 1; $i -lt $casters.Count; $i++) { if ($casters[$i] - $casters[$i - 1] -lt 6) { $close++ } }
             $ok = ($left -eq 0 -and $close -eq 0 -and ($gap -lt 30 -or $map -in 'kor1', 'kor2'))
             if (-not $ok) { $bad++ }
-            "{0} {1} run {2}: {3} | longest run without a Force user {4}, casters {5} (too close {6}), helper keys left {7}" -f $(if ($ok) { 'OK ' } else { 'BAD' }), $side, $run, ($line -replace '^mission level ', ''), $gap, $casters.Count, $close, $left
+            "{0} {1} run {2}: {3} | longest run without a Force user {4}, casters {5} at {8} (too close {6}), helper keys left {7}" -f $(if ($ok) { 'OK ' } else { 'BAD' }), $side, $run, ($line -replace '^mission level ', ''), $gap, $casters.Count, $close, $left, (($casters | ForEach-Object { $_ + 1 }) -join ' ')
         }
     }
 }
