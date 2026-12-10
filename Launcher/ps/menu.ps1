@@ -115,6 +115,21 @@ $music = New-Object System.Windows.Media.MediaPlayer
 # Settings > Sound applies to this menu too (Ania 2026-12-08): effects from Sound effects, music from Music (the old fixed levels sit at the defaults 5 and 3)
 function Set-MenuVolumes { $sndClick.Volume = [Math]::Min(1.0, 0.064 * $st.vol); $sndHover.Volume = 0.04 * $st.vol;   # Ania 2026-12-09: button sounds 60% quieter (were 0.16 and 0.1)
     $music.Volume = [Math]::Min(1.0, 0.35 * $st.mvol / 3) }
+# End screen music (Ania 2026-12-10), Jedi Academy's own: a win plays the closing credits theme; a death or a failed mission plays
+# the game's short death music, then the dark Korriban music. The last track repeats; the menu music comes back on Continue.
+$END_MUSIC = @{ won = @('music/endcredits.mp3'); lost = @('music/death_music.mp3', 'music/kor_dark/korrib_dark_explore.mp3') }
+$endMus = New-Object System.Windows.Media.MediaPlayer; $script:endQueue = @()
+function Start-EndMusic($r) {
+    $q = $(if ($r.won) { $END_MUSIC.won } elseif ($r.lost) { $END_MUSIC.lost } else { @() })
+    if (-not $st.music -or -not $q) { if ($st.music) { $music.Play() }; return }   # quitting a match keeps the menu music
+    $script:endQueue = @($q | Where-Object { [JM]::Has($_) }); if (-not $script:endQueue) { $music.Play(); return }
+    Start-NextEndTrack
+}
+function Start-NextEndTrack {
+    $p = $script:endQueue[0]; if ($script:endQueue.Count -gt 1) { $script:endQueue = @($script:endQueue | Select-Object -Skip 1) }
+    try { $endMus.Open([Uri](Get-Cached $p)); $endMus.Volume = $music.Volume; $endMus.Play() } catch { Write-Log "no end music $p : $_" }
+}
+function Stop-EndMusic { $endMus.Stop(); $endMus.Close(); $script:endQueue = @(); if ($st.music) { $music.Play() } }
 try { $music.Open([Uri](Get-Cached 'music/yavin2/yavtemp2_explore.mp3')); Set-MenuVolumes; if ($st.music) { $music.Play() } } catch { Write-Log "no music: $_" }   # menu music: the Jedi temple's quiet music, calmer (Ania, fifth list)
 
 # ---------------------------------------------------------------- layout (600 x 1000 design units)
@@ -123,6 +138,21 @@ $DIFFS = @('Padawan', 'Jedi', 'Jedi Knight', 'Jedi Master')
 $MISSIONS = @('t1_fatal', 't1_rail', 't1_sour', 't1_surprise', 't2_dpred', 't2_rancor', 't2_rogue', 't2_wedge',
     't3_byss', 't3_hevil', 't3_rift', 't3_stamp', 'hoth2', 'hoth3', 'vjun1', 'vjun2', 'vjun3', 'taspir1', 'kor1', 'kor2', 't3_bounty', 't1_danger')
 $FFA = @('mp/ffa1', 'mp/ffa2', 'mp/ffa3', 'mp/ffa4', 'mp/ffa5')
+# Mission end screen objectives (Ania 2026-12-10). Each mission's objectives in story order, from a read-only scan of the game's
+# level scripts (every objective a script shows, succeeds or fails). Left out: the step counters the game swaps out as you play
+# (t1_fatal "last 4/3/2 bombs", t2_wedge bombs left, t3_bounty caches left), t1_danger's hint and t2_rancor's prisoner count.
+# The text itself is read from the player's install (strings/english/objectives.str), the same text the TAB screen shows.
+$OBJ_LIST = @{ t1_fatal = 'T1_FATAL_OBJ1,T1_FATAL_OBJ6'; t1_rail = 'T1_RAIL_OBJ1,T1_RAIL_OBJ2,T1_RAIL_OBJ3'; t1_sour = 'T1_SOUR_OBJ1,T1_SOUR_OBJ2,T1_SOUR_OBJ3,T1_SOUR_OBJ4'
+    t1_surprise = 'T1_SURPRISE_OBJ1,T1_SURPRISE_OBJ2,T1_SURPRISE_OBJ3'; t1_danger = 'T1_DANGER_OBJ1,T1_DANGER_OBJ2,T1_DANGER_OBJ3,T1_DANGER_OBJ4'
+    t2_dpred = 'T2_DPREDICAMENT_OBJ1,T2_DPREDICAMENT_OBJ2,T2_DPREDICAMENT_OBJ3,T2_DPREDICAMENT_OBJ4'; t2_rancor = 'T2_RANCOR_OBJ1,T2_RANCOR_OBJ2,T2_RANCOR_OBJ3,T2_RANCOR_OBJ6,T2_RANCOR_OBJ4'
+    t2_rogue = 'T2_ROGUE_OBJ1,T2_ROGUE_OBJ2'; t2_wedge = 'T2_WEDGE_OBJ1,T2_WEDGE_OBJ2,T2_WEDGE_OBJ3,T2_WEDGE_OBJ4,T2_WEDGE_OBJ5,T2_WEDGE_OBJ6,T2_WEDGE_OBJ7,T2_WEDGE_OBJ8'
+    t3_byss = 'T3_BYSS_OBJ1,T3_BYSS_OBJ2,T3_BYSS_OBJ3'; t3_hevil = 'T3_HEVIL_OBJ1,T3_HEVIL_OBJ2'; t3_rift = 'T3_RIFT_OBJ1,T3_RIFT_OBJ2,T3_RIFT_OBJ3'
+    t3_stamp = 'T3_STAMP_OBJ2,T3_STAMP_OBJ1,T3_STAMP_OBJ3,T3_STAMP_OBJ4'; t3_bounty = 'T3_BOUNTY_OBJ1,T3_BOUNTY_OBJ2,T3_BOUNTY_OBJ9'
+    hoth2 = 'HOTH2_OBJ1,HOTH2_OBJ2'; hoth3 = 'HOTH3_OBJ1'; vjun1 = 'VJUN1_OBJ1,VJUN1_OBJ2'; vjun2 = 'VJUN2_OBJ1'; vjun3 = 'VJUN3_OBJ1'
+    taspir1 = 'TASPIR1_OBJ1,TASPIR1_OBJ2,TASPIR1_OBJ4'; kor1 = 'KOR1_OBJ1,KOR1_OBJ2'; kor2 = 'KOR2_OBJ1,KOR2_OBJ2'; yavin2 = 'YAVIN2_OBJ1' }
+# The hidden note a finished or failed objective writes carries its place in this list. Only ever add at the end (old script copies keep their numbers).
+$OBJ_IDS = @(foreach ($k in 't1_fatal', 't1_rail', 't1_sour', 't1_surprise', 't1_danger', 't2_dpred', 't2_rancor', 't2_rogue', 't2_wedge', 't3_byss', 't3_hevil', 't3_rift', 't3_stamp', 't3_bounty', 'hoth2', 'hoth3', 'vjun1', 'vjun2', 'vjun3', 'taspir1', 'kor1', 'kor2', 'yavin2') { $OBJ_LIST[$k].Split(',') })
+$OBJ_FOLDER = @{ t2_dpred = 't2_dpredicament' }   # the level whose scripts sit in a folder with another name
 $DUEL = 1..10 | ForEach-Object { "mp/duel$_" }
 # exact names from the game's botfiles/bots.txt (all multiplayer bots)
 $BOTS = @{ Sith = @('Reborn', 'New Reborn', 'Reborn Master', 'Reborn Twin', 'Tavion', 'Desann', 'Alora', 'Cultist', 'Shadowtrooper', 'Baron Durago'); Republic = @('Jedi', 'Jedi Trainer', 'Kyle Katarn', 'Luke Skywalker', 'Rosh Penin', 'Jan Ors', 'Morgan Katarn', 'Baron Durago') }
@@ -758,18 +788,68 @@ function Build-End($r) {
         $g.DrawImage($sm, -20, -20, $SW + 40, $SH + 40); $sm.Dispose()
     } else { $g.DrawImage($img.bg, 0, -125, 1000, 1000); [JM]::Draw($g, $img.stars, 0, 0, 2000, 1000, 0.55) }
     $g.FillRectangle((New-Object Drawing.SolidBrush ($C::FromArgb(165, 0, 0, 8))), 0, 0, $SW, $SH)
-    $g.DrawLine((New-Object Drawing.Pen ($C::FromArgb(150, $r.color)), 2), 120, 250, 880, 250)
-    $px = 72; while ($px -gt 30 -and $hope.Width($r.title, $px / $hope.pt) -gt 940) { $px -= 4 }   # long titles get smaller
-    Draw-Label $g $hope 0 (156 - $px / 2) $SW $r.title $px $r.color
-    $y = 290; $sc = 30 / $ergo.pt
-    foreach ($row in $r.rows) {
-        $tw = $ergo.Width($row.t, $sc); $x = ($SW - $tw - $(if ($row.money) { 48 } else { 0 })) / 2
-        if ($row.money) { Draw-Icon $g $img.money $x ($y + 2) 38; $x += 48 }
-        $ergo.Text($g, $x, $y, $row.t, $sc, $row.c, 1, $true); $y += 58
-    }
-    Draw-Frame $g 400 640 200 56 $img.big $GOLD 2 1; Draw-Label $g $hope 400 652 200 'CONTINUE' 30 $GOLD
-    $g.Dispose(); $b
+    $g.Dispose(); $script:endItems = @(Get-EndItems $r); $script:endT0 = [datetime]::Now; $script:endDone = $false; $b
 }
+# Ania 2026-12-10: the end screen's texts come one by one (title, kills, time, each objective, then its DONE / FAILED, money,
+# CONTINUE). Each line is drawn once into a small picture; the window fades and slides them in. A click or key during it shows
+# everything at once; the next one continues.
+function New-TextPic($f, $text, $px, $col) {
+    $sc = $px / $f.pt; $w = [int][Math]::Ceiling($f.Width($text, $sc)) + 12; $h = [int][Math]::Ceiling($px * 1.9) + 6
+    $b = New-Object Drawing.Bitmap ([Math]::Max(1, $w)), $h; $g = [Drawing.Graphics]::FromImage($b); $f.Text($g, 2, 2, $text, $sc, $col, 1, $true); $g.Dispose(); $b
+}
+function Get-FitPx($f, $text, $px, $maxW, $minPx) { while ($px -gt $minPx -and $f.Width($text, $px / $f.pt) -gt $maxW) { $px -= 1 }; $px }
+function Get-EndItems($r) {
+    $objs = @($r.rows | Where-Object { $_.obj }); $mis = $objs.Count -gt 0
+    $plain = @($r.rows | Where-Object { -not $_.obj -and -not $_.head }).Count
+    # where things go: missions with objectives are packed tighter
+    $titleY = $(if ($mis) { 100 } else { 156 }); $ruleY = $(if ($mis) { 168 } else { 250 }); $y = $(if ($mis) { 186 } else { 290 })
+    $step = $(if ($objs.Count -gt 5) { 36 } elseif ($mis) { 40 } else { 58 });   # many objectives: the other lines move closer
+    $rowPx = $(if ($mis) { 26 } else { 30 })
+    $objStep = 34; if ($mis) { $free = 628 - $y - $plain * $step - 52; $objStep = [Math]::Max(26, [Math]::Min(34, [Math]::Floor($free / $objs.Count))) }   # 26: text stays 16 px (smaller letters spaced badly, test 2026-12-10)
+    $objPx = [Math]::Min(20, [Math]::Floor($objStep * 0.62))
+    $t = 0.15; $items = @(); $lastObj = $false
+    $px = Get-FitPx $hope $r.title 72 940 30   # long titles get smaller
+    $items += @{ k = 'title'; pic = (New-TextPic $hope $r.title $px $r.color); cx = $SW / 2; y = $titleY - $px / 2; t = $t }; $t += 0.45
+    $items += @{ k = 'rule'; y = $ruleY; c = $r.color; t = $t }; $t += 0.35
+    foreach ($row in $r.rows) {   # in their order: kills, time, objectives, bonus, money
+        if ($row.head) { $y += 6; $items += @{ k = 'line'; pic = (New-TextPic $hope $row.t 18 $GREY); cx = $SW / 2; y = $y; t = $t }; $y += 34; $t += 0.4; continue }
+        if ($row.obj) {
+            $txt = $row.t; $op = Get-FitPx $ergo $txt $objPx 600 15
+            while ($ergo.Width($txt, $op / $ergo.pt) -gt 600 -and $txt.Length -gt 4) { $txt = $txt.Substring(0, $txt.Length - 4).TrimEnd() + '...' }   # still too long: cut
+            $q = $row.s -eq '???'
+            $items += @{ k = 'line'; pic = (New-TextPic $ergo $txt $op $(if ($q) { $C::FromArgb(130, 130, 140) } else { $WHITE })); x = 130; y = $y; t = $t }
+            if (-not $q) { $sc = $(if ($row.s -eq 'DONE') { $C::FromArgb(120, 220, 120) } else { $RED2 }); $items += @{ k = 'stamp'; pic = (New-TextPic $hope $row.s ([Math]::Max(15, $objPx)) $sc); rx = 870; y = $y - 2; t = $t + 0.35; snd = $true } }
+            $y += $objStep; $t += 0.6; $lastObj = $true; continue
+        }
+        if ($lastObj) { $y += 12; $lastObj = $false }
+        $pic = New-TextPic $ergo $row.t $rowPx $row.c
+        if ($row.money) { $ic = $(if ($rowPx -ge 30) { 38 } else { 32 }); $items += @{ k = 'line'; pic = $pic; cx = $SW / 2 + ($ic + 10) / 2; y = $y; t = $t; icon = $ic } }
+        else { $items += @{ k = 'line'; pic = $pic; cx = $SW / 2; y = $y; t = $t } }
+        $y += $step; $t += 0.45
+    }
+    $bb = New-Object Drawing.Bitmap 212, 68; $g = [Drawing.Graphics]::FromImage($bb); Draw-Frame $g 6 6 200 56 $img.big $GOLD 2 1; Draw-Label $g $hope 6 18 200 'CONTINUE' 30 $GOLD; $g.Dispose()
+    $items += @{ k = 'line'; pic = $bb; x = 394; y = 634; t = $t + 0.2 }
+    $items
+}
+# one frame of the end screen; $all: everything fully shown (used once at the end to bake the final picture)
+function Draw-EndItems($g, $all = $false) {
+    $now = ([datetime]::Now - $script:endT0).TotalSeconds; $done = $true
+    foreach ($it in $script:endItems) {
+        $e = $(if ($all) { 1.0 } else { [Math]::Max(0.0, [Math]::Min(1.0, ($now - $it.t) / 0.35)) }); if ($e -lt 1) { $done = $false }; if ($e -le 0) { continue }
+        $ez = 1 - [Math]::Pow(1 - $e, 3)
+        if ($it.snd -and -not $it.played -and -not $all) { $it.played = $true; $sndHover.Fire() }
+        if ($it.k -eq 'rule') { $hw = 380 * $ez; $g.DrawLine((New-Object Drawing.Pen ($C::FromArgb([int](150 * $e), $it.c)), 2), [float]($SW / 2 - $hw), [float]$it.y, [float]($SW / 2 + $hw), [float]$it.y); continue }
+        $p = $it.pic; $k = 1.0; $dy = 0
+        if ($it.k -eq 'title') { $k = 1.18 - 0.18 * $ez } elseif ($it.k -eq 'stamp') { $k = 1.7 - 0.7 * $ez } else { $dy = 14 * (1 - $ez) }
+        $w = $p.Width * $k; $h = $p.Height * $k
+        $x = $(if ($null -ne $it.cx) { $it.cx - $w / 2 } elseif ($null -ne $it.rx) { $it.rx - $p.Width / 2 - $w / 2 } else { $it.x })   # rx: right edge (the stamp grows around its middle)
+        $y = $it.y + $dy - ($h - $p.Height) / 2
+        if ($it.icon) { Draw-Icon $g $img.money ($x - $it.icon - 10) ($y + 2) $it.icon $e }
+        [JM]::Draw($g, $p, $x, $y, $w, $h, $e)
+    }
+    $done
+}
+function Skip-EndAnim { $script:endT0 = [datetime]::Now.AddSeconds(-600); foreach ($it in $script:endItems) { $it.played = $true } }   # everything at once, without a burst of sounds
 
 # ---------------------------------------------------------------- arena briefing (4:3, before Free / Duel Arena)
 # Same look as the in-game mission briefing (the game's mission-choice screen parts), drawn by the menu: arenas run in
@@ -815,6 +895,7 @@ $script:Z = [Math]::Min(1.0, ($wa.Height - 60) / $LH)
 $script:view = 'menu'; $script:btns = $buttons; $script:VW = $LW; $script:VH = $LH; $script:shopBmp = $null
 # the main menu is portrait; the shop switches the window to 4:3
 function Set-View($v) {
+    if ($script:view -eq 'end' -and $v -ne 'end') { Stop-EndMusic }
     $script:view = $v; $script:hover = $null; $script:note = $null
     if ($v -eq 'end') { $script:VW = $SW; $script:VH = $SH; $script:btns = @(@{ id = 'continue'; r = @(400, 640, 200, 56) }); $script:endBmp = Build-End $script:result; $script:Z = [Math]::Min(1.0, [Math]::Min(($wa.Height - 60) / $SH, ($wa.Width - 40) / $SW)) }
     elseif ($v -eq 'brief') { $script:VW = $SW; $script:VH = $SH; $script:btns = @(@{ id = 'go'; r = @(0, 0, $SW, $SH) }); $script:briefBmp = Build-ArenaBrief $script:pick.mode $script:pick.map; $script:Z = [Math]::Min(1.0, [Math]::Min(($wa.Height - 60) / $SH, ($wa.Width - 40) / $SW)) }
@@ -836,7 +917,7 @@ try { $form.Icon = [Drawing.Icon]::ExtractAssociatedIcon((Join-Path $GAME 'jasp.
 function Draw-HoverLayer($g) {
     if ($script:view -eq 'set' -and $script:hover) { $tip = Get-SetTip $script:hover.id; if ($tip) { $yy = 690; foreach ($tl in $tip) { $ergo.Text($g, 268, $yy, $tl, 15 / $ergo.pt, $C::FromArgb(255, 235, 200), 1, $true); $yy += 24 } } }
     if ($script:view -eq 'shop' -and $script:hover -and $script:hover.id -match '^f(\d+)-(\d)$') { Draw-Circle $g ([int]$Matches[1]) ([int]$Matches[2]) $true }   # level circles: the game's own button glow (Ania)
-    elseif ($script:hover) { $r = $script:hover.r; $g.DrawRectangle((New-Object Drawing.Pen ($C::FromArgb(200, 255, 255, 255)), 2), $r[0] - 2, $r[1] - 2, $r[2] + 4, $r[3] + 4) }
+    elseif ($script:hover -and ($script:view -ne 'end' -or $script:endDone)) { $r = $script:hover.r; $g.DrawRectangle((New-Object Drawing.Pen ($C::FromArgb(200, 255, 255, 255)), 2), $r[0] - 2, $r[1] - 2, $r[2] + 4, $r[3] + 4) }
     if ($script:view -eq 'menu' -and $script:hover) { $tip = Get-MenuTip $script:hover.id; if ($tip) { Draw-Tip $g $tip $script:hover.r } }   # main menu: a small box under the button (Ania: tips were missing there)
 }
 $form.Add_Paint({
@@ -849,6 +930,9 @@ $form.Add_Paint({
             foreach ($k in 4, 2, 1) { $g.FillEllipse((New-Object Drawing.SolidBrush ($C::FromArgb([int](60 / $k * $a), $col))), [float]($p.x * $kx - $p.r * $k), [float]($p.y * $ky - $p.r * $k), [float]($p.r * $k * 2), [float]($p.r * $k * 2)) }
         }
         if ($script:view -eq 'cred') { Draw-Credits $g }
+        if ($script:view -eq 'end' -and -not $script:endDone) {
+            if (Draw-EndItems $g) { $gb = [Drawing.Graphics]::FromImage($script:endBmp); $gb.InterpolationMode = 'HighQualityBilinear'; [void](Draw-EndItems $gb $true); $gb.Dispose(); $script:endDone = $true }   # all shown: keep the final picture
+        }
         Draw-HoverLayer $g
         if ($script:note -and [datetime]::Now -lt $script:noteUntil) {
             $y0 = $script:VH / 2 - 120
@@ -1251,7 +1335,44 @@ function Set-FailReports {
         if ($last -eq 0) { continue }; $out.AddRange([byte[]]$b[$last..($b.Length - 1)])
         New-Item -ItemType Directory -Force -Path (Split-Path $dst) | Out-Null; [IO.File]::WriteAllBytes($dst, $out.ToArray())
     }
-}function Remove-LevelCopies { $md = Join-Path $GAME 'base\maps'; foreach ($m in $MISSIONS + @('yavin1', 'yavin1b', 'academy1', 'yavin2')) { $p = Join-Path $md "$m.bsp"; if (Test-Path -LiteralPath $p) { Remove-Item -LiteralPath $p -Force } } }   # only ever our copies
+}
+# Objectives for the end screen (Ania 2026-12-10): private copies of the level's scripts print an invisible line just before the
+# game marks an objective done or failed (like Set-FailReports): "^7^5^<3 done / 4 failed>^<number in OBJ_IDS, two digits>".
+# Only the scripts of the level being played. Lines printed while a cutscene runs don't reach the log (developer is off then,
+# see Set-QuietSkip), so End-Game also fills gaps: an objective before one that was done counts as done.
+function Set-ObjectiveReports($map) {
+    $l1 = [Text.Encoding]::GetEncoding(28591); $folder = $(if ($OBJ_FOLDER[$map]) { $OBJ_FOLDER[$map] } else { $map }); $n = 0
+    foreach ($e in [JM]::Entries("scripts/$folder/")) {
+        if ($e -notmatch '\.ibi$') { continue }
+        $dst = Join-Path $GAME ('base\' + $e.Replace('/', '\'))
+        $b = $(if (Test-Path -LiteralPath $dst) { [IO.File]::ReadAllBytes($dst) } else { [JM]::Raw($e) })   # e.g. a quiet-skip or fail-report copy
+        $s = $l1.GetString($b); if ($s.IndexOf("SET_OBJECTIVE_") -lt 0 -or $s.Contains('!^7^5^')) { continue }   # nothing to do, or already done
+        $out = New-Object Collections.Generic.List[byte]; $last = 0; $hits = 0
+        foreach ($m in [regex]::Matches($s, "SET_OBJECTIVE_(SUCCEEDED|FAILED)`0")) {
+            $p = $m.Index - 17; if ($p -lt 8 -or [BitConverter]::ToInt32($b, $p) -ne 26) { continue }   # a "set" block (id 26): id, count, flag, then the command as its first string
+            $q = $m.Index + $m.Length; if ($q + 8 -gt $b.Length -or [BitConverter]::ToInt32($b, $q) -ne 4) { continue }
+            $sz = [BitConverter]::ToInt32($b, $q + 4); $name = $l1.GetString($b, $q + 8, $sz - 1); $id = [Array]::IndexOf($OBJ_IDS, $name); if ($id -lt 0) { continue }
+            $k = $(if ($m.Groups[1].Value -eq 'SUCCEEDED') { 3 } else { 4 })
+            $mark = [Text.Encoding]::ASCII.GetBytes("!^7^5^$k^$([Math]::Floor($id / 10))^$($id % 10)`0")
+            $pb = New-Object IO.MemoryStream; $bw = New-Object IO.BinaryWriter($pb); $bw.Write([int]29); $bw.Write([int]1); $bw.Write([byte]0); $bw.Write([int]4); $bw.Write([int]$mark.Length); $bw.Write($mark); $bw.Flush()   # an ICARUS print block
+            $out.AddRange([byte[]]$b[$last..($p - 1)]); $out.AddRange($pb.ToArray()); $last = $p; $hits++
+        }
+        if (-not $hits) { continue }; $out.AddRange([byte[]]$b[$last..($b.Length - 1)]); $n += $hits
+        New-Item -ItemType Directory -Force -Path (Split-Path $dst) | Out-Null; [IO.File]::WriteAllBytes($dst, $out.ToArray())
+    }
+    Write-Log "objective notes: $n in $folder"
+}
+# the objective texts, as the TAB screen shows them (from the player's install)
+function Get-ObjectiveTexts {
+    if (-not $script:objText) {
+        $script:objText = @{}
+        try { $t = [Text.Encoding]::GetEncoding(28591).GetString([JM]::Raw('strings/english/objectives.str'))
+            foreach ($m in [regex]::Matches($t, 'REFERENCE\s+(\w+)\s+LANG_ENGLISH\s+"([^"]*)"')) { $script:objText[$m.Groups[1].Value] = (($m.Groups[2].Value -replace '\\n', ' ') -replace '\s+', ' ').Trim() } }
+        catch { Write-Log "objective texts: $_" }
+    }
+    $script:objText
+}
+function Remove-LevelCopies { $md = Join-Path $GAME 'base\maps'; foreach ($m in $MISSIONS + @('yavin1', 'yavin1b', 'academy1', 'yavin2')) { $p = Join-Path $md "$m.bsp"; if (Test-Path -LiteralPath $p) { Remove-Item -LiteralPath $p -Force } } }   # only ever our copies
 # Write a private copy of a level whose "end of level" goes to another level (nothing else changes)
 function Set-LevelEnd($map, $next, $swap = $false) {
     $md = Join-Path $GAME 'base\maps'; New-Item -ItemType Directory -Force -Path $md | Out-Null
@@ -1580,6 +1701,7 @@ function Start-Mode($mode) {
         $sl = @(); try { $sl = @(Set-QuietSkip) } catch { Write-Log "quiet skip: $_" }
         try { Set-DarkPath ($mode -eq 'mission' -and $side -eq 'Republic') $sl } catch { Write-Log "dark side ending: $_" }
         try { Set-FailReports } catch { Write-Log "fail reports: $_" }
+        if ($mode -eq 'mission') { try { Set-ObjectiveReports $map } catch { Write-Log "objective notes: $_" } }   # after the other script copies: it adds to them
         try { Write-FailMenu } catch { Write-Log "fail screen: $_" }
         try { Write-PauseMenus } catch { Write-Log "pause screen: $_" }
         if ($mode -eq 'mission') { Build-MissionLevel $map $side ($side -eq 'Republic') } else { Build-Tutorial ($side -eq 'Republic') }
@@ -1698,6 +1820,9 @@ function Watch-Game {
         if (-not $gm.endAt -and $gm.mode -eq 'tutorial' -and $t -match '(?m)^Server:\s*academy2') { $gm.won = $true; $gm.endAt = [datetime]::Now; Write-Log 'tutorial finished' }
         if ($gm.mode -eq 'mission') {
             # deaths our level copy reports (invisible center lines), and the player's own death (the game switches to its "death" music)
+            if (-not $gm.obj) { $gm.obj = @{} }
+            foreach ($m in [regex]::Matches($t, 'cp "\^7\^5\^([34])\^(\d)\^(\d)')) { $i = 10 * [int]$m.Groups[2].Value + [int]$m.Groups[3].Value; if ($i -lt $OBJ_IDS.Count) { $o = $OBJ_IDS[$i]; if ($gm.obj[$o] -ne 'failed') { $gm.obj[$o] = $(if ($m.Groups[1].Value -eq '3') { 'done' } else { 'failed' }) }; Write-Log "objective $o $($gm.obj[$o])" } }   # Set-ObjectiveReports
+            if (-not $gm.mapAt -and $t -match "(?m)^Server:\s*$([regex]::Escape($gm.map))\s*$") { $gm.mapAt = [datetime]::Now }   # the level is loading: the mission time starts
             foreach ($m in [regex]::Matches($t, 'cp "\^(\d)\^(\d)\^\d"')) { switch ($m.Groups[1].Value + $m.Groups[2].Value) { '12' { $gm.kf++ } '23' { $gm.ks++ } '34' { $gm.kd++ } '78' { $gm.failed = $true; Write-Log 'mission failed (objective)' } } }
             if (-not $gm.endAt -and -not $gm.won -and $t -match 'cs \d+ "death"') { $gm.died = $true; $gm.endAt = [datetime]::Now.AddSeconds(3); Write-Log 'player died (one life)' }
         }
@@ -1706,6 +1831,7 @@ function Watch-Game {
             if ($gm.lvSeen.Count -ge $gm.buy.ask.Count -and -not $gm.gave) { $gm.gave = $true; $c = Write-GiveCfg $gm.buy $gm.lvSeen; Write-Log ("mission levels before: {0}; giving: {1}" -f (($gm.lvSeen.Keys | ForEach-Object { "$_ $($gm.lvSeen[$_])" }) -join ', '), ($c -join '; ')) }
         }
     }
+    if (($gm.endAt -or $gm.p.HasExited) -and -not $gm.stopAt) { $gm.stopAt = [datetime]::Now }   # the mission time ends
     if ($gm.endAt -and [datetime]::Now -gt $gm.endAt -and -not $gm.p.HasExited) { if ($gm.mode -eq 'mission') { Save-ScreenShot }; $gm.p.Kill() }
     if ($gm.p.HasExited) { End-Game }
 }
@@ -1724,6 +1850,10 @@ function End-Game {
         $st.k_force += $gm.kf; $st.k_soldier += $gm.ks; $st.k_droid += $gm.kd; $gm.kills = $gm.kf + $gm.ks + $gm.kd
         if ($gm.won) { $earn += 1000; $st.w_mission++; $title = 'MISSION CLEARED'; $tc = $GOLD } elseif ($gm.failed) { $title = 'YOU FAILED'; $tc = $RED2 } elseif ($gm.died) { $title = 'YOU DIED'; $tc = $RED2 } else { $title = 'MISSION OVER'; $tc = $WHITE }
         $rows += @{ t = ("Force users {0}   Soldiers {1}   Droids {2}" -f $gm.kf, $gm.ks, $gm.kd); c = $WHITE }
+        # Ania 2026-12-10: mission time and the objectives, one by one on the end screen
+        $from = $(if ($gm.mapAt) { $gm.mapAt } else { $gm.started }); $to = $(if ($gm.stopAt) { $gm.stopAt } else { [datetime]::Now }); $sec = [int][Math]::Max(0, ($to - $from).TotalSeconds)
+        $rows += @{ t = $(if ($sec -ge 3600) { 'Mission time {0}:{1:00}:{2:00}' -f [Math]::Floor($sec / 3600), [Math]::Floor($sec / 60 % 60), ($sec % 60) } else { 'Mission time {0}:{1:00}' -f [Math]::Floor($sec / 60), ($sec % 60) }); c = $WHITE }
+        $ol = @(Get-EndObjectives $gm); if ($ol.Count) { $rows += @{ head = $true; t = 'OBJECTIVES'; c = $GREY }; $rows += $ol }
     } elseif ($gm.mode -eq 'tutorial') {
         if ($gm.won) { $title = 'TRAINING COMPLETE'; $tc = $GOLD } else { $title = 'TRAINING OVER'; $tc = $WHITE }
     }
@@ -1736,11 +1866,30 @@ function End-Game {
     $rows += @{ t = [string]::Format([Globalization.CultureInfo]::InvariantCulture, 'Total {0:N0}', $st.credits); c = $GOLD; money = $true }
     # the match's last screenshot (our rules take one when the arena ends)
     $shot = Get-ChildItem -LiteralPath (Join-Path $GAME 'base\screenshots') -Filter *.jpg -ErrorAction SilentlyContinue | Where-Object { $_.LastWriteTime -gt $gm.started } | Sort-Object LastWriteTime | Select-Object -Last 1
-    $script:result = @{ title = $title; color = $tc; rows = $rows; shot = $(if ($shot) { $shot.FullName }) }
+    $script:result = @{ title = $title; color = $tc; rows = $rows; shot = $(if ($shot) { $shot.FullName }); won = [bool]$gm.won; lost = [bool]($gm.died -or $gm.failed) }
     Save-Stats; Write-Log ("game over mode={0} map={1} kills={2} won={3} earned={4}" -f $gm.mode, $gm.map, $gm.kills, $gm.won, $earn)
     $script:menuBmp = Build-Menu
     Set-View 'end'
-    $form.Show(); [void][JM]::ShowWindow($form.Handle, 5); $form.Activate(); if ($st.music) { $music.Play() }
+    $form.Show(); [void][JM]::ShowWindow($form.Handle, 5); $form.Activate(); Start-EndMusic $script:result
+}
+# Objectives for the end screen, in the mission's story order: DONE, FAILED, or ??? (not reached yet).
+# A win: everything is DONE. Otherwise: what the game marked done is DONE, and so is anything before it (the notes of objectives
+# done during a cutscene don't reach the log); the first objective that isn't done is FAILED, and everything after it is ???.
+# Done and failed come from the hidden notes (Set-ObjectiveReports). Several missions never mark some objectives done at all.
+function Get-EndObjectives($gm) {
+    $names = $(if ($OBJ_LIST[$gm.map]) { $OBJ_LIST[$gm.map].Split(',') } else { @() }); if (-not $names) { return }
+    $tx = Get-ObjectiveTexts; $ev = $(if ($gm.obj) { $gm.obj } else { @{} })
+    $lastDone = -1; for ($i = 0; $i -lt $names.Count; $i++) { if ($ev[$names[$i]] -eq 'done') { $lastDone = $i } }
+    $stop = $false
+    for ($i = 0; $i -lt $names.Count; $i++) {
+        $n = $names[$i]; $t = $tx[$n]; if (-not $t) { continue }   # no text in this install: left out rather than an empty line
+        if ($gm.won) { $s = $(if ($ev[$n] -eq 'failed') { 'FAILED' } else { 'DONE' }) }
+        elseif ($ev[$n] -eq 'failed') { $s = 'FAILED'; $stop = $true }
+        elseif ($ev[$n] -eq 'done' -or $i -lt $lastDone) { $s = 'DONE' }
+        elseif (-not $stop) { $s = 'FAILED'; $stop = $true }
+        else { $s = '???' }
+        @{ obj = $true; t = $(if ($s -eq '???') { '???' } else { $t }); s = $s }
+    }
 }
 
 # arena map (and secret duel) are picked before the briefing, so the briefing shows the right place
@@ -1758,6 +1907,7 @@ function Start-Brief { $m = $script:pick.mode; Set-View 'menu'; try { Start-Mode
 $form.Add_MouseClick({
         $ev = $_
         if ($script:keyWait) { $mb = @{ Left = 'MOUSE1'; Right = 'MOUSE2'; Middle = 'MOUSE3'; XButton1 = 'MOUSE4'; XButton2 = 'MOUSE5' }[[string]$ev.Button]; $sndClick.Fire(); Set-WaitedKey $mb; return }   # Settings: a key box waits for a key or mouse button
+        if ($script:view -eq 'end' -and -not $script:endDone) { Skip-EndAnim; return }   # a click while the end screen is still coming shows it all
         $b = Find-Button $ev; if (-not $b) { return }; $sndClick.Fire()
         if ($script:view -eq 'end') { Set-View 'menu'; return }
         if ($script:view -eq 'brief') { Start-Brief; return }
@@ -1784,13 +1934,14 @@ $form.Add_MouseClick({
     })
 $form.KeyPreview = $true
 $form.Add_MouseWheel({ if ($script:keyWait) { Set-WaitedKey $(if ($_.Delta -gt 0) { 'MWHEELUP' } else { 'MWHEELDOWN' }) } elseif ($script:view -eq 'cred') { $script:credY = [Math]::Max(-40, [Math]::Min($script:credMax, $script:credY - $_.Delta / 120 * 80)) } })   # credits: the wheel scrolls
-$form.Add_KeyDown({ if ($script:keyWait) { if ($_.KeyCode -eq 'Escape') { $script:keyWait = $null; $script:setBmp = Build-Settings; $form.Invalidate() } else { $k = Get-GameKey $_.KeyCode; if ($k) { Set-WaitedKey $k } }; $_.SuppressKeyPress = $true; return }; if ($script:view -eq 'brief') { if ($_.KeyCode -eq 'Escape') { $sndClick.Fire(); $script:pick = $null; Set-View 'menu' } elseif ($_.KeyCode -in 'Return', 'Space') { $sndClick.Fire(); Start-Brief }; return }; if ($_.KeyCode -in 'Escape', 'Return', 'Space' -and $script:view -eq 'end') { $sndClick.Fire(); Set-View 'menu'; return }; if ($_.KeyCode -eq 'Escape' -and $script:view -in 'shop', 'char', 'set', 'cred') { $sndClick.Fire(); Set-View 'menu' } })
+$form.Add_KeyDown({ if ($script:keyWait) { if ($_.KeyCode -eq 'Escape') { $script:keyWait = $null; $script:setBmp = Build-Settings; $form.Invalidate() } else { $k = Get-GameKey $_.KeyCode; if ($k) { Set-WaitedKey $k } }; $_.SuppressKeyPress = $true; return }; if ($script:view -eq 'brief') { if ($_.KeyCode -eq 'Escape') { $sndClick.Fire(); $script:pick = $null; Set-View 'menu' } elseif ($_.KeyCode -in 'Return', 'Space') { $sndClick.Fire(); Start-Brief }; return }; if ($_.KeyCode -in 'Escape', 'Return', 'Space' -and $script:view -eq 'end') { if (-not $script:endDone) { Skip-EndAnim; return }; $sndClick.Fire(); Set-View 'menu'; return }; if ($_.KeyCode -eq 'Escape' -and $script:view -in 'shop', 'char', 'set', 'cred') { $sndClick.Fire(); Set-View 'menu' } })
 $timer = New-Object Windows.Forms.Timer; $timer.Interval = 50
 $timer.Add_Tick({
         if ($script:run) { Watch-Game; return }
         if ($script:view -eq 'cred' -and $script:credY -lt $script:credMax) { $script:credY += 1.5 }   # credits roll slowly by themselves
         foreach ($p in $parts) { $p.y -= $p.v; if ($p.y -lt -10) { $p.y = $LH + 10; $p.x = $rnd.NextDouble() * $LW } }
         if ($st.music -and $music.NaturalDuration.HasTimeSpan -and $music.Position -ge $music.NaturalDuration.TimeSpan) { $music.Position = [TimeSpan]::Zero; $music.Play() }
+        if ($script:view -eq 'end' -and $script:endQueue -and $endMus.NaturalDuration.HasTimeSpan -and $endMus.Position -ge $endMus.NaturalDuration.TimeSpan) { Start-NextEndTrack }   # next end track, or the last one again
         $form.Invalidate()
     })
 $timer.Start()
@@ -1804,6 +1955,17 @@ if ($env:JM_TESTHOVER) {   # automatic tests only: "view:id;view:id" saves hover
     foreach ($h in $env:JM_TESTHOVER.Split(';')) { $v, $id = $h.Split(':'); if ($v -eq 'shop') { $st.shop_tab = 'force' }; Set-View $v; $script:hover = $script:btns | Where-Object { $_.id -eq $id } | Select-Object -First 1
         $bm = New-Object Drawing.Bitmap $script:VW, $script:VH; $gg = [Drawing.Graphics]::FromImage($bm); $gg.DrawImageUnscaled($(if ($v -eq 'shop') { $script:shopBmp } else { $script:menuBmp }), 0, 0); Draw-HoverLayer $gg; $gg.Dispose(); $bm.Save((Join-Path $DATA "hover_$id.png")) }
     Write-Log 'test: hover pictures saved'; exit }
+if ($env:JM_TESTEND) {   # automatic tests only: "map" or "map:won" saves end_test_<seconds>.png frames of the animated end screen (no game is started)
+    $tm, $tw = $env:JM_TESTEND.Split(':'); $won = $tw -eq 'won'; $names = @($OBJ_LIST[$tm].Split(','))
+    $fake = @{ map = $tm; won = $won; obj = @{} }; if ($names.Count -gt 1) { $fake.obj[$names[1]] = 'done' }   # the 2nd objective done, the 1st not noted (as in a cutscene)
+    $rows = @(@{ t = 'Force users 3   Soldiers 12   Droids 4'; c = $WHITE }, @{ t = 'Mission time 14:07'; c = $WHITE }, @{ head = $true; t = 'OBJECTIVES'; c = $GREY }) + @(Get-EndObjectives $fake)
+    if ($won) { $rows += @{ t = 'Difficulty bonus (Jedi): +100'; c = $WHITE } }
+    $rows += @{ t = '+190'; c = $YEL; money = $true }, @{ t = 'Total 4,210'; c = $GOLD; money = $true }
+    $script:result = @{ title = $(if ($won) { 'MISSION CLEARED' } else { 'YOU DIED' }); color = $(if ($won) { $GOLD } else { $RED2 }); rows = $rows; won = $won; lost = -not $won }
+    Set-View 'end'
+    foreach ($sec in 0.4, 1.5, 3, 5, 60) { $script:endT0 = [datetime]::Now.AddSeconds(-$sec); foreach ($it in $script:endItems) { $it.played = $true }
+        $bm = New-Object Drawing.Bitmap $SW, $SH; $gg = [Drawing.Graphics]::FromImage($bm); $gg.DrawImageUnscaled($script:endBmp, 0, 0); [void](Draw-EndItems $gg); $gg.Dispose(); $bm.Save((Join-Path $DATA "end_test_$sec.png")) }
+    Write-Log 'test: end screen frames saved'; exit }
 if ($env:JM_TESTVIEW -eq 'shop') { foreach ($t in 'force', 'guns') { $st.shop_tab = $t; Set-View 'shop'; $script:shopBmp.Save((Join-Path $DATA "shop_test_$t.png")) }; Write-Log 'test: shop tabs saved'; exit }   # automatic tests only
 if ($env:JM_TESTSTART -eq 'char') { $form.Add_Shown({ Start-Character }) } elseif ($env:JM_TESTSTART) { $form.Add_Shown({ Start-Mode $env:JM_TESTSTART }) }   # automatic tests only: start a mode right away
 [Windows.Forms.Application]::Run($form)
