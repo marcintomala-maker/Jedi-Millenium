@@ -226,7 +226,8 @@ $script:menuBmp = Build-Menu
 # ---------------------------------------------------------------- shop (4:3 window, 1000 x 750 design units)
 # Bought items wait in stats.txt (buy_w = weapon bits, buy_f = one level digit per force power) and are used up
 # by the next arena match. Money is taken (or given back) at once and saved straight away.
-$SW = 1000; $SH = 750; $SHOP_H = 834   # the shop is one row taller (Saber Throw, fifth list)
+$SW = 1000; $SH = 750; $END_H = 980   # END_H: the mission end screen, tall enough for the mission with the most objectives (t2_wedge, 8) on a win (Ania 2026-12-10)
+ $SHOP_H = 834   # the shop is one row taller (Saber Throw, fifth list)
 $GUN_PRICE = 100; $FORCE_STEP = @{ 1 = 100; 2 = 200; 3 = 300 }   # Ania 2026-12-07: a weapon 100; Force levels 100, 200, 300 (the levels you already have are free)
 $PISTOL = 1 -shl 4   # WP_BRYAR_PISTOL: the blaster pistol everyone always has
 $GUNS = @(
@@ -779,15 +780,15 @@ function Write-GameConfig($which) {
 # ---------------------------------------------------------------- end screen (4:3, after every match)
 # The match's last screenshot, blurred and darkened, behind the result (DECISIONS: dark background with the map's screenshot blurred).
 function Build-End($r) {
-    $b = New-Object Drawing.Bitmap $SW, $SH; $g = [Drawing.Graphics]::FromImage($b); $g.InterpolationMode = 'HighQualityBilinear'; $g.SmoothingMode = 'AntiAlias'
+    $H = $script:VH; $b = New-Object Drawing.Bitmap $SW, $H; $g = [Drawing.Graphics]::FromImage($b); $g.InterpolationMode = 'HighQualityBilinear'; $g.SmoothingMode = 'AntiAlias'
     $shot = $null; if ($r.shot) { try { $shot = [Drawing.Image]::FromFile($r.shot) } catch { Write-Log "no end picture: $_" } }
     if ($shot) {
         # blur: shrink to 1/12, then draw it big again (smooth scaling makes it soft)
-        $sm = New-Object Drawing.Bitmap ([int]($SW / 12)), ([int]($SH / 12)); $gs = [Drawing.Graphics]::FromImage($sm); $gs.InterpolationMode = 'HighQualityBilinear'
+        $sm = New-Object Drawing.Bitmap ([int]($SW / 12)), ([int]($H / 12)); $gs = [Drawing.Graphics]::FromImage($sm); $gs.InterpolationMode = 'HighQualityBilinear'
         $k = [Math]::Max($sm.Width / $shot.Width, $sm.Height / $shot.Height); $gs.DrawImage($shot, ($sm.Width - $shot.Width * $k) / 2, ($sm.Height - $shot.Height * $k) / 2, $shot.Width * $k, $shot.Height * $k); $gs.Dispose(); $shot.Dispose()
-        $g.DrawImage($sm, -20, -20, $SW + 40, $SH + 40); $sm.Dispose()
-    } else { $g.DrawImage($img.bg, 0, -125, 1000, 1000); [JM]::Draw($g, $img.stars, 0, 0, 2000, 1000, 0.55) }
-    $g.FillRectangle((New-Object Drawing.SolidBrush ($C::FromArgb(165, 0, 0, 8))), 0, 0, $SW, $SH)
+        $g.DrawImage($sm, -20, -20, $SW + 40, $H + 40); $sm.Dispose()
+    } else { $g.DrawImage($img.bg, 0, ($H - 1000) / 2, 1000, 1000); [JM]::Draw($g, $img.stars, 0, 0, 2000, 1000, 0.55) }
+    $g.FillRectangle((New-Object Drawing.SolidBrush ($C::FromArgb(165, 0, 0, 8))), 0, 0, $SW, $H)
     $g.Dispose(); $script:endItems = @(Get-EndItems $r); $script:endT0 = [datetime]::Now; $script:endDone = $false; $b
 }
 # Ania 2026-12-10: the end screen's texts come one by one (title, kills, time, each objective, then its DONE / FAILED, money,
@@ -803,9 +804,9 @@ function Get-EndItems($r) {
     $plain = @($r.rows | Where-Object { -not $_.obj -and -not $_.head }).Count
     # where things go: missions with objectives are packed tighter
     $titleY = $(if ($mis) { 100 } else { 156 }); $ruleY = $(if ($mis) { 168 } else { 250 }); $y = $(if ($mis) { 186 } else { 290 })
-    $step = $(if ($objs.Count -gt 5) { 36 } elseif ($mis) { 40 } else { 58 });   # many objectives: the other lines move closer
+    $step = $(if ($mis) { 40 } else { 58 });   # many objectives: the other lines move closer
     $rowPx = $(if ($mis) { 26 } else { 30 })
-    $objStep = 34; if ($mis) { $free = 628 - $y - $plain * $step - 52; $objStep = [Math]::Max(26, [Math]::Min(34, [Math]::Floor($free / $objs.Count))) }   # 26: text stays 16 px (smaller letters spaced badly, test 2026-12-10)
+    $objStep = 34; if ($mis) { $free = $script:VH - 122 - $y - $plain * $step - 52; $objStep = [Math]::Max(26, [Math]::Min(34, [Math]::Floor($free / $objs.Count))) }   # 26: text stays 16 px (smaller letters spaced badly, test 2026-12-10)
     $objPx = [Math]::Min(20, [Math]::Floor($objStep * 0.62))
     $t = 0.15; $items = @(); $lastObj = $false
     $px = Get-FitPx $hope $r.title 72 940 30   # long titles get smaller
@@ -828,7 +829,7 @@ function Get-EndItems($r) {
         $y += $step; $t += 0.45
     }
     $bb = New-Object Drawing.Bitmap 212, 68; $g = [Drawing.Graphics]::FromImage($bb); Draw-Frame $g 6 6 200 56 $img.big $GOLD 2 1; Draw-Label $g $hope 6 18 200 'CONTINUE' 30 $GOLD; $g.Dispose()
-    $items += @{ k = 'line'; pic = $bb; x = 394; y = 634; t = $t + 0.2 }
+    $items += @{ k = 'line'; pic = $bb; x = 394; y = $script:VH - 116; t = $t + 0.2 }
     $items
 }
 # one frame of the end screen; $all: everything fully shown (used once at the end to bake the final picture)
@@ -897,7 +898,7 @@ $script:view = 'menu'; $script:btns = $buttons; $script:VW = $LW; $script:VH = $
 function Set-View($v) {
     if ($script:view -eq 'end' -and $v -ne 'end') { Stop-EndMusic }
     $script:view = $v; $script:hover = $null; $script:note = $null
-    if ($v -eq 'end') { $script:VW = $SW; $script:VH = $SH; $script:btns = @(@{ id = 'continue'; r = @(400, 640, 200, 56) }); $script:endBmp = Build-End $script:result; $script:Z = [Math]::Min(1.0, [Math]::Min(($wa.Height - 60) / $SH, ($wa.Width - 40) / $SW)) }
+    if ($v -eq 'end') { $script:VW = $SW; $script:VH = $(if ($script:result.tall) { $END_H } else { $SH }); $script:btns = @(@{ id = 'continue'; r = @(400, ($script:VH - 110), 200, 56) }); $script:endBmp = Build-End $script:result; $script:Z = [Math]::Min(1.0, [Math]::Min(($wa.Height - 60) / $script:VH, ($wa.Width - 40) / $SW)) }   # missions: taller (END_H)
     elseif ($v -eq 'brief') { $script:VW = $SW; $script:VH = $SH; $script:btns = @(@{ id = 'go'; r = @(0, 0, $SW, $SH) }); $script:briefBmp = Build-ArenaBrief $script:pick.mode $script:pick.map; $script:Z = [Math]::Min(1.0, [Math]::Min(($wa.Height - 60) / $SH, ($wa.Width - 40) / $SW)) }
     elseif ($v -eq 'set') { $script:VW = $SW; $script:VH = $SH; $script:btns = Get-SettingsButtons; $script:setBmp = Build-Settings; $script:Z = [Math]::Min(1.0, [Math]::Min(($wa.Height - 60) / $SH, ($wa.Width - 40) / $SW)) }
     elseif ($v -eq 'cred') { $script:VW = $LW; $script:VH = $LH; $script:btns = @(@{ id = 'back'; r = @(185, 920, 230, 50) }); if (-not $script:credLines) { $script:credLines = Get-CreditLayout }; if (-not $script:credBmp) { $script:credBmp = Build-CreditsBg }; $script:credY = -40; $script:Z = [Math]::Min(1.0, ($wa.Height - 60) / $LH) }
@@ -1849,11 +1850,13 @@ function End-Game {
         $earn += 10 * $gm.kf + 5 * $gm.ks + 2 * $gm.kd
         $st.k_force += $gm.kf; $st.k_soldier += $gm.ks; $st.k_droid += $gm.kd; $gm.kills = $gm.kf + $gm.ks + $gm.kd
         if ($gm.won) { $earn += 1000; $st.w_mission++; $title = 'MISSION CLEARED'; $tc = $GOLD } elseif ($gm.failed) { $title = 'YOU FAILED'; $tc = $RED2 } elseif ($gm.died) { $title = 'YOU DIED'; $tc = $RED2 } else { $title = 'MISSION OVER'; $tc = $WHITE }
-        $rows += @{ t = ("Force users {0}   Soldiers {1}   Droids {2}" -f $gm.kf, $gm.ks, $gm.kd); c = $WHITE }
+        # Ania 2026-12-10: each kind on its own line with the credits it earned
+        $rows += @{ t = ("Force users: {0}   +{1}" -f $gm.kf, (10 * $gm.kf)); c = $WHITE }, @{ t = ("Soldiers: {0}   +{1}" -f $gm.ks, (5 * $gm.ks)); c = $WHITE }, @{ t = ("Droids: {0}   +{1}" -f $gm.kd, (2 * $gm.kd)); c = $WHITE }
         # Ania 2026-12-10: mission time and the objectives, one by one on the end screen
         $from = $(if ($gm.mapAt) { $gm.mapAt } else { $gm.started }); $to = $(if ($gm.stopAt) { $gm.stopAt } else { [datetime]::Now }); $sec = [int][Math]::Max(0, ($to - $from).TotalSeconds)
         $rows += @{ t = $(if ($sec -ge 3600) { 'Mission time {0}:{1:00}:{2:00}' -f [Math]::Floor($sec / 3600), [Math]::Floor($sec / 60 % 60), ($sec % 60) } else { 'Mission time {0}:{1:00}' -f [Math]::Floor($sec / 60), ($sec % 60) }); c = $WHITE }
         $ol = @(Get-EndObjectives $gm); if ($ol.Count) { $rows += @{ head = $true; t = 'OBJECTIVES'; c = $GREY }; $rows += $ol }
+        if ($gm.won) { $rows += @{ t = 'Mission cleared: +1000'; c = $WHITE } }
     } elseif ($gm.mode -eq 'tutorial') {
         if ($gm.won) { $title = 'TRAINING COMPLETE'; $tc = $GOLD } else { $title = 'TRAINING OVER'; $tc = $WHITE }
     }
@@ -1866,7 +1869,7 @@ function End-Game {
     $rows += @{ t = [string]::Format([Globalization.CultureInfo]::InvariantCulture, 'Total {0:N0}', $st.credits); c = $GOLD; money = $true }
     # the match's last screenshot (our rules take one when the arena ends)
     $shot = Get-ChildItem -LiteralPath (Join-Path $GAME 'base\screenshots') -Filter *.jpg -ErrorAction SilentlyContinue | Where-Object { $_.LastWriteTime -gt $gm.started } | Sort-Object LastWriteTime | Select-Object -Last 1
-    $script:result = @{ title = $title; color = $tc; rows = $rows; shot = $(if ($shot) { $shot.FullName }); won = [bool]$gm.won; lost = [bool]($gm.died -or $gm.failed) }
+    $script:result = @{ title = $title; color = $tc; rows = $rows; shot = $(if ($shot) { $shot.FullName }); won = [bool]$gm.won; lost = [bool]($gm.died -or $gm.failed); tall = ($gm.mode -eq 'mission') }
     Save-Stats; Write-Log ("game over mode={0} map={1} kills={2} won={3} earned={4}" -f $gm.mode, $gm.map, $gm.kills, $gm.won, $earn)
     $script:menuBmp = Build-Menu
     Set-View 'end'
@@ -1958,13 +1961,13 @@ if ($env:JM_TESTHOVER) {   # automatic tests only: "view:id;view:id" saves hover
 if ($env:JM_TESTEND) {   # automatic tests only: "map" or "map:won" saves end_test_<seconds>.png frames of the animated end screen (no game is started)
     $tm, $tw = $env:JM_TESTEND.Split(':'); $won = $tw -eq 'won'; $names = @($OBJ_LIST[$tm].Split(','))
     $fake = @{ map = $tm; won = $won; obj = @{} }; if ($names.Count -gt 1) { $fake.obj[$names[1]] = 'done' }   # the 2nd objective done, the 1st not noted (as in a cutscene)
-    $rows = @(@{ t = 'Force users 3   Soldiers 12   Droids 4'; c = $WHITE }, @{ t = 'Mission time 14:07'; c = $WHITE }, @{ head = $true; t = 'OBJECTIVES'; c = $GREY }) + @(Get-EndObjectives $fake)
-    if ($won) { $rows += @{ t = 'Difficulty bonus (Jedi): +100'; c = $WHITE } }
+    $rows = @(@{ t = 'Force users: 3   +30'; c = $WHITE }, @{ t = 'Soldiers: 12   +60'; c = $WHITE }, @{ t = 'Droids: 4   +8'; c = $WHITE }, @{ t = 'Mission time 14:07'; c = $WHITE }, @{ head = $true; t = 'OBJECTIVES'; c = $GREY }) + @(Get-EndObjectives $fake)
+    if ($won) { $rows += @{ t = 'Mission cleared: +1000'; c = $WHITE }, @{ t = 'Difficulty bonus (Jedi): +100'; c = $WHITE } }
     $rows += @{ t = '+190'; c = $YEL; money = $true }, @{ t = 'Total 4,210'; c = $GOLD; money = $true }
-    $script:result = @{ title = $(if ($won) { 'MISSION CLEARED' } else { 'YOU DIED' }); color = $(if ($won) { $GOLD } else { $RED2 }); rows = $rows; won = $won; lost = -not $won }
+    $script:result = @{ title = $(if ($won) { 'MISSION CLEARED' } else { 'YOU DIED' }); color = $(if ($won) { $GOLD } else { $RED2 }); rows = $rows; won = $won; lost = -not $won; tall = $true }
     Set-View 'end'
     foreach ($sec in 0.4, 1.5, 3, 5, 60) { $script:endT0 = [datetime]::Now.AddSeconds(-$sec); foreach ($it in $script:endItems) { $it.played = $true }
-        $bm = New-Object Drawing.Bitmap $SW, $SH; $gg = [Drawing.Graphics]::FromImage($bm); $gg.DrawImageUnscaled($script:endBmp, 0, 0); [void](Draw-EndItems $gg); $gg.Dispose(); $bm.Save((Join-Path $DATA "end_test_$sec.png")) }
+        $bm = New-Object Drawing.Bitmap $SW, $script:VH; $gg = [Drawing.Graphics]::FromImage($bm); $gg.DrawImageUnscaled($script:endBmp, 0, 0); [void](Draw-EndItems $gg); $gg.Dispose(); $bm.Save((Join-Path $DATA "end_test_$sec.png")) }
     Write-Log 'test: end screen frames saved'; exit }
 if ($env:JM_TESTVIEW -eq 'shop') { foreach ($t in 'force', 'guns') { $st.shop_tab = $t; Set-View 'shop'; $script:shopBmp.Save((Join-Path $DATA "shop_test_$t.png")) }; Write-Log 'test: shop tabs saved'; exit }   # automatic tests only
 if ($env:JM_TESTSTART -eq 'char') { $form.Add_Shown({ Start-Character }) } elseif ($env:JM_TESTSTART) { $form.Add_Shown({ Start-Mode $env:JM_TESTSTART }) }   # automatic tests only: start a mode right away
