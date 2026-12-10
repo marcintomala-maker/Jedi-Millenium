@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-10 (End screen: kill credits, taller mission screen)
+- Mission end screen: Force users, Soldiers and Droids each get their own line with the credits they earned (10 / 5 / 2 each), and a win shows "Mission cleared: +1000" as its own line (Ania).
+- The mission end screen window is taller (1000 x 980, was 1000 x 750), sized so the mission with the most objectives (Bespin Platform, t2_wedge, 8) fits on a win with every line at full size; all missions use this size. Arena and tutorial end screens stay 1000 x 750.
+- Not run yet; to be checked with the JM_TESTEND test pictures.
+
 ## 2026-12-10 (Secret duel rework)
 - Secret duel (Ania): after 10 won Duel Arenas, it now comes in 1 Duel Arena start in 100 (was 1 in 4). Its last wave is Sith Rosh with two High Cultists, all with red lightsabers (was Rosh alone); beat all three for the 1000 reward.
 - Sith Rosh keeps the Strong lightsaber style (new check in the bots' fighting code); he and the High Cultists get full lightsaber skill.

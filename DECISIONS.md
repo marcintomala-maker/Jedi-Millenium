@@ -9,6 +9,8 @@ Why things are the way they are. Newest first.
 - **High Cultist = the game's own Cultist bot** (its look, lightsaber hilt and fighting from the player's bots.txt) with a red blade. Claude's pick: the game has no separate "high-ranking cultist" look for multiplayer bots that we could check without the game files; their rank shows in their skill.
 
 ## 2026-12-10 (Ania: animated mission end screen)
+- **Kill credits per kind** on the mission end screen (Ania): one line each for Force users, Soldiers and Droids with their credits; the mission win's 1000 is its own line.
+- **Mission end screen size** from the mission with the most objectives (t2_wedge, 8, on a win): 1000 x 980 for every mission (Ania).
 - **The end screen is animated by our menu** (not inside the game, so the 2026-12-06 parking of the in-game slow-motion version doesn't apply): title, kills, mission time, each objective with DONE / FAILED, money and CONTINUE appear one by one. A click or key while it runs shows everything; the next one continues. Same animation for arenas and the tutorial (no objectives there).
 - **Objectives on the end screen:** the mission's objectives in story order (from the game's scripts), without the step counters the game swaps out (bombs / caches left), t1_danger's hint and t2_rancor's prisoner count. A win marks all DONE. Otherwise: done ones DONE, the first one not done FAILED, the rest shown as ??? (text hidden, not reached yet). Claude's reading: an objective before one that was done counts as done (the game never marks some objectives done, and notes printed during cutscenes don't reach the log).
 - **Mission time** runs from the level loading to the mission's end (cutscenes included, pause screen included).
