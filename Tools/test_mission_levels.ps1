@@ -5,7 +5,7 @@
 # - pure casters at least 6 enemies apart and never two in one group
 # - no helper keys (jm_*) left in the level
 # - mission Force levels: every power set exactly (jm_give.cfg)
-# Usage: powershell -ExecutionPolicy Bypass -File Tools\test_mission_levels.ps1 [-JA <GameData folder>] [-Runs 3]
+# Usage: powershell -ExecutionPolicy Bypass -Command "& .\Tools\test_mission_levels.ps1 -Runs 3 -Maps t3_rift,kor2 -Sides Sith"  (lists need -Command, not -File)
 param([string]$JA = 'C:\Steam\steamapps\common\Jedi Academy\GameData', [int]$Runs = 3, [string[]]$Maps, [string[]]$Sides = @('Sith', 'Republic'))
 $ErrorActionPreference = 'Stop'
 $repo = Split-Path -Parent $PSScriptRoot
@@ -33,7 +33,7 @@ foreach ($side in $Sides) {
             $ents = Read-Ents ($l1.GetString($b, [BitConverter]::ToInt32($b, 8), [BitConverter]::ToInt32($b, 12)))
             $left = @($ents | Where-Object { @($_.Keys | Where-Object { $_ -like 'jm_*' -and $_ -ne 'jm_none' }).Count }).Count
             $p0 = @(($ents | Where-Object { $_['classname'] -eq 'info_player_start' } | Select-Object -First 1)['origin'] -split '\s+' | ForEach-Object { [double]$_ })
-            $mine = @($ents | Where-Object { $_['classname'] -eq 'NPC_spawner' -and $_['deathscript'] -in 'jm_kforce', 'jm_ksoldier' -or $_['NPC_target'] -in 'jm_kforce', 'jm_ksoldier' } | ForEach-Object { $o = @($_['origin'] -split '\s+' | ForEach-Object { [double]$_ }); @{ e = $_; d = [Math]::Sqrt([Math]::Pow($o[0] - $p0[0], 2) + [Math]::Pow($o[1] - $p0[1], 2) + [Math]::Pow($o[2] - $p0[2], 2)); f = ($_['deathscript'] -eq 'jm_kforce' -or $_['NPC_target'] -eq 'jm_kforce') } } | Sort-Object { $_.d })
+            $mine = @($ents | Where-Object { $_['deathscript'] -in 'jm_kforce', 'jm_ksoldier' -or $_['NPC_target'] -in 'jm_kforce', 'jm_ksoldier' } | ForEach-Object { $o = @($_['origin'] -split '\s+' | ForEach-Object { [double]$_ }); @{ e = $_; d = [Math]::Sqrt([Math]::Pow($o[0] - $p0[0], 2) + [Math]::Pow($o[1] - $p0[1], 2) + [Math]::Pow($o[2] - $p0[2], 2)); f = ($_['deathscript'] -eq 'jm_kforce' -or $_['NPC_target'] -eq 'jm_kforce') } } | Sort-Object { $_.d })
             $gap = 0; $run0 = 0; foreach ($m in $mine) { if ($m.f) { $run0 = 0 } else { $run0++; $gap = [Math]::Max($gap, $run0) } }
             $casters = @(); for ($i = 0; $i -lt $mine.Count; $i++) { $ty = $mine[$i].e['NPC_type']; if ($ty -and $RAND[$side].caster -contains $ty) { $casters += $i } }
             $close = 0; for ($i = 1; $i -lt $casters.Count; $i++) { if ($casters[$i] - $casters[$i - 1] -lt 6) { $close++ } }
