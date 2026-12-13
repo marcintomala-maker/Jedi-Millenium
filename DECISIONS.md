@@ -2,6 +2,11 @@
 
 Why things are the way they are. Newest first.
 
+## 2026-12-14 (Ania: Force users by how they fight)
+- **A Force user is an enemy that fights with a lightsaber or the Force; anyone with a gun is a soldier** (kill credits, the Force user share and every rule built on it). Cultist and Jedi looks always fight with the Force; soldier looks always use guns.
+- **Spots a level script arms with a gun only get soldiers** (Claude: a Force user put there would get the gun).
+- **Enemy looks picker** (Ania): Ania marks each of the game's character looks Guns or Force and picks the looks for Republic soldiers (mercenaries), Republic Jedi, Sith soldiers and Sith Force users. Her picks replace the enemy groups once she sends them. Pictures come from the player's own install, as with the boss picker.
+
 ## 2026-12-13 (Ania: end screen and kill counts)
 - **Only your own kills count** (money and the end screen), not kills by your allies.
 - **Droids count as Soldiers** on the end screen (Claude's reading: shown together; each still pays its own credits, 5 per soldier, 2 per droid).

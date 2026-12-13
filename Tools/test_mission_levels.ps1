@@ -37,9 +37,15 @@ foreach ($side in $Sides) {
             $gap = 0; $run0 = 0; foreach ($m in $mine) { if ($m.f) { $run0 = 0 } else { $run0++; $gap = [Math]::Max($gap, $run0) } }
             $casters = @(); for ($i = 0; $i -lt $mine.Count; $i++) { $ty = $mine[$i].e['NPC_type']; if ($ty -and $RAND[$side].caster -contains $ty) { $casters += $i } }
             $close = 0; for ($i = 1; $i -lt $casters.Count; $i++) { if ($casters[$i] - $casters[$i - 1] -lt 6) { $close++ } }
-            $ok = ($left -eq 0 -and $close -eq 0 -and ($gap -lt 30 -or $map -in 'kor1', 'kor2'))
+            # every counted enemy is counted by how it fights (Ania 2026-12-11): Force users carry a lightsaber or no gun, soldiers a gun
+            $wrong = @(); foreach ($e in $ents) { $k = @('force', 'soldier', 'droid') | Where-Object { $e['deathscript'] -eq "jm_k$_" -or $e['NPC_target'] -eq "jm_k$_" }; if (-not $k) { continue }
+                $ty = $e['NPC_type']; if (-not $ty) { $ty = $CLASS_TYPE[$e['classname']] }; if (-not $ty) { continue }; if ($ty -like 'jmb_*') { $ty = $ty.Substring(4) }
+                $ro = Get-NpcRole $ty; if ($ro -and $ro -ne $k) { $wrong += "$ty counted $k" } }
+            # no Force user where a level script hands out a gun
+            Set-GunMarks $ents $map; foreach ($e in $ents) { if ($e['jm_gun'] -and $e['NPC_type'] -and (Get-NpcRole $e['NPC_type']) -eq 'force' -and ($e['deathscript'] -like 'jm_k*' -or $e['NPC_target'] -like 'jm_k*')) { $wrong += "$($e['NPC_type']) gets a gun from $($e['jm_gun'])" } }
+            $ok = ($left -eq 0 -and $close -eq 0 -and ($gap -lt 30 -or $map -in 'kor1', 'kor2') -and -not $wrong.Count)
             if (-not $ok) { $bad++ }
-            "{0} {1} run {2}: {3} | longest run without a Force user {4}, casters {5} at {8} (too close {6}), helper keys left {7}" -f $(if ($ok) { 'OK ' } else { 'BAD' }), $side, $run, ($line -replace '^mission level ', ''), $gap, $casters.Count, $close, $left, (($casters | ForEach-Object { $_ + 1 }) -join ' ')
+            "{0} {1} run {2}: {3} | longest run without a Force user {4}, casters {5} at {8} (too close {6}), helper keys left {7}, wrongly counted: {9}" -f $(if ($ok) { 'OK ' } else { 'BAD' }), $side, $run, ($line -replace '^mission level ', ''), $gap, $casters.Count, $close, $left, (($casters | ForEach-Object { $_ + 1 }) -join ' '), $(if ($wrong) { $wrong -join ', ' } else { 'none' })
         }
     }
 }

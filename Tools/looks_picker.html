@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Jedi Millenium - enemy looks</title>
+<!-- Our own page. looks.js and the pictures (img/*.jpg, the game's character pictures) are made from your own install by
+     Tools/make_looks_picker.ps1 in your private "Jedi Millenium Data\picker" folder; they are never shared. -->
+<style>
+  body { background: #07070f; color: #e8e8f0; font: 15px/1.45 Segoe UI, Arial, sans-serif; margin: 0; padding: 24px 32px 90px; }
+  h1 { color: #f0c040; font-size: 26px; margin: 0 0 6px; letter-spacing: 1px; }
+  h2 { color: #f0c040; font-size: 18px; margin: 26px 0 10px; border-bottom: 1px solid #2a2a4a; padding-bottom: 4px; }
+  p.lead { color: #a8a8c0; margin: 0 0 14px; max-width: 980px; }
+  #tabs { display: flex; gap: 8px; flex-wrap: wrap; margin: 10px 0 4px; }
+  #tabs button { background: #12121f; color: #c8c8d8; border: 1px solid #3a3a5a; padding: 7px 14px; border-radius: 3px; cursor: pointer; font-size: 14px; }
+  #tabs button.on { background: #f0c040; color: #000; border-color: #f0c040; font-weight: bold; }
+  .grid { display: flex; flex-wrap: wrap; gap: 12px; }
+  .card { width: 196px; background: #0e0e1c; border: 2px solid #2a2a4a; border-radius: 6px; padding: 10px; box-sizing: border-box; }
+  .card.force { border-color: #3a4f9a; } .card.soldier { border-color: #7a5a2a; }
+  .pic { width: 128px; height: 128px; display: block; margin: 0 auto 6px; background: #000; border-radius: 4px; transition: transform .15s; position: relative; z-index: 1; }
+  .pic:hover { transform: scale(1.9); z-index: 5; box-shadow: 0 0 20px #000; }
+  .nm { font-weight: bold; text-align: center; }
+  .sub { color: #9a9ab8; font-size: 12px; text-align: center; min-height: 17px; }
+  .ty { color: #6a6a88; font-size: 11px; text-align: center; margin: 2px 0 8px; min-height: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .warn { color: #e08040; font-size: 11px; text-align: center; margin-bottom: 4px; }
+  .role { display: flex; margin-bottom: 8px; }
+  .role button { flex: 1; border: 1px solid #3a3a5a; background: #12121f; color: #9a9ab8; padding: 5px 0; cursor: pointer; font-size: 13px; }
+  .role button:first-child { border-radius: 3px 0 0 3px; } .role button:last-child { border-radius: 0 3px 3px 0; }
+  .role button.on.s { background: #c08a30; color: #000; font-weight: bold; } .role button.on.f { background: #4a6ad0; color: #fff; font-weight: bold; }
+  label { display: block; font-size: 13px; cursor: pointer; padding: 2px 0; color: #c8c8d8; }
+  label input { margin-right: 6px; }
+  #out { position: fixed; left: 0; right: 0; bottom: 0; background: #12121f; border-top: 2px solid #f0c040; padding: 10px 32px; display: flex; gap: 12px; align-items: center; z-index: 10; }
+  #out span { color: #a8a8c0; white-space: nowrap; }
+  #out input { flex: 1; background: #000; color: #f0c040; border: 1px solid #444; padding: 7px; font: 13px Consolas, monospace; }
+  #out button { background: #f0c040; color: #000; border: 0; padding: 8px 16px; font-weight: bold; cursor: pointer; border-radius: 3px; }
+  #out button.alt { background: #3a3a5a; color: #e8e8f0; }
+</style>
+</head>
+<body>
+<h1>ENEMY LOOKS</h1>
+<p class="lead">These are the game's own characters (their pictures from your own copy of the game; point at a picture to make it bigger).
+For each look: choose <b>Guns</b> or <b>Force</b> (lightsaber and/or Force powers). Anyone with that look will always fight that way.
+Then tick the enemy groups the look belongs to. A look can be in both Republic and Sith. Ticks already set = how the game picks enemies now.
+When you're done, press <b>Save</b> (puts a small file in your Downloads folder) or <b>Copy</b> and paste the line into the chat.</p>
+<div id="tabs"></div>
+<div id="list"></div>
+<div id="out"><span id="count"></span><input id="line" readonly><button id="copy">Copy</button><button id="save">Save</button><button id="reset" class="alt">Start over</button></div>
+<script src="looks.js"></script>
+<script>
+const LOOKS = window.LOOKS || [];
+const POOL = { RS: ['Republic soldiers', 'soldier', 'Republic'], RJ: ['Republic Jedi', 'force', 'Republic'], SS: ['Sith soldiers', 'soldier', 'Sith'], SF: ['Sith Force users', 'force', 'Sith'] };
+const KEY = 'jm_looks_picks_v1';
+let st = JSON.parse(localStorage.getItem(KEY) || 'null');
+function fresh() { const s = { role: {}, rep: {}, sith: {} }; for (const l of LOOKS) { s.role[l.key] = l.role; s.rep[l.key] = l.pools.some(p => p[0] === 'R'); s.sith[l.key] = l.pools.some(p => p[0] === 'S'); } return s; }
+if (!st) st = fresh();
+for (const l of LOOKS) { if (!(l.key in st.role)) { st.role[l.key] = l.role; st.rep[l.key] = l.pools.some(p => p[0] === 'R'); st.sith[l.key] = l.pools.some(p => p[0] === 'S'); } }
+let tab = 'all';
+function inPool(l, p) { return st.role[l.key] === POOL[p][1] && (POOL[p][2] === 'Republic' ? st.rep[l.key] : st.sith[l.key]); }
+function save() { localStorage.setItem(KEY, JSON.stringify(st)); }
+function line() {
+  const parts = Object.keys(POOL).map(p => p + '=' + LOOKS.filter(l => inPool(l, p)).map(l => l.key).join(','));
+  const changed = LOOKS.filter(l => st.role[l.key] !== l.role).map(l => l.key + ':' + (st.role[l.key] === 'force' ? 'F' : 'G'));
+  return 'JMLOOKS1; ' + parts.join('; ') + '; roles=' + changed.join(',');
+}
+function drawTabs() {
+  const t = document.getElementById('tabs'); t.innerHTML = '';
+  for (const [id, label] of [['all', 'All looks']].concat(Object.keys(POOL).map(p => [p, POOL[p][0]]))) {
+    const n = id === 'all' ? LOOKS.length : LOOKS.filter(l => inPool(l, id)).length;
+    const b = document.createElement('button'); b.textContent = label + ' (' + n + ')'; b.className = tab === id ? 'on' : '';
+    b.onclick = () => { tab = id; draw(); }; t.appendChild(b);
+  }
+}
+function draw() {
+  drawTabs();
+  const list = document.getElementById('list'); list.innerHTML = '';
+  let fam = null, grid = null;
+  for (const l of LOOKS) {
+    if (tab !== 'all' && !inPool(l, tab)) continue;
+    if (l.fam !== fam) { fam = l.fam; const h = document.createElement('h2'); h.textContent = fam; list.appendChild(h); grid = document.createElement('div'); grid.className = 'grid'; list.appendChild(grid); }
+    const r = st.role[l.key], c = document.createElement('div'); c.className = 'card ' + r;
+    const side = (s, on) => `<label><input type="checkbox" data-s="${s}" ${on ? 'checked' : ''}>${s === 'rep' ? (r === 'force' ? 'Republic Jedi' : 'Republic soldiers') : (r === 'force' ? 'Sith Force users' : 'Sith soldiers')}</label>`;
+    c.innerHTML = `<img class="pic" src="img/${l.icon}.jpg" alt="">
+      <div class="nm">${l.name}</div><div class="sub">${l.sub || '&nbsp;'}</div>
+      <div class="ty" title="In the game's files: ${l.types.join(', ')}">${l.types.length ? 'game: ' + l.types.join(', ') : 'not an enemy in the game'}</div>
+      ${l.mixed ? '<div class="warn">in the game some shoot, some use the Force</div>' : ''}
+      <div class="role"><button class="s ${r === 'soldier' ? 'on' : ''}" data-r="soldier">Guns</button><button class="f ${r === 'force' ? 'on' : ''}" data-r="force">Force</button></div>
+      ${side('rep', st.rep[l.key])}${side('sith', st.sith[l.key])}`;
+    c.querySelectorAll('[data-r]').forEach(b => b.onclick = () => { st.role[l.key] = b.dataset.r; save(); draw(); });
+    c.querySelectorAll('[data-s]').forEach(b => b.onchange = () => { st[b.dataset.s][l.key] = b.checked; save(); draw(); });
+    grid.appendChild(c);
+  }
+  document.getElementById('line').value = line();
+  document.getElementById('count').textContent = 'Your picks:';
+}
+document.getElementById('copy').onclick = () => { const i = document.getElementById('line'); i.select(); (navigator.clipboard ? navigator.clipboard.writeText(i.value) : Promise.resolve(document.execCommand('copy'))); document.getElementById('copy').textContent = 'Copied'; };
+document.getElementById('save').onclick = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([line() + '\r\n'], { type: 'text/plain' })); a.download = 'jedi_millenium_enemy_looks.txt'; a.click(); document.getElementById('save').textContent = 'Saved'; };
+document.getElementById('reset').onclick = () => { if (confirm('Start over with the game\'s current picks?')) { st = fresh(); save(); draw(); } };
+if (!LOOKS.length) document.getElementById('list').innerHTML = '<p>looks.js is missing: run Tools\\make_looks_picker.ps1.</p>';
+draw();
+</script>
+</body>
+</html>

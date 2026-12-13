@@ -1084,8 +1084,20 @@ function Get-NpcTable {
     $script:npcText = $all; $clean = [regex]::Replace($all, '//[^\n]*', ''); $script:npc = @{}
     foreach ($m in [regex]::Matches($clean, '(?ms)^\s*(\w+)\s*\{([^{}]*)\}')) {
         $b = $m.Groups[2].Value; $g = { param($k) $x = [regex]::Match($b, "(?im)^\s*$k\s+(\S+)"); if ($x.Success) { $x.Groups[1].Value.ToUpper() -replace '^(CLASS|TEAM)_', '' } }
-        $script:npc[$m.Groups[1].Value.ToLower()] = @{ cls = (& $g 'class'); team = (& $g 'playerTeam') }
+        $fp = [regex]::IsMatch($b, '(?im)^\s*FP_(PUSH|PULL|GRIP|LIGHTNING|DRAIN|RAGE|HEAL|SPEED|PROTECT|ABSORB|TELEPATHY|SEE)\s+[1-9]')   # a Force power other than jump and the lightsaber skills
+        $wp = @([regex]::Matches($b, '(?im)^\s*weapon\s+(\S+)') | ForEach-Object { $_.Groups[1].Value.ToUpper() })   # some have more than one (Boba Fett)
+        $script:npc[$m.Groups[1].Value.ToLower()] = @{ cls = (& $g 'class'); team = (& $g 'playerTeam'); wp = $wp; model = "$(& $g 'playerModel')".ToLower(); fp = $fp }
     }
+}
+# Ania 2026-12-11: an enemy is a Force user by how it fights, not by its look. Lightsaber (or Tavion's scepter) = Force user;
+# no weapon but Force powers (the casters, the Kothos twins) = Force user; any gun = soldier. Droids by their kind.
+function Get-NpcRole($type) {
+    $n = $script:npc[([string]$type).ToLower()]; if (-not $n) { return $null }
+    if ($n.cls -in $DROID_CLASSES) { return 'droid' }
+    if (@($n.wp | Where-Object { $_ -in 'WP_SABER', 'WP_SCEPTER' }).Count) { return 'force' }
+    $guns = @($n.wp | Where-Object { $_ -notin 'WP_NONE', 'WP_MELEE' })
+    if (-not $guns.Count -and ($n.fp -or ($n.cls -in $FORCE_CLASSES))) { return 'force' }
+    'soldier'
 }
 # our extra characters: the cutscene look-alikes and the Jedi that fight you (Enemies: Republic)
 function Write-OurNpcs($rep) {
@@ -1319,10 +1331,11 @@ function Get-EnemyKind($e) {
     }
     if ($type -like 'jmb_*') { $type = $type.Substring(4) }   # our Republic boss versions count as the game's boss
     $n = $script:npc[$type.ToLower()]; if (-not $n -or $n.team -ne 'ENEMY') { return $null }
-    $cat = $(if ($n.cls -in $FORCE_CLASSES) { 'force' } elseif ($n.cls -in $DROID_CLASSES) { 'droid' } else { 'soldier' })
+    $cat = Get-NpcRole $type   # by how it fights (Ania 2026-12-11: gun-firing cultists were counted as Force users)
+    $fs = ($n.cls -in $FORCE_CLASSES)   # a Force user's kind of spot (they leap down and hang from ceilings), whatever it carries
     $swap = ($type.ToLower() -notin $KEEP_TYPES) -and ($n.cls -in 'STORMTROOPER', 'SWAMPTROOPER', 'IMPERIAL', 'IMPWORKER', 'RODIAN', 'WEEQUAY', 'TRANDOSHAN', 'GRAN', 'SABOTEUR', 'REBORN', 'SHADOWTROOPER')   # heavy troopers stay where the level is built for them -and -not ([int]$e['spawnflags'] -band 32)   # 32 = cutscene-only character
     $rk = $type.ToLower() -like 'rockettrooper*'   # Ania 2026-12-08: the flying troopers become Force users too (unless over a deadly fall)
-    @{ type = $type; cat = $cat; swap = ($swap -or $rk); rk = $rk }
+    @{ type = $type; cat = $cat; swap = ($swap -or $rk); rk = $rk; fs = $fs }
 }
 function Read-Ents($txt) {
     $l = New-Object Collections.ArrayList
@@ -1583,6 +1596,20 @@ function Set-JumpMarks($ents, $map) {   # marks those spots with jm_jump (taken 
         foreach ($u in $used) { if (($ss -and $ss -eq $u) -or ($nm -and $script:jumpScripts[$u].Contains("$nm`0"))) { $e['jm_jump'] = $u } }
     }
 }
+# Spots a level script hands a gun (Ania 2026-12-11: a Force user fired a gun). Some scripts give the enemy on a spot a gun
+# (SET_WEAPON), e.g. t3_rift/merc_rocket (a rocket launcher), t2_wedge/ambush2 (repeaters for two flying troopers). A Force user
+# put there would get that gun, so those spots only ever get soldiers. Marked with jm_gun (taken out before the level is saved).
+function Set-GunMarks($ents, $map) {
+    $l1 = [Text.Encoding]::GetEncoding(28591)
+    if (-not $script:gunScripts) { $script:gunScripts = @{}; foreach ($p in [JM]::Entries('scripts/')) { if ($p -notmatch '\.ibi$') { continue }; $t = $l1.GetString([JM]::Raw($p))
+            if (@([regex]::Matches($t, "SET_WEAPON`0.{8}([^`0]+)") | Where-Object { $_.Groups[1].Value -notin 'WP_SABER', 'WP_NONE', 'WP_MELEE', 'drop' }).Count) { $script:gunScripts[$p.Substring(8, $p.Length - 12).ToLower()] = $t.ToLower() } } }
+    $vals = @{}; foreach ($e in $ents) { foreach ($v in $e.Values) { $vals[([string]$v).Replace('\', '/').ToLower()] = 1 } }
+    $used = @($script:gunScripts.Keys | Where-Object { $_.StartsWith("$map/") -or $vals.ContainsKey($_) })
+    foreach ($e in $ents) {
+        $nm = ([string]$e['NPC_targetname']).ToLower(); $ss = ([string]$e['spawnscript']).Replace('\', '/').ToLower()
+        foreach ($u in $used) { if (($ss -and $ss -eq $u) -or ($nm -and $script:gunScripts[$u].Contains("$nm`0"))) { $e['jm_gun'] = $u } }
+    }
+}
 $HOLD_SCRIPTS = @('common/guard', 'common/cultist_reborn_no_react', 'kor1/no_react', 'kor2/no_react', 't1_rail/no_react', 't1_fatal/defendingguy', 't1_fatal/defendingguy2', 't1_sour/stay_here', 't1_sour/stay_put', 't1_surprise/new_tuskin_ambush_1', 't1_surprise/new_tuskin_ambush_2', 't1_surprise/new_tuskin_ambush_3', 't1_surprise/new_tuskin_ambush_4', 't1_surprise/new_tuskin_ambush_5', 't2_dpredicament/spawnhangartrooper', 't2_dpredicament/crouchinghangartrooper')   # the game's scripts that only hold an enemy in place
 function Build-MissionLevel($map, $side, $swapCutscenes) {
     $md = Join-Path $GAME 'base\maps'; New-Item -ItemType Directory -Force -Path $md | Out-Null
@@ -1598,15 +1625,15 @@ function Build-MissionLevel($map, $side, $swapCutscenes) {
     # you and fights you) is a cultist, not a Sith Twi'lek: his voice is a man's. He keeps the Jedi's fighting; his death counts as a Force user.
     if ($swapCutscenes -and $map -eq 'kor1') { foreach ($e in $ents) { if ($e['NPC_targetname'] -ieq 'npc_jedi1') { $e['NPC_type'] = 'jm_kor1_speaker'; if ($e['classname'] -ne 'NPC_spawner') { $e['classname'] = 'NPC_spawner'; $e['spawnflags'] = [string]([int]$e['spawnflags'] -band -bnot 15) }; if (-not $e['deathscript']) { $e['deathscript'] = 'jm_kforce' } } } }
     # who can be randomized, and their groups (spawned together = same name; else close together)
-    $cand = @(); $hooked = @{ force = 0; soldier = 0; droid = 0; none = 0 }; $drops = Get-KillZones $bytes $ents; $solid = Get-BspSolid $bytes; Set-JumpMarks $ents $map
+    $cand = @(); $hooked = @{ force = 0; soldier = 0; droid = 0; none = 0 }; $drops = Get-KillZones $bytes $ents; $solid = Get-BspSolid $bytes; Set-JumpMarks $ents $map; Set-GunMarks $ents $map
     foreach ($e in $ents) {
         $k = Get-EnemyKind $e; if (-not $k) { continue }
         $e['jm_cat'] = $k.cat
         if ($k.swap) {
             $grp = $e['targetname']; if (-not $grp) { $o = @(($e['origin'] -split '\s+') | ForEach-Object { [double]$_ }); if ($o.Count -ge 3) { $grp = 'at ' + [Math]::Floor($o[0] / 1024) + ' ' + [Math]::Floor($o[1] / 1024) + ' ' + [Math]::Floor($o[2] / 512) } }
-            $cliff = Test-NearDrop $e $drops; if ($k.rk -and $cliff) { $e['jm_cat'] = 'soldier'; continue }   # a flying trooper over a deadly fall stays as it is
-            $jmp = ($k.cat -eq 'force' -and [bool]$e['jm_jump'])
-            $cand += @{ e = $e; g = $grp; cliff = $cliff; rk = $k.rk; air = ($jmp -or ($k.cat -eq 'force' -and (Test-MidAir $solid $e))); jmp = $jmp }   # a jumping spot counts as a mid-air spot   # only the game's own Force users' spots are checked: they are the ones that jump in
+            $cliff = Test-NearDrop $e $drops; if ($k.rk -and ($cliff -or $e['jm_gun'])) { $e['jm_cat'] = 'soldier'; continue }   # a flying trooper over a deadly fall (or one a script gives a gun) stays as it is
+            $jmp = ($k.fs -and [bool]$e['jm_jump'])
+            $ng = [bool]$e['jm_gun']; $cand += @{ e = $e; g = $grp; cliff = $cliff; ng = $ng; rk = $k.rk; air = (-not $ng) -and ($jmp -or ($k.fs -and (Test-MidAir $solid $e))); jmp = $jmp; t = $k.type }   # a jumping spot counts as a mid-air spot   # only the game's own Force users' spots are checked: they are the ones that jump in
         }
     }
     $r = $RAND[$side]; if (-not $r) { $cand = @() }; $allForce = $map -in $ALL_FORCE
@@ -1622,14 +1649,14 @@ function Build-MissionLevel($map, $side, $swapCutscenes) {
     $inGrp = @{}; $made = @{ force = 0; soldier = 0; extra = 0 }
     $made.air = @($cand | Where-Object { $_.air }).Count; $made.jmp = @($cand | Where-Object { $_.jmp }).Count; $made.rk = @($cand | Where-Object { $_.rk }).Count
     foreach ($c in $cand) { if ($c.air -or $c.rk) { $c.f = $true; $inGrp[[string]$c.g] = [int]$inGrp[[string]$c.g] + 1; $made.force++ } }
-    if ($cand.Count) { foreach ($c in @($cand | Where-Object { -not $_.f } | Get-Random -Count $cand.Count)) { $g = [string]$c.g; if ($made.force -lt $nF -and ($allForce -or ([int]$inGrp[$g] -lt $grpMax -and -not $c.cliff))) { $c.f = $true; $inGrp[$g] = [int]$inGrp[$g] + 1; $made.force++ } } }   # a level with no swappable enemies has none (Ania: a mission did not start)
+    if ($cand.Count) { foreach ($c in @($cand | Where-Object { -not $_.f } | Get-Random -Count $cand.Count)) { $g = [string]$c.g; if ($made.force -lt $nF -and -not $c.ng -and ($allForce -or ([int]$inGrp[$g] -lt $grpMax -and -not $c.cliff))) { $c.f = $true; $inGrp[$g] = [int]$inGrp[$g] + 1; $made.force++ } } }   # a level with no swappable enemies has none (Ania: a mission did not start)
     # 2) Ania 2026-12-10: at least one Force user in the first 30 enemies, and never 30 in a row without one, on top of the share
     # (never by a cliff edge)
     $last = -1
     for ($i = 0; $i -lt $cand.Count; $i++) {
         if ($cand[$i].f) { $last = $i; continue }
         if ($i - $last -lt 30) { continue }
-        $ok = @($cand[($last + 1)..$i] | Where-Object { -not $_.cliff }); if (-not $ok.Count) { continue }
+        $ok = @($cand[($last + 1)..$i] | Where-Object { -not $_.cliff -and -not $_.ng }); if (-not $ok.Count) { continue }
         $c = $ok | Get-Random; $c.f = $true; $made.force++; $made.extra++; $last = $c.n
     }
     # 3) what each one is: 1 in 10 an elite, 1 in 4 a caster (no lightsaber), the rest lightsaber fighters. Ania 2026-12-10: two casters
@@ -1639,7 +1666,9 @@ function Build-MissionLevel($map, $side, $swapCutscenes) {
     $fixedCast = @($cand | Where-Object { $_.f -and $_.air -and $side -eq 'Sith' -and $r.caster -contains $_.e['NPC_type'] }); foreach ($c in $fixedCast) { $casterGrp[[string]$c.g] = 1 }
     foreach ($c in $cand) {
         $e = $c.e; $g = [string]$c.g
-        if ($c.f -and $c.air -and $side -eq 'Sith') { $e['jm_cat'] = 'force'; continue }   # with Sith the game's own Force user stays on a mid-air spot, as the game made it
+        # With Sith the game's own Force user stays on a mid-air spot, as the game made it, unless it carries a gun (the game's plain
+        # cultists fire blasters; Ania 2026-12-11: cultists always fight with the Force): then a Sith Force user takes the spot.
+        if ($c.f -and $c.air -and $side -eq 'Sith' -and (Get-NpcRole $c.t) -eq 'force') { $e['jm_cat'] = 'force'; continue }
         if ($c.f) {
             $n0 = $c.n; $canCast = $r.caster -and ($n0 - $lastCaster -ge 6) -and -not $casterGrp[$g] -and -not @($fixedCast | Where-Object { [Math]::Abs($_.n - $n0) -lt 6 }).Count
             $ty = $(if ((Get-Random -Maximum 10) -eq 0) { $r.elite | Get-Random } elseif ($canCast -and (Get-Random -Maximum 4) -eq 0) { $lastCaster = $c.n; $casterGrp[$g] = 1; $castAt += $c.n + 1; $r.caster | Get-Random } else { $r.force | Get-Random }); $e['jm_cat'] = 'force'
@@ -1660,7 +1689,7 @@ function Build-MissionLevel($map, $side, $swapCutscenes) {
     # every enemy reports its death' (a script prints an invisible line the menu reads): its death script, or else the thing it fires when it dies
     $runners = @{}
     foreach ($e in $ents) {
-        if ($e.Contains('jm_jump')) { $e.Remove('jm_jump') }
+        foreach ($hk in 'jm_jump', 'jm_gun') { if ($e.Contains($hk)) { $e.Remove($hk) } }
         $cat = $e['jm_cat']; if (-not $cat) { continue }; $e.Remove('jm_cat')
         $setsDeath = $false; if ($e['spawnscript']) { try { $setsDeath = [Text.Encoding]::ASCII.GetString([JM]::Raw("scripts/$($e['spawnscript'].ToLower()).ibi")).Contains('SET_DEATHSCRIPT') } catch { } }   # a spawn script that sets its own death script would replace ours (the boss Kyle's does)
         if (-not $e['deathscript'] -and -not $setsDeath) { $e['deathscript'] = "jm_k$cat"; $hooked[$cat]++ }
