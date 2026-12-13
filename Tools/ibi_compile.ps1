@@ -9,6 +9,10 @@
 #   use "targetname"        -> ID_USE
 #   run "scriptname"        -> ID_RUN
 #   kill "targetname"       -> ID_KILL
+#   if STRING FIELD = "text" -> ID_IF with get(STRING, "FIELD") = "text" (also FLOAT; = or ! or >)
+#   end                     -> ID_BLOCK_END (closes the if)
+# The if layout was checked against the game's own scripts (kor1/intro.ibi, t3_stamp/blow_tank_1.ibi):
+# [36 size 4 float 36 (get)] [6 size 4 float type] [4 "FIELD"] [operator 17/18/15 size 4 data 0] [value].
 # Usage: ibi_compile.ps1 -In script.txt -Out script.IBI
 param([string]$In,[string]$Out)
 $ErrorActionPreference='Stop'
@@ -28,7 +32,19 @@ function Write-Member($v){
 foreach($line in Get-Content $In){
   $l=$line.Trim(); if($l -eq '' -or $l.StartsWith('#')){ continue }
   $m=[regex]::Matches($l,'"[^"]*"|\S+') | % Value
-  $cmd=$m[0].ToLower(); if(-not $ID.ContainsKey($cmd)){ throw "unknown command: $l" }
+  $cmd=$m[0].ToLower()
+  if($cmd -eq 'end'){ $bw.Write([int]25); $bw.Write([int]0); $bw.Write([byte]0); continue }
+  if($cmd -eq 'if'){
+    $ty=@{ string=4; float=6 }[$m[1].ToLower()]; $op=@{ '='=17; '!'=18; '>'=15 }[$m[3]]; if(-not $ty -or -not $op -or $m.Count -ne 5){ throw "bad if: $l" }
+    $bw.Write([int]38); $bw.Write([int]5); $bw.Write([byte]0)
+    $bw.Write([int]36); $bw.Write([int]4); $bw.Write([single]36)
+    $bw.Write([int]$TK_FLOAT); $bw.Write([int]4); $bw.Write([single]$ty)
+    Write-Member ('"'+$m[2].Trim('"')+'"')
+    $bw.Write([int]$op); $bw.Write([int]4); $bw.Write([int]0)
+    if($ty -eq 4){ Write-Member ('"'+$m[4].Trim('"')+'"') } else { Write-Member $m[4] }
+    continue
+  }
+  if(-not $ID.ContainsKey($cmd)){ throw "unknown command: $l" }
   $args2=@($m | Select -Skip 1)
   if($cmd -eq 'set'){ $args2=@('"'+$args2[0]+'"')+@($args2|Select -Skip 1) }
   $bw.Write([int]$ID[$cmd]); $bw.Write([int]$args2.Count); $bw.Write([byte]0)

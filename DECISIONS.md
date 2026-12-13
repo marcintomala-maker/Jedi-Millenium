@@ -2,6 +2,12 @@
 
 Why things are the way they are. Newest first.
 
+## 2026-12-13 (Ania: end screen and kill counts)
+- **Only your own kills count** (money and the end screen), not kills by your allies.
+- **Droids count as Soldiers** on the end screen (Claude's reading: shown together; each still pays its own credits, 5 per soldier, 2 per droid).
+- **End screen colours:** credit numbers yellow; objectives blue; kill lines white. **A game sound for each line** as it comes in.
+- **Korriban Valley speaker (Enemies: Republic):** a random high-ranking cultist look (Claude's reading: the cultist model with a random cultist skin, keeping the Jedi's fighting, because the scene gives him a lightsaber); everything else as before.
+
 ## 2026-12-10 (Secret duel rework, Ania)
 - **Secret duel chance: 1 Duel Arena start in 100** once 10 Duel Arenas are won (was 1 in 4).
 - **Secret duel last wave: Sith Rosh plus two High Cultists** with red lightsabers (was Rosh alone). All three must fall to clear it; clearing still pays 1000 and shows SECRET SITH LORD DEFEATED. The kill target grows by 3 so the normal waves stay the same length.

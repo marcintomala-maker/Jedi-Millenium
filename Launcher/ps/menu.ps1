@@ -1102,6 +1102,11 @@ function Write-OurNpcs($rep) {
         $b = ($b -replace '(?im)^\s*aggression\s+.*$', '') + "`r`n`taggression`t5`r`n"   # Ania 2026-12-08: saber users on both sides often stood and stared; top aggression makes them attack
         $out += "$j`r`n{" + $b + "}`r`n`r`n"
     }
+    if ($rep) {   # the Korriban speaker (Build-MissionLevel): the game's Jedi2 with a random high-ranking cultist's look and a red lightsaber
+        $b = & $block 'jedi2'
+        if ($b) { $sk = @('brown', 'blue', 'red', $null) | Get-Random; $b = $b -replace '(?im)^\s*(customSkin|saber2?Color\d?)\s+.*$', '' -replace '(?im)^(\s*playerModel\s+)\S+', '${1}cultist'
+            $out += "jm_kor1_speaker`r`n{" + $b + $(if ($sk) { "`r`n`tcustomSkin`t$sk" }) + "`r`n`tsaberColor`tred`r`n}`r`n`r`n" }
+    }
     foreach ($k in 'jedi', 'jedimaster') {   # two kinds only (students; trainers and masters), to keep the file small
         $b0 = & $block $k; if (-not $b0) { continue }
         $b0 = ($b0 -replace '(?im)^\s*(customSkin|customRGBA|saber2?Color\d?|sex|snd|sndcombat|sndjedi|aggression)\s+.*$', '') + "`r`n`taggression`t5" -replace '(?im)^(\s*playerModel\s+)\S+', '${1}jedi_tf'
@@ -1589,6 +1594,9 @@ function Build-MissionLevel($map, $side, $swapCutscenes) {
     $ents = Read-Ents ($l1.GetString($bytes, $ofs, $len))
     try { Set-AllyHealth $ents } catch { Write-Log "ally health: $_" }
     if ($swapCutscenes) { Set-LookAlikes $ents @($SWAP_NAME.Keys) }
+    # Korriban, Valley (Ania 2026-12-13): with Enemies: Republic the Jedi who speaks at the start (npc_jedi1; on this side he stops
+    # you and fights you) is a cultist, not a Sith Twi'lek: his voice is a man's. He keeps the Jedi's fighting; his death counts as a Force user.
+    if ($swapCutscenes -and $map -eq 'kor1') { foreach ($e in $ents) { if ($e['NPC_targetname'] -ieq 'npc_jedi1') { $e['NPC_type'] = 'jm_kor1_speaker'; if ($e['classname'] -ne 'NPC_spawner') { $e['classname'] = 'NPC_spawner'; $e['spawnflags'] = [string]([int]$e['spawnflags'] -band -bnot 15) }; if (-not $e['deathscript']) { $e['deathscript'] = 'jm_kforce' } } } }
     # who can be randomized, and their groups (spawned together = same name; else close together)
     $cand = @(); $hooked = @{ force = 0; soldier = 0; droid = 0; none = 0 }; $drops = Get-KillZones $bytes $ents; $solid = Get-BspSolid $bytes; Set-JumpMarks $ents $map
     foreach ($e in $ents) {
@@ -1659,7 +1667,8 @@ function Build-MissionLevel($map, $side, $swapCutscenes) {
         elseif (-not $e['NPC_target']) { $e['NPC_target'] = "jm_k$cat"; $runners[$cat] = 1; $hooked[$cat]++ }
         else { $hooked.none++ }
     }
-    foreach ($cat in $runners.Keys) { $x = New-Object Collections.Specialized.OrderedDictionary; $x['classname'] = 'target_scriptrunner'; $x['targetname'] = "jm_k$cat"; $x['usescript'] = "jm_k$cat"; $x['count'] = '-1'; $x['origin'] = '0 0 0'; [void]$ents.Add($x) }
+    foreach ($cat in $runners.Keys) { $x = New-Object Collections.Specialized.OrderedDictionary; $x['classname'] = 'target_scriptrunner'; $x['targetname'] = "jm_k$cat"; $x['usescript'] = "jm_k$cat"; $x['count'] = '-1'; $x['spawnflags'] = '1'; $x['origin'] = '0 0 0';   # 1: the script runs on the one who died, so it can ask who killed it (Ania 2026-12-13)
+    [void]$ents.Add($x) }
     # Mission won (Ania, fourth list: the game's story screen and its own mission choice came up instead of ours): the level's end
     # opens the game's mission choice ("+ingameMissionSelect"); the copy loads the Academy instead, which the menu sees and ends the game.
     $ends = 0; foreach ($e in $ents) { if ($e['classname'] -eq 'target_level_change' -and $e['mapname'] -like '+*') { $e['mapname'] = 'academy2'; $e.Remove('tier_storyinfo'); $ends++ } }
