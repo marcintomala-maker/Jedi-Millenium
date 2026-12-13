@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-13 (Kill counts, end screen colours and sounds, Korriban speaker)
+- Fixed: kills by your allies counted as yours (Ania saw 23 Force users on Tatooine, and 15 on Korriban where her Sith allies fought). Our "an enemy died" scripts now only report when the player was the killer: the game sets the one who died's enemy to its killer just before the script runs (OpenJK g_combat.cpp player_die), and the script checks it is "player". Enemies whose death goes through our scriptrunner now run the script on the one who died (spawnflags 1). The level-script compiler (Tools/ibi_compile.ps1) learned "if ... end", laid out like the game's own compiled scripts. Not played yet.
+- End screen: droids are counted with soldiers ("Soldiers: N" with their credits), the credit numbers are in the credits yellow, the objectives (heading and text) are in the blue of the game's mission titles so they stand apart from the white kill lines, and every line plays a short game sound as it comes in (the menu's roll-over sound for lines, the button sound for the title and each DONE / FAILED).
+- Korriban, Valley with Enemies: Republic: the Jedi who speaks to you at the start (and then fights you) is now a cultist with a random cultist look (brown, blue, red or plain) and a red lightsaber, instead of a Sith Twi'lek woman with a man's voice. He keeps the Jedi's fighting; his death counts as a Force user kill. The other Twi'leks are unchanged. Checked in the game's files (kor1 entity npc_jedi1, type jedi2); not played.
+
 ## 2026-12-10 (End screen: kill credits, taller mission screen)
 - Mission end screen: Force users, Soldiers and Droids each get their own line with the credits they earned (10 / 5 / 2 each), and a win shows "Mission cleared: +1000" as its own line (Ania).
 - The mission end screen window is taller (1000 x 980, was 1000 x 750), sized so the mission with the most objectives (Bespin Platform, t2_wedge, 8) fits on a win with every line at full size; all missions use this size. Arena and tutorial end screens stay 1000 x 750.

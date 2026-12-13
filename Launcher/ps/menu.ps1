@@ -97,7 +97,8 @@ function Save-Stats { Set-Content -LiteralPath $STATS -Value ($st.Keys | Sort-Ob
 $ergo = New-Object JFont 'ergoec'; $hope = New-Object JFont 'anewhope'
 $C = [Drawing.Color]
 $GOLD = $C::FromArgb(245, 197, 66); $YEL = $C::FromArgb(255, 255, 0); $WHITE = $C::FromArgb(235, 235, 235)
-$GREY = $C::FromArgb(185, 185, 195); $BLUE = $C::FromArgb(120, 150, 255); $RED2 = $C::FromArgb(220, 90, 90)
+$GREY = $C::FromArgb(185, 185, 195); $OBJ_BLUE = $C::FromArgb(140, 218, 255)   # objectives on the end screen: the blue of the game's mission titles, apart from the white kill lines
+ $BLUE = $C::FromArgb(120, 150, 255); $RED2 = $C::FromArgb(220, 90, 90)
 $img = @{
     bg = [JM]::Load('gfx/menus/main_background'); stars = [JM]::Load('gfx/menus/star_field'); ring = [JM]::Load('gfx/menus/main_ring')
     big = [JM]::Load('gfx/menus/menu_buttonback2'); small = [JM]::Load('gfx/menus/menu_box_dark')
@@ -111,9 +112,11 @@ function Get-Cached($p) { $f = Join-Path $CACHE ($p -replace '/', '_'); if (-not
 function New-Sound($p, $vol) { $m = New-Object System.Windows.Media.MediaPlayer; try { $m.Open([Uri](Get-Cached $p)); $m.Volume = $vol } catch { Write-Log "no sound $p : $_" }; $m | Add-Member -MemberType ScriptMethod -Name Fire -Value { $this.Stop(); $this.Position = [TimeSpan]::Zero; $this.Play() } -PassThru }
 $sndClick = New-Sound 'sound/interface/button1.mp3' 0.8
 $sndHover = New-Sound 'sound/interface/menuroam.mp3' 0.5
+$END_SFX = @{ line = 'sound/interface/menuroam.mp3'; stamp = 'sound/interface/button1.mp3' }   # end screen: each line coming in, and each DONE / FAILED and the title
+$sndLine = New-Sound $END_SFX.line 0.5; $sndStamp = New-Sound $END_SFX.stamp 0.5
 $music = New-Object System.Windows.Media.MediaPlayer
 # Settings > Sound applies to this menu too (Ania 2026-12-08): effects from Sound effects, music from Music (the old fixed levels sit at the defaults 5 and 3)
-function Set-MenuVolumes { $sndClick.Volume = [Math]::Min(1.0, 0.064 * $st.vol); $sndHover.Volume = 0.04 * $st.vol;   # Ania 2026-12-09: button sounds 60% quieter (were 0.16 and 0.1)
+function Set-MenuVolumes { $sndClick.Volume = [Math]::Min(1.0, 0.064 * $st.vol); $sndHover.Volume = 0.04 * $st.vol; $sndLine.Volume = [Math]::Min(1.0, 0.06 * $st.vol); $sndStamp.Volume = [Math]::Min(1.0, 0.07 * $st.vol);   # Ania 2026-12-09: button sounds 60% quieter (were 0.16 and 0.1)
     $music.Volume = [Math]::Min(1.0, 0.35 * $st.mvol / 3) }
 # End screen music (Ania 2026-12-10), Jedi Academy's own: a win plays the closing credits theme; a death or a failed mission plays
 # the game's short death music, then the dark Korriban music. The last track repeats; the menu music comes back on Continue.
@@ -794,9 +797,10 @@ function Build-End($r) {
 # Ania 2026-12-10: the end screen's texts come one by one (title, kills, time, each objective, then its DONE / FAILED, money,
 # CONTINUE). Each line is drawn once into a small picture; the window fades and slides them in. A click or key during it shows
 # everything at once; the next one continues.
-function New-TextPic($f, $text, $px, $col) {
-    $sc = $px / $f.pt; $w = [int][Math]::Ceiling($f.Width($text, $sc)) + 12; $h = [int][Math]::Ceiling($px * 1.9) + 6
-    $b = New-Object Drawing.Bitmap ([Math]::Max(1, $w)), $h; $g = [Drawing.Graphics]::FromImage($b); $f.Text($g, 2, 2, $text, $sc, $col, 1, $true); $g.Dispose(); $b
+function New-TextPic($f, $text, $px, $col, $tail = $null) {   # $tail: credits after the text, in the credits yellow (Ania 2026-12-10)
+    $sc = $px / $f.pt; $tw = $f.Width($text, $sc); $gap = $(if ($tail) { $f.Width('   ', $sc) } else { 0 }); $w = [int][Math]::Ceiling($tw + $gap + $(if ($tail) { $f.Width($tail, $sc) } else { 0 })) + 12; $h = [int][Math]::Ceiling($px * 1.9) + 6
+    $b = New-Object Drawing.Bitmap ([Math]::Max(1, $w)), $h; $g = [Drawing.Graphics]::FromImage($b); $f.Text($g, 2, 2, $text, $sc, $col, 1, $true)
+    if ($tail) { $f.Text($g, 2 + $tw + $gap, 2, $tail, $sc, $YEL, 1, $true) }; $g.Dispose(); $b
 }
 function Get-FitPx($f, $text, $px, $maxW, $minPx) { while ($px -gt $minPx -and $f.Width($text, $px / $f.pt) -gt $maxW) { $px -= 1 }; $px }
 function Get-EndItems($r) {
@@ -810,26 +814,26 @@ function Get-EndItems($r) {
     $objPx = [Math]::Min(20, [Math]::Floor($objStep * 0.62))
     $t = 0.15; $items = @(); $lastObj = $false
     $px = Get-FitPx $hope $r.title 72 940 30   # long titles get smaller
-    $items += @{ k = 'title'; pic = (New-TextPic $hope $r.title $px $r.color); cx = $SW / 2; y = $titleY - $px / 2; t = $t }; $t += 0.45
+    $items += @{ k = 'title'; pic = (New-TextPic $hope $r.title $px $r.color); cx = $SW / 2; y = $titleY - $px / 2; t = $t; snd = 'stamp' }; $t += 0.45
     $items += @{ k = 'rule'; y = $ruleY; c = $r.color; t = $t }; $t += 0.35
     foreach ($row in $r.rows) {   # in their order: kills, time, objectives, bonus, money
-        if ($row.head) { $y += 6; $items += @{ k = 'line'; pic = (New-TextPic $hope $row.t 18 $GREY); cx = $SW / 2; y = $y; t = $t }; $y += 34; $t += 0.4; continue }
+        if ($row.head) { $y += 6; $items += @{ k = 'line'; pic = (New-TextPic $hope $row.t 18 $OBJ_BLUE); cx = $SW / 2; y = $y; t = $t; snd = 'line' }; $y += 34; $t += 0.4; continue }
         if ($row.obj) {
             $txt = $row.t; $op = Get-FitPx $ergo $txt $objPx 600 15
             while ($ergo.Width($txt, $op / $ergo.pt) -gt 600 -and $txt.Length -gt 4) { $txt = $txt.Substring(0, $txt.Length - 4).TrimEnd() + '...' }   # still too long: cut
             $q = $row.s -eq '???'
-            $items += @{ k = 'line'; pic = (New-TextPic $ergo $txt $op $(if ($q) { $C::FromArgb(130, 130, 140) } else { $WHITE })); x = 130; y = $y; t = $t }
-            if (-not $q) { $sc = $(if ($row.s -eq 'DONE') { $C::FromArgb(120, 220, 120) } else { $RED2 }); $items += @{ k = 'stamp'; pic = (New-TextPic $hope $row.s ([Math]::Max(15, $objPx)) $sc); rx = 870; y = $y - 2; t = $t + 0.35; snd = $true } }
+            $items += @{ k = 'line'; pic = (New-TextPic $ergo $txt $op $(if ($q) { $C::FromArgb(130, 130, 140) } else { $OBJ_BLUE })); x = 130; y = $y; t = $t; snd = 'line' }
+            if (-not $q) { $sc = $(if ($row.s -eq 'DONE') { $C::FromArgb(120, 220, 120) } else { $RED2 }); $items += @{ k = 'stamp'; pic = (New-TextPic $hope $row.s ([Math]::Max(15, $objPx)) $sc); rx = 870; y = $y - 2; t = $t + 0.35; snd = 'stamp' } }
             $y += $objStep; $t += 0.6; $lastObj = $true; continue
         }
         if ($lastObj) { $y += 12; $lastObj = $false }
-        $pic = New-TextPic $ergo $row.t $rowPx $row.c
-        if ($row.money) { $ic = $(if ($rowPx -ge 30) { 38 } else { 32 }); $items += @{ k = 'line'; pic = $pic; cx = $SW / 2 + ($ic + 10) / 2; y = $y; t = $t; icon = $ic } }
-        else { $items += @{ k = 'line'; pic = $pic; cx = $SW / 2; y = $y; t = $t } }
+        $pic = New-TextPic $ergo $row.t $rowPx $row.c $row.p
+        if ($row.money) { $ic = $(if ($rowPx -ge 30) { 38 } else { 32 }); $items += @{ k = 'line'; pic = $pic; cx = $SW / 2 + ($ic + 10) / 2; y = $y; t = $t; icon = $ic; snd = 'line' } }
+        else { $items += @{ k = 'line'; pic = $pic; cx = $SW / 2; y = $y; t = $t; snd = 'line' } }
         $y += $step; $t += 0.45
     }
     $bb = New-Object Drawing.Bitmap 212, 68; $g = [Drawing.Graphics]::FromImage($bb); Draw-Frame $g 6 6 200 56 $img.big $GOLD 2 1; Draw-Label $g $hope 6 18 200 'CONTINUE' 30 $GOLD; $g.Dispose()
-    $items += @{ k = 'line'; pic = $bb; x = 394; y = $script:VH - 116; t = $t + 0.2 }
+    $items += @{ k = 'line'; pic = $bb; x = 394; y = $script:VH - 116; t = $t + 0.2; snd = 'line' }
     $items
 }
 # one frame of the end screen; $all: everything fully shown (used once at the end to bake the final picture)
@@ -838,7 +842,7 @@ function Draw-EndItems($g, $all = $false) {
     foreach ($it in $script:endItems) {
         $e = $(if ($all) { 1.0 } else { [Math]::Max(0.0, [Math]::Min(1.0, ($now - $it.t) / 0.35)) }); if ($e -lt 1) { $done = $false }; if ($e -le 0) { continue }
         $ez = 1 - [Math]::Pow(1 - $e, 3)
-        if ($it.snd -and -not $it.played -and -not $all) { $it.played = $true; $sndHover.Fire() }
+        if ($it.snd -and -not $it.played -and -not $all) { $it.played = $true; $(if ($it.snd -eq 'stamp') { $sndStamp } else { $sndLine }).Fire() }   # a sound as each line comes in (Ania 2026-12-10)
         if ($it.k -eq 'rule') { $hw = 380 * $ez; $g.DrawLine((New-Object Drawing.Pen ($C::FromArgb([int](150 * $e), $it.c)), 2), [float]($SW / 2 - $hw), [float]$it.y, [float]($SW / 2 + $hw), [float]$it.y); continue }
         $p = $it.pic; $k = 1.0; $dy = 0
         if ($it.k -eq 'title') { $k = 1.18 - 0.18 * $ez } elseif ($it.k -eq 'stamp') { $k = 1.7 - 0.7 * $ez } else { $dy = 14 * (1 - $ez) }
@@ -1097,6 +1101,11 @@ function Write-OurNpcs($rep) {
         if ($b -notmatch '(?im)^\s*playerTeam') { $b += "`r`n`tplayerTeam`tTEAM_ENEMY`r`n`tenemyTeam`tTEAM_PLAYER`r`n" }
         $b = ($b -replace '(?im)^\s*aggression\s+.*$', '') + "`r`n`taggression`t5`r`n"   # Ania 2026-12-08: saber users on both sides often stood and stared; top aggression makes them attack
         $out += "$j`r`n{" + $b + "}`r`n`r`n"
+    }
+    if ($rep) {   # the Korriban speaker (Build-MissionLevel): the game's Jedi2 with a random high-ranking cultist's look and a red lightsaber
+        $b = & $block 'jedi2'
+        if ($b) { $sk = @('brown', 'blue', 'red', $null)[(Get-Random -Maximum 4)]; $b = $b -replace '(?im)^\s*(customSkin|saber2?Color\d?)\s+.*$', '' -replace '(?im)^(\s*playerModel\s+)\S+', '${1}cultist'
+            $out += "jm_kor1_speaker`r`n{" + $b + $(if ($sk) { "`r`n`tcustomSkin`t$sk" }) + "`r`n`tsaberColor`tred`r`n}`r`n`r`n" }
     }
     foreach ($k in 'jedi', 'jedimaster') {   # two kinds only (students; trainers and masters), to keep the file small
         $b0 = & $block $k; if (-not $b0) { continue }
@@ -1585,6 +1594,9 @@ function Build-MissionLevel($map, $side, $swapCutscenes) {
     $ents = Read-Ents ($l1.GetString($bytes, $ofs, $len))
     try { Set-AllyHealth $ents } catch { Write-Log "ally health: $_" }
     if ($swapCutscenes) { Set-LookAlikes $ents @($SWAP_NAME.Keys) }
+    # Korriban, Valley (Ania 2026-12-13): with Enemies: Republic the Jedi who speaks at the start (npc_jedi1; on this side he stops
+    # you and fights you) is a cultist, not a Sith Twi'lek: his voice is a man's. He keeps the Jedi's fighting; his death counts as a Force user.
+    if ($swapCutscenes -and $map -eq 'kor1') { foreach ($e in $ents) { if ($e['NPC_targetname'] -ieq 'npc_jedi1') { $e['NPC_type'] = 'jm_kor1_speaker'; if ($e['classname'] -ne 'NPC_spawner') { $e['classname'] = 'NPC_spawner'; $e['spawnflags'] = [string]([int]$e['spawnflags'] -band -bnot 15) }; if (-not $e['deathscript']) { $e['deathscript'] = 'jm_kforce' } } } }
     # who can be randomized, and their groups (spawned together = same name; else close together)
     $cand = @(); $hooked = @{ force = 0; soldier = 0; droid = 0; none = 0 }; $drops = Get-KillZones $bytes $ents; $solid = Get-BspSolid $bytes; Set-JumpMarks $ents $map
     foreach ($e in $ents) {
@@ -1655,7 +1667,8 @@ function Build-MissionLevel($map, $side, $swapCutscenes) {
         elseif (-not $e['NPC_target']) { $e['NPC_target'] = "jm_k$cat"; $runners[$cat] = 1; $hooked[$cat]++ }
         else { $hooked.none++ }
     }
-    foreach ($cat in $runners.Keys) { $x = New-Object Collections.Specialized.OrderedDictionary; $x['classname'] = 'target_scriptrunner'; $x['targetname'] = "jm_k$cat"; $x['usescript'] = "jm_k$cat"; $x['count'] = '-1'; $x['origin'] = '0 0 0'; [void]$ents.Add($x) }
+    foreach ($cat in $runners.Keys) { $x = New-Object Collections.Specialized.OrderedDictionary; $x['classname'] = 'target_scriptrunner'; $x['targetname'] = "jm_k$cat"; $x['usescript'] = "jm_k$cat"; $x['count'] = '-1'; $x['spawnflags'] = '1'; $x['origin'] = '0 0 0';   # 1: the script runs on the one who died, so it can ask who killed it (Ania 2026-12-13)
+    [void]$ents.Add($x) }
     # Mission won (Ania, fourth list: the game's story screen and its own mission choice came up instead of ours): the level's end
     # opens the game's mission choice ("+ingameMissionSelect"); the copy loads the Academy instead, which the menu sees and ends the game.
     $ends = 0; foreach ($e in $ents) { if ($e['classname'] -eq 'target_level_change' -and $e['mapname'] -like '+*') { $e['mapname'] = 'academy2'; $e.Remove('tier_storyinfo'); $ends++ } }
@@ -1851,17 +1864,18 @@ function End-Game {
         $st.k_force += $gm.kf; $st.k_soldier += $gm.ks; $st.k_droid += $gm.kd; $gm.kills = $gm.kf + $gm.ks + $gm.kd
         if ($gm.won) { $earn += 1000; $st.w_mission++; $title = 'MISSION CLEARED'; $tc = $GOLD } elseif ($gm.failed) { $title = 'YOU FAILED'; $tc = $RED2 } elseif ($gm.died) { $title = 'YOU DIED'; $tc = $RED2 } else { $title = 'MISSION OVER'; $tc = $WHITE }
         # Ania 2026-12-10: each kind on its own line with the credits it earned
-        $rows += @{ t = ("Force users: {0}   +{1}" -f $gm.kf, (10 * $gm.kf)); c = $WHITE }, @{ t = ("Soldiers: {0}   +{1}" -f $gm.ks, (5 * $gm.ks)); c = $WHITE }, @{ t = ("Droids: {0}   +{1}" -f $gm.kd, (2 * $gm.kd)); c = $WHITE }
+        # Ania 2026-12-10: each kind on its own line with the credits it earned, droids counted with soldiers (Ania, later the same day); credits in yellow
+        $rows += @{ t = ("Force users: {0}" -f $gm.kf); p = ("+{0}" -f (10 * $gm.kf)); c = $WHITE }, @{ t = ("Soldiers: {0}" -f ($gm.ks + $gm.kd)); p = ("+{0}" -f (5 * $gm.ks + 2 * $gm.kd)); c = $WHITE }
         # Ania 2026-12-10: mission time and the objectives, one by one on the end screen
         $from = $(if ($gm.mapAt) { $gm.mapAt } else { $gm.started }); $to = $(if ($gm.stopAt) { $gm.stopAt } else { [datetime]::Now }); $sec = [int][Math]::Max(0, ($to - $from).TotalSeconds)
         $rows += @{ t = $(if ($sec -ge 3600) { 'Mission time {0}:{1:00}:{2:00}' -f [Math]::Floor($sec / 3600), [Math]::Floor($sec / 60 % 60), ($sec % 60) } else { 'Mission time {0}:{1:00}' -f [Math]::Floor($sec / 60), ($sec % 60) }); c = $WHITE }
         $ol = @(Get-EndObjectives $gm); if ($ol.Count) { $rows += @{ head = $true; t = 'OBJECTIVES'; c = $GREY }; $rows += $ol }
-        if ($gm.won) { $rows += @{ t = 'Mission cleared: +1000'; c = $WHITE } }
+        if ($gm.won) { $rows += @{ t = 'Mission cleared:'; p = '+1000'; c = $WHITE } }
     } elseif ($gm.mode -eq 'tutorial') {
         if ($gm.won) { $title = 'TRAINING COMPLETE'; $tc = $GOLD } else { $title = 'TRAINING OVER'; $tc = $WHITE }
     }
     # Ania 2026-12-08: a win in a mission or an arena pays 50 more per difficulty level (Padawan 50 ... Jedi Master 200)
-    if ($gm.won -and $gm.mode -in 'mission', 'ffa', 'duel') { $bonus = 50 * ($st.diff + 1); $earn += $bonus; $rows += @{ t = ("Difficulty bonus ({0}): +{1}" -f $DIFFS[$st.diff], $bonus); c = $WHITE } }
+    if ($gm.won -and $gm.mode -in 'mission', 'ffa', 'duel') { $bonus = 50 * ($st.diff + 1); $earn += $bonus; $rows += @{ t = ("Difficulty bonus ({0}):" -f $DIFFS[$st.diff]); p = "+$bonus"; c = $WHITE } }
     $st.credits += $earn
     # Ania (third list): what you bought is lost only when you die or fail (a mission or an arena); a win or quitting keeps it (the Tutorial uses none)
     if ($gm.mode -ne 'tutorial' -and -not $gm.won -and ($gm.died -or $gm.failed)) { $st.buy_w = 0; $st.buy_f = '' }
@@ -1961,8 +1975,8 @@ if ($env:JM_TESTHOVER) {   # automatic tests only: "view:id;view:id" saves hover
 if ($env:JM_TESTEND) {   # automatic tests only: "map" or "map:won" saves end_test_<seconds>.png frames of the animated end screen (no game is started)
     $tm, $tw = $env:JM_TESTEND.Split(':'); $won = $tw -eq 'won'; $names = @($OBJ_LIST[$tm].Split(','))
     $fake = @{ map = $tm; won = $won; obj = @{} }; if ($names.Count -gt 1) { $fake.obj[$names[1]] = 'done' }   # the 2nd objective done, the 1st not noted (as in a cutscene)
-    $rows = @(@{ t = 'Force users: 3   +30'; c = $WHITE }, @{ t = 'Soldiers: 12   +60'; c = $WHITE }, @{ t = 'Droids: 4   +8'; c = $WHITE }, @{ t = 'Mission time 14:07'; c = $WHITE }, @{ head = $true; t = 'OBJECTIVES'; c = $GREY }) + @(Get-EndObjectives $fake)
-    if ($won) { $rows += @{ t = 'Mission cleared: +1000'; c = $WHITE }, @{ t = 'Difficulty bonus (Jedi): +100'; c = $WHITE } }
+    $rows = @(@{ t = 'Force users: 3'; p = '+30'; c = $WHITE }, @{ t = 'Soldiers: 16'; p = '+68'; c = $WHITE }, @{ t = 'Mission time 14:07'; c = $WHITE }, @{ head = $true; t = 'OBJECTIVES'; c = $GREY }) + @(Get-EndObjectives $fake)
+    if ($won) { $rows += @{ t = 'Mission cleared:'; p = '+1000'; c = $WHITE }, @{ t = 'Difficulty bonus (Jedi):'; p = '+100'; c = $WHITE } }
     $rows += @{ t = '+190'; c = $YEL; money = $true }, @{ t = 'Total 4,210'; c = $GOLD; money = $true }
     $script:result = @{ title = $(if ($won) { 'MISSION CLEARED' } else { 'YOU DIED' }); color = $(if ($won) { $GOLD } else { $RED2 }); rows = $rows; won = $won; lost = -not $won; tall = $true }
     Set-View 'end'
