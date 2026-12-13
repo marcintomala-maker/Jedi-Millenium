@@ -31,7 +31,7 @@ function Write-Member($v){
 }
 foreach($line in Get-Content $In){
   $l=$line.Trim(); if($l -eq '' -or $l.StartsWith('#')){ continue }
-  $m=[regex]::Matches($l,'"[^"]*"|\S+') | % Value
+  $m=@([regex]::Matches($l,'"[^"]*"|\S+') | % Value)
   $cmd=$m[0].ToLower()
   if($cmd -eq 'end'){ $bw.Write([int]25); $bw.Write([int]0); $bw.Write([byte]0); continue }
   if($cmd -eq 'if'){

@@ -1104,7 +1104,7 @@ function Write-OurNpcs($rep) {
     }
     if ($rep) {   # the Korriban speaker (Build-MissionLevel): the game's Jedi2 with a random high-ranking cultist's look and a red lightsaber
         $b = & $block 'jedi2'
-        if ($b) { $sk = @('brown', 'blue', 'red', $null) | Get-Random; $b = $b -replace '(?im)^\s*(customSkin|saber2?Color\d?)\s+.*$', '' -replace '(?im)^(\s*playerModel\s+)\S+', '${1}cultist'
+        if ($b) { $sk = @('brown', 'blue', 'red', $null)[(Get-Random -Maximum 4)]; $b = $b -replace '(?im)^\s*(customSkin|saber2?Color\d?)\s+.*$', '' -replace '(?im)^(\s*playerModel\s+)\S+', '${1}cultist'
             $out += "jm_kor1_speaker`r`n{" + $b + $(if ($sk) { "`r`n`tcustomSkin`t$sk" }) + "`r`n`tsaberColor`tred`r`n}`r`n`r`n" }
     }
     foreach ($k in 'jedi', 'jedimaster') {   # two kinds only (students; trainers and masters), to keep the file small
