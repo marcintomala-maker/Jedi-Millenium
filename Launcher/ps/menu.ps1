@@ -1058,14 +1058,23 @@ $SWAP_NAME = @{ kyle = 'jmky'; luke = 'jmlu'; rosh_penin = 'jm_rosh_pn'; rosh_pe
 # 22-32% of them (rounded up) become Force users, never more than 2 in one group (Ania 2026-12-10, was 15-25%). In kor1/kor2 all of them are Force users.
 # (human_merc_cnc is left out: his exploding blue shots were too much - Ania 2026-12-07)
 # (RebornAcrobat, RebornFencer and RebornForceUser are left out: their looks are missing from the game, they showed grey with white stripes - Ania 2026-12-07)
+# Ania 2026-12-14 (enemy looks picker, Tools/make_looks_picker.ps1): the looks of the four groups. New looks without an enemy of
+# the right kind in the game are our own characters (MADE_LOOKS): a game enemy's fighting with another look.
 $RAND = @{
-    Sith     = @{ soldier = @('StormTrooper', 'StormTrooper', 'StormTrooper', 'StormTrooper2', 'StormTrooper2', 'StormTrooper2', 'STOfficer', 'STCommander', 'ImpOfficer')
-                  force = @('Reborn', 'RebornChiss', 'RebornRodian', 'RebornTrandoshan', 'RebornWeequay', 'reborn_new2', 'reborn_dual2', 'reborn_staff2', 'cultist_saber', 'cultist_saber_med', 'cultist_saber_strong')
+    Sith     = @{ soldier = @('StormTrooper', 'StormTrooper', 'StormTrooper', 'StormTrooper2', 'StormTrooper2', 'StormTrooper2', 'STOfficer', 'STCommander', 'ImpOfficer', 'ImpCommander', 'SwampTrooper', 'SwampTrooper2')
+                  force = @('Reborn', 'RebornChiss', 'RebornRodian', 'RebornTrandoshan', 'RebornWeequay', 'reborn_new2', 'reborn_dual2', 'reborn_staff2', 'cultist_saber', 'cultist_saber_med', 'cultist_saber_strong', 'jms_cultist')
                   caster = @('cultist_grip', 'cultist_lightning', 'cultist_drain')   # Force users without a lightsaber: 1 in 4 (Ania, fifth list)
                   elite = @('RebornMaster', 'ShadowTrooper') }
-    Republic = @{ soldier = @('human_merc', 'human_merc', 'human_merc', 'human_merc_bow', 'human_merc_rep', 'human_merc_flc', 'Rodian', 'Rodian2', 'Weequay', 'Trandoshan', 'GranShooter', 'Gran')
+    Republic = @{ soldier = @('human_merc', 'human_merc', 'human_merc_bow', 'human_merc_rep', 'human_merc_flc', 'Rodian', 'Rodian2', 'Weequay', 'Trandoshan', 'GranShooter', 'Gran', 'saboteur', 'saboteurpistol', 'saboteursniper', 'jmr_bespin', 'jmr_bespin2', 'jmr_elder', 'jmr_elder2', 'jmr_rebel', 'jmr_rebel2')
                   force = @('jmr_Jedi', 'jmr_Jedi2', 'jmr_JediF', 'jmr_jedi_hf1', 'jmr_jedi_hf2', 'jmr_jedi_hm1', 'jmr_jedi_hm2', 'jmr_jedi_kdm1', 'jmr_jedi_kdm2', 'jmr_jedi_rm1', 'jmr_jedi_rm2', 'jmr_jedi_tf1', 'jmr_jedi_tf2', 'jmr_jedi_zf1', 'jmr_jedi_zf2')
-                  elite = @('jmr_JediMaster') }
+                  elite = @('jmr_JediMaster', 'jmr_JediTrainer') }
+}
+# our characters with a picked look: from = the game enemy whose fighting they use; model/skin = the look; wp = another gun
+$MADE_LOOKS = @{
+    jmr_bespin = @{ from = 'human_merc'; model = 'bespin_cop'; wp = 'WP_BLASTER_PISTOL' }; jmr_bespin2 = @{ from = 'human_merc_rep'; model = 'bespin_cop' }
+    jmr_elder = @{ from = 'human_merc'; model = 'prisoner'; skin = 'elder2' }; jmr_elder2 = @{ from = 'human_merc_bow'; model = 'prisoner'; skin = 'elder2' }
+    jmr_rebel = @{ from = 'human_merc'; model = 'rebel' }; jmr_rebel2 = @{ from = 'human_merc_flc'; model = 'rebel' }
+    jms_cultist = @{ from = 'cultist_saber'; model = 'cultist' }   # the plain cultist look with a lightsaber (the game's plain cultists fire blasters)
 }
 $ALL_FORCE = @('kor1', 'kor2')
 # never randomized: bosses, key carriers, flying rocket troopers, Tusken
@@ -1107,7 +1116,17 @@ function Write-OurNpcs($rep) {
     $block = { param($name) $m = [regex]::Match($script:npcText, "(?ims)^\s*$name\s*\{([^{}]*)\}"); if ($m.Success) { $m.Groups[1].Value } }
     foreach ($k in $SWAP_NAME.Keys) { if (-not $SWAP_PICK[$k]) { continue }; $b = & $block $k; if (-not $b) { continue }; $b = $b -replace '(?im)^\s*customSkin\s+\S+\s*$', '' -replace '(?im)^(\s*playerModel\s+)\S+', "`${1}$($SWAP_PICK[$k])" -replace '(?im)^\s*saber2?Color\d?\s+\S+\s*$', ''; if ($k -eq 'luke') { $b += "`r`n`tcustomSkin`tjmdark`r`n" }; if ($k -in 'kyle', 'rosh_penin', 'rosh_penin_noforce') { $b += "`r`n`tcustomSkin`tred`r`n" }; if ($k -eq 'kyle') { $b += "`r`n`tsaberColor`tred`r`n`tsaberColor2`tred`r`n" }   # Ania 2026-12-09: Kyle's look-alike keeps his own single saber (its lock, parry and disarm bonuses and his three styles), in red
         elseif ($b -match '(?im)^\s*saber\s') { $b += "`r`n`tsaberColor`tred`r`n`tsaberColor2`tred`r`n`tsaber2Color`tred`r`n" }; $out += "$($SWAP_NAME[$k])`r`n{" + $b + "}`r`n`r`n" }
+    foreach ($j in $MADE_LOOKS.Keys) {   # picked looks (Ania 2026-12-14): a game enemy's block with another look (and gun)
+        $ml = $MADE_LOOKS[$j]; $b = & $block $ml.from; if (-not $b) { continue }
+        $b = $b -replace '(?im)^\s*(customSkin|customRGBA)\s+.*$', '' -replace '(?im)^(\s*playerModel\s+)\S+', "`${1}$($ml.model)"
+        if ($ml.skin) { $b += "`r`n`tcustomSkin`t$($ml.skin)`r`n" }
+        if ($ml.wp) { $b = ($b -replace '(?im)^\s*weapon\s+.*$', '') + "`r`n`tweapon`t$($ml.wp)`r`n" }
+        if ($b -match '(?im)^\s*weapon\s+WP_SABER') { $b = ($b -replace '(?im)^\s*aggression\s+.*$', '') + "`r`n`taggression`t5`r`n" }
+        $out += "$j`r`n{" + $b + "}`r`n`r`n"
+        $script:npc[$j.ToLower()] = $script:npc[$ml.from.ToLower()]   # same fighting, so the same kind (Force user or soldier)
+    }
     foreach ($j in $RAND.Republic.force + $RAND.Republic.elite) {
+        if ($MADE_LOOKS.ContainsKey($j)) { continue }
         $b = & $block ($j.Substring(4)); if (-not $b) { continue }
         $b = $b -replace '(?im)^(\s*playerTeam\s+)\S+', '${1}TEAM_ENEMY' -replace '(?im)^(\s*enemyTeam\s+)\S+', '${1}TEAM_PLAYER'
         if ($b -notmatch '(?im)^\s*playerTeam') { $b += "`r`n`tplayerTeam`tTEAM_ENEMY`r`n`tenemyTeam`tTEAM_PLAYER`r`n" }

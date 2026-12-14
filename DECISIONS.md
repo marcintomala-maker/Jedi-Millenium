@@ -2,6 +2,10 @@
 
 Why things are the way they are. Newest first.
 
+## 2026-12-14 (Ania's enemy looks picks)
+- **Republic soldiers:** mercenary, Rodian, Weequay, Trandoshan, Gran, saboteur, Bespin guard, elder prisoner, Rebel soldier. **Republic Jedi:** the game's Jedi looks (incl. Jan's look the game's JediF uses), Jedi master and Jedi trainer. **Sith soldiers:** stormtrooper, stormtrooper officer, Imperial officer, Imperial commander, swamptrooper. **Sith Force users:** Chiss, Rodian, Trandoshan and Weequay Reborn, cultists (plain, blue, brown, red), Reborn, new Reborn (blue), Reborn master, shadowtrooper.
+- Looks with no enemy of the right kind in the game are our characters ($MADE_LOOKS): Claude's pick, they fight like the mercenaries (squad soldiers) and the plain cultist like the game's lightsaber cultist. Jedi trainer is an elite like the Jedi master (both 400 health).
+
 ## 2026-12-14 (Ania: Force users by how they fight)
 - **A Force user is an enemy that fights with a lightsaber or the Force; anyone with a gun is a soldier** (kill credits, the Force user share and every rule built on it). Cultist and Jedi looks always fight with the Force; soldier looks always use guns.
 - **Spots a level script arms with a gun only get soldiers** (Claude: a Force user put there would get the gun).

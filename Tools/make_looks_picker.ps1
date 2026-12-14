@@ -49,10 +49,12 @@ try {
     $famOf = @{}; foreach ($f in $FAMILY.Keys) { foreach ($mm in $FAMILY[$f].Split(' ')) { $famOf[$mm] = $f } }
     $FORCE_LOOK = 'cultist reborn reborn_new reborn_twin shadowtrooper jedi jeditrainer jedi_hf jedi_hm jedi_kdm jedi_rm jedi_tf jedi_zf kyle luke rosh_penin desann tavion tavion_new alora alora2'.Split(' ')
     # the groups as they are now (Launcher\ps\menu.ps1, $RAND), by character type
-    $NOW = @{ SS = 'StormTrooper StormTrooper2 STOfficer STCommander ImpOfficer'
+    $NOW = @{ SS = 'StormTrooper StormTrooper2 STOfficer STCommander ImpOfficer ImpCommander SwampTrooper SwampTrooper2'
         SF = 'Reborn RebornChiss RebornRodian RebornTrandoshan RebornWeequay reborn_new2 reborn_dual2 reborn_staff2 cultist_saber cultist_saber_med cultist_saber_strong cultist_grip cultist_lightning cultist_drain RebornMaster ShadowTrooper'
-        RS = 'human_merc human_merc_bow human_merc_rep human_merc_flc Rodian Rodian2 Weequay Trandoshan GranShooter Gran'
-        RJ = 'Jedi Jedi2 JediF jedi_hf1 jedi_hf2 jedi_hm1 jedi_hm2 jedi_kdm1 jedi_kdm2 jedi_rm1 jedi_rm2 jedi_tf1 jedi_tf2 jedi_zf1 jedi_zf2 JediMaster' }
+        RS = 'human_merc human_merc_bow human_merc_rep human_merc_flc Rodian Rodian2 Weequay Trandoshan GranShooter Gran saboteur saboteurpistol saboteursniper'
+        RJ = 'Jedi Jedi2 JediF jedi_hf1 jedi_hf2 jedi_hm1 jedi_hm2 jedi_kdm1 jedi_kdm2 jedi_rm1 jedi_rm2 jedi_tf1 jedi_tf2 jedi_zf1 jedi_zf2 JediMaster JediTrainer' }
+    # looks in the groups through our own characters (menu.ps1 $MADE_LOOKS)
+    $NOW_LOOKS = @{ RS = 'bespin_cop prisoner/elder2 rebel'; SF = 'cultist' }
     # 3) the looks: one for each model + skin a game character uses, plus each people model's own default look
     $looks = [ordered]@{}
     $add = { param($model, $skin)
@@ -74,7 +76,7 @@ try {
     foreach ($lk in $looks.Values) {
         $sub = $(if ($lk.skin -match '^head_(\w+)\|torso_(\w+)\|lower_(\w+)') { "head $($Matches[1]), body $($Matches[2]), legs $($Matches[3])" } elseif ($lk.skin) { if ($SKIN[$lk.skin]) { $SKIN[$lk.skin] } else { $lk.skin } } else { '' })
         $mixed = [bool]($lk.roles['force'] -and $lk.roles['soldier'])
-        $pools = @(foreach ($p in 'RS', 'RJ', 'SS', 'SF') { if (@($NOW[$p].Split(' ') | Where-Object { $lk.types -contains $_ }).Count) { $p } })
+        $pools = @(foreach ($p in 'RS', 'RJ', 'SS', 'SF') { if (@($NOW[$p].Split(' ') | Where-Object { $lk.types -contains $_ }).Count -or ($NOW_LOOKS[$p] -and $NOW_LOOKS[$p].Split(' ') -contains $lk.key)) { $p } })
         # how this look fights by default: as in today's enemy groups; else cultists, Jedi and dark Jedi looks with the Force (Ania
         # 2026-12-11); else as most of the game's characters with this look
         $role = $(if ($pools -contains 'RJ' -or $pools -contains 'SF') { 'force' } elseif ($pools.Count) { 'soldier' } elseif ($FORCE_LOOK -contains $lk.model) { 'force' } elseif ($lk.roles['force'] -gt $lk.roles['soldier']) { 'force' } else { 'soldier' })

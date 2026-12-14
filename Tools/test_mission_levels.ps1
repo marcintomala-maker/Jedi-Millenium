@@ -1,4 +1,4 @@
-# Offline check of the mission level copies (no game started). Loads the menu's functions from Launcher\ps\menu.ps1,
+﻿# Offline check of the mission level copies (no game started). Loads the menu's functions from Launcher\ps\menu.ps1,
 # builds every mission's level copy into a temporary folder from your own Jedi Academy install (read only), and checks:
 # - jumping spots (level scripts with BS_JUMP) are Force users
 # - no 30 enemies in a row (by distance from the start) without a Force user
@@ -16,7 +16,7 @@ $ast = [Management.Automation.Language.Parser]::ParseFile($src, [ref]$null, [ref
 # the game file reader (C#) and every function
 foreach ($c in $ast.FindAll({ param($n) $n -is [Management.Automation.Language.CommandAst] -and $n.GetCommandName() -eq 'Add-Type' }, $true)) { Invoke-Expression $c.Extent.Text }
 foreach ($f in $ast.FindAll({ param($n) $n -is [Management.Automation.Language.FunctionDefinitionAst] }, $true)) { Invoke-Expression ($f.Extent.Text -replace '^function ', 'function script:') }
-$names = 'MISSIONS', 'RAND', 'ALL_FORCE', 'KEEP_TYPES', 'CLASS_TYPE', 'FORCE_CLASSES', 'DROID_CLASSES', 'HOLD_SCRIPTS', 'SWAP_PICK', 'SWAP_NAME', 'BIG_ONES', 'REP_BOSS', 'SITH_JEDI', 'SITH_HEADS', 'SITH_HEADS_ONE', 'SABER_SCALE', 'BASE_FORCE', 'SP_FORCE', 'SP_REPORTS', 'NO_WEAPON_START', 'PISTOL', 'GUNS', 'FORCE_STEP', 'POWERS', 'SP_GUN', 'SP_DESC'
+$names = 'MISSIONS', 'RAND', 'MADE_LOOKS','ALL_FORCE', 'KEEP_TYPES', 'CLASS_TYPE', 'FORCE_CLASSES', 'DROID_CLASSES', 'HOLD_SCRIPTS', 'SWAP_PICK', 'SWAP_NAME', 'BIG_ONES', 'REP_BOSS', 'SITH_JEDI', 'SITH_HEADS', 'SITH_HEADS_ONE', 'SABER_SCALE', 'BASE_FORCE', 'SP_FORCE', 'SP_REPORTS', 'NO_WEAPON_START', 'PISTOL', 'GUNS', 'FORCE_STEP', 'POWERS', 'SP_GUN', 'SP_DESC'
 foreach ($a in $ast.FindAll({ param($n) $n -is [Management.Automation.Language.AssignmentStatementAst] -and $n.Left -is [Management.Automation.Language.VariableExpressionAst] -and $n.Parent.Parent -isnot [Management.Automation.Language.FunctionDefinitionAst] }, $true)) {
     if ($names -contains $a.Left.VariablePath.UserPath) { try { Invoke-Expression $a.Extent.Text } catch { Write-Warning "$($a.Left): $_" } }
 }
@@ -51,5 +51,6 @@ foreach ($side in $Sides) {
 }
 # Force levels written for a mission (tier 1 and tier 3), as the game would get them
 foreach ($map in 't1_fatal', 't3_rift') { $GAMEb = Join-Path $GAME 'base'; $bb = Use-MissionPurchases $map; [void](Write-GiveCfg $bb @{ setForceHeal = 2; setForceGrip = 2; setMindTrick = 2; setForceSpeed = 2 }); "jm_give.cfg for ${map}: " + ((Get-Content (Join-Path $GAMEb 'jm_give.cfg') | Where-Object { $_ -like 'set*' }) -join ', ') }
+Get-Content -LiteralPath $LOG | Where-Object { $_ -match 'character files' } | Select-Object -Last 1
 Remove-Item -Recurse -Force -LiteralPath $tmp
 "done, $bad bad"

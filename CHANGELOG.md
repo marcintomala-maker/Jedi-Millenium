@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-14 (Ania's enemy looks)
+- Republic soldiers: mercenaries, Rodians, Weequays, Trandoshans and Grans as before, plus saboteurs (rifle, pistol, sniper) and new ones with the look of Bespin guards, the elder prisoner and Rebel soldiers (they fight like the mercenaries, with blaster, pistol, repeater, bowcaster or flechette).
+- Republic Jedi: as before, plus the Jedi trainer (a strong one, like the Jedi master).
+- Sith soldiers: stormtroopers and Imperial officers as before, plus Imperial commanders and swamptroopers.
+- Sith Force users: as before, plus cultists with the plain cultist look and a lightsaber.
+- Tested offline: every mission, both sides, 2 builds each, no enemy counted as the wrong kind; the new characters are written with the right look, gun or lightsaber and team. All character files together: 130 KB (the game failed at 172 KB, 137 KB worked). Not played: how the new looks behave in a fight.
+
 ## 2026-12-14 (Force users counted by how they fight; enemy looks picker)
 - Fixed: an enemy counts as a Force user by how it fights, not by its look. Lightsaber (or Tavion's scepter) = Force user; no gun but Force powers = Force user; any gun = soldier. Before, every character of the game's "Reborn" kind counted as a Force user, including the game's plain cultists, who fire blasters.
 - Fixed: with Enemies: Sith, the game's own Force users on mid-air and jumping spots stay as the game made them, but the game's gun-firing cultists there are now swapped for a Sith Force user (lightsaber or caster).
