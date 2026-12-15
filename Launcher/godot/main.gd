@@ -7,7 +7,7 @@
 extends Control
 
 const CMD := "Jedi Millenium Launcher.cmd"
-const SHORTCUT_NAME := "Jedi Millenium (Godot test)"
+const SHORTCUT_NAME := "Jedi Millenium"
 const PICTURES := ["levelshots/yavin2", "levelshots/t1_sour", "levelshots/kor1"]
 const STEAM_GUESSES := [
 	"C:/Program Files (x86)/Steam/steamapps/common/Jedi Academy/GameData",
@@ -24,6 +24,7 @@ func _ready() -> void:
 	base_dir = OS.get_executable_path().get_base_dir()
 	if OS.has_feature("editor") and not FileAccess.file_exists(base_dir.path_join(CMD)):
 		base_dir = ProjectSettings.globalize_path("res://")   # running from the editor while testing
+	_set_icon()
 	_build_window()
 	await get_tree().process_frame
 	await get_tree().process_frame   # let the window draw before the slow parts
@@ -67,6 +68,20 @@ func _build_window() -> void:
 	status.offset_bottom = -20
 	status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	add_child(status)
+
+# Window and taskbar icon: Jedi Academy's lightsaber icon, taken from the
+# player's own private game copy (Game\jasp.exe) and saved as a picture once.
+func _set_icon() -> void:
+	var game := base_dir.path_join("Jedi Millenium Data/Game")
+	var png := game.path_join("jm_icon.png")
+	if not FileAccess.file_exists(png) and FileAccess.file_exists(game.path_join("jasp.exe")):
+		var ps := "Add-Type -AssemblyName System.Drawing; $i = [System.Drawing.Icon]::ExtractAssociatedIcon('%s'); $b = $i.ToBitmap(); $b.Save('%s', [System.Drawing.Imaging.ImageFormat]::Png)" % [game.path_join("jasp.exe").replace("/", "\\").replace("'", "''"), png.replace("/", "\\").replace("'", "''")]
+		OS.execute("powershell.exe", ["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-EncodedCommand", Marshalls.raw_to_base64(ps.to_utf16_buffer())])
+	if FileAccess.file_exists(png):
+		var img := Image.load_from_file(png)
+		if img:
+			DisplayServer.set_icon(img)
+			print("JM icon set")
 
 # A loading picture from the player's own game files, or null.
 func _game_picture() -> Texture2D:

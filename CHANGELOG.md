@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-15 (Godot start window is the main build)
+- The normal download now starts through "Jedi Millenium.exe" (Godot's signed program, unchanged) with our start window: no more "Unblock the zip" step. Tools/make_dist.ps1 builds it (Tools/make_godot_test.ps1 removed; -NoGodot builds the old .cmd-only version). HOW TO RUN.txt and README.txt rewritten without the Unblock steps.
+- Start window and taskbar show Jedi Academy's lightsaber icon (taken once from your own game's jasp.exe). The Desktop shortcut is "Jedi Millenium" again and opens the start window.
+- Tested: Ania's PC with Smart App Control on (test build from a browser download): start window, setup, menu, Free Arena, Duel Arena, a Mission; Windows blocked nothing. The icon change was tested on Linux only.
+
 ## 2026-12-15 (Multiplayer without uix86.dll)
 - Fixed: Free Arena (and every multiplayer mode) stopped at start with "VM_Create on UI failed". Since about 03:00 today Windows' Smart App Control blocks the game's own uix86.dll (the multiplayer menus) on Ania's PC, the original Steam file included; it had loaded for weeks before. Our rules pack now also holds the game's own menu code built as vm/ui.qvm (OpenJK 2013 code, like the rules and HUD), and the launcher starts multiplayer with vm_ui 1, so uix86.dll is never needed.
 - Build changes for the QVM compiler only: Raven's original list sizes (OpenJK's larger ones made the menu data 63 MB), one 16-bit table field made 32-bit, two large buffers made static.

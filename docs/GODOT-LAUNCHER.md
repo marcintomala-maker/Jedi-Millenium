@@ -1,7 +1,12 @@
-# Godot start window (test build, 2026-12-15)
+# Godot start window (main build since 2026-12-15)
 
-**Status: test build for Ania. Not the shipped launcher.** Whether this fits Route A ("no new exe")
-is Ania's call after her test.
+**Status: the shipped launcher** (Ania 2026-12-15: "We go Godot if it fixes the Smart App problem";
+it removes the "Unblock the zip" step). `Tools/make_dist.ps1` builds it; `-NoGodot` builds the old
+plain .cmd version.
+
+Window icon: Jedi Academy's lightsaber icon, extracted once from the private copy's `jasp.exe`
+(System.Drawing, 32x32) to `Jedi Millenium Data/Game/jm_icon.png`. The exe's own icon in File
+Explorer stays Godot's (changing it breaks the signature).
 
 ## Idea
 Windows (Smart App Control ON) runs a program only if Microsoft's cloud knows it or it is signed by a
@@ -20,12 +25,12 @@ itself (core/config/project_settings.cpp, `_setup`), so a double-click runs our 
    "downloaded from the internet" mark), then writes `Jedi Millenium Data/unblocked.ok`.
    Goal: no "tick Unblock on the zip" step.
 3. Starts `Jedi Millenium Launcher.cmd` (unchanged) in its own console, waits 2 s, closes.
-   Sets `JM_ENTRY` / `JM_LNKNAME` so `shortcut.ps1` makes "Jedi Millenium (Godot test)" pointing at the exe.
+   Sets `JM_ENTRY` / `JM_LNKNAME` so `shortcut.ps1` makes the "Jedi Millenium" shortcut pointing at the exe.
 
 ## Build
-`Tools/make_godot_test.ps1` = `make_dist.ps1` + Godot 4.8 editor (downloaded, SHA-512 checked) +
+`Tools/make_dist.ps1` (default) = the player folder + Godot 4.8 editor (downloaded, SHA-512 checked) +
 packed window (`--export-pack`, no export templates needed) + Godot LICENSE/COPYRIGHT
-→ `Jedi Millenium Godot Test` folder and `Jedi-Millenium-Godot-Test.zip` (~73 MB; the exe is 160 MB unzipped).
+→ `Jedi Millenium` folder and `Jedi-Millenium.zip` (~73 MB; the exe is 160 MB unzipped).
 
 ## Tested
 - 2026-12-15 on Smoko-wirufka, SAC ON: the official signed editor exe with the internet mark ran a
@@ -33,5 +38,6 @@ packed window (`--export-pack`, no export templates needed) + Godot LICENSE/COPY
   still had the internet mark ("Dangerous file extension from the Internet"); fine after Unblock-File.
 - 2026-12-15 on Linux (Godot 4.8 Linux build, same pck): renamed exe auto-loads the pck, the picture
   is read from a test pk3, the window shows no Godot logo (frame captures checked), the flow runs.
-- **Not tested:** the zip on Windows (download → unzip → double-click), the Unblock step, the .cmd
-  started from Godot, the shortcut, the real Jedi Academy picture.
+- 2026-12-15, Ania's PC, SAC ON: browser-downloaded zip (ZoneId=3), not unblocked by hand: start
+  window, internet mark removed by the window, setup, menu, Free Arena, Duel Arena and a Mission all
+  ran; CodeIntegrity log empty. Not tested: a friend's PC; the window icon (added after that test).
