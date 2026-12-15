@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-15 (Multiplayer without uix86.dll)
+- Fixed: Free Arena (and every multiplayer mode) stopped at start with "VM_Create on UI failed". Since about 03:00 today Windows' Smart App Control blocks the game's own uix86.dll (the multiplayer menus) on Ania's PC, the original Steam file included; it had loaded for weeks before. Our rules pack now also holds the game's own menu code built as vm/ui.qvm (OpenJK 2013 code, like the rules and HUD), and the launcher starts multiplayer with vm_ui 1, so uix86.dll is never needed.
+- Build changes for the QVM compiler only: Raven's original list sizes (OpenJK's larger ones made the menu data 63 MB), one 16-bit table field made 32-bit, two large buffers made static.
+- Tested: the ui QVM builds on Linux with no errors (7.2 MB of data, less than our HUD's 12 MB). Not tested in the game yet.
+
 ## 2026-12-14 (Ania's enemy looks)
 - Republic soldiers: mercenaries, Rodians, Weequays, Trandoshans and Grans as before, plus saboteurs (rifle, pistol, sniper) and new ones with the look of Bespin guards, the elder prisoner and Rebel soldiers (they fight like the mercenaries, with blaster, pistol, repeater, bowcaster or flechette).
 - Republic Jedi: as before, plus the Jedi trainer (a strong one, like the Jedi master).

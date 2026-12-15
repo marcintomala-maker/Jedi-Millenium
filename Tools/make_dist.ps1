@@ -35,6 +35,8 @@ $tmp = Join-Path ([IO.Path]::GetTempPath()) ('jmrules_' + [guid]::NewGuid()); Ne
 Invoke-WebRequest "$rel/jampgame.qvm?t=$([DateTime]::Now.Ticks)" -OutFile (Join-Path $tmp 'vm\jampgame.qvm') -UseBasicParsing
 # our HUD (cgame.qvm), if the last build made one; and the HUD pictures' shader file
 try { Invoke-WebRequest "$rel/cgame.qvm?t=$([DateTime]::Now.Ticks)" -OutFile (Join-Path $tmp 'vm\cgame.qvm') -UseBasicParsing } catch { Write-Warning 'no cgame.qvm in rules-latest (HUD left out)' }
+# the game's own multiplayer menus as a QVM (Windows' Smart App Control blocked uix86.dll on 2026-12-15)
+try { Invoke-WebRequest "$rel/ui.qvm?t=$([DateTime]::Now.Ticks)" -OutFile (Join-Path $tmp 'vm\ui.qvm') -UseBasicParsing } catch { Write-Warning 'no ui.qvm in rules-latest (multiplayer menus left to uix86.dll)' }
 Copy-Item -Recurse -LiteralPath (Join-Path $repo 'Rules\pk3\shaders') -Destination $tmp
 $pk = Join-Path $mod 'jm_rules.pk3'; if (Test-Path -LiteralPath $pk) { Remove-Item -LiteralPath $pk }
 Add-Type -AssemblyName System.IO.Compression.FileSystem

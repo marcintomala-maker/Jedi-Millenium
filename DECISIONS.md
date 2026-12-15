@@ -2,6 +2,10 @@
 
 Why things are the way they are. Newest first.
 
+## 2026-12-15 (Smart App Control blocks uix86.dll)
+- **Multiplayer menus run as our own build of the game's menu code (vm/ui.qvm), not the game's uix86.dll** (Ania said yes). Windows started blocking the unsigned original file on 2026-12-15 with a saved "not trusted" verdict (no online check made); we can't make Windows trust it, and a friend's PC may do the same. Same rule as the HUD: the game's own code, built as bytecode the original jamp.exe runs itself.
+- Lesson: an original game file passing Smart App Control today does not mean it passes tomorrow. Prefer QVMs for all multiplayer code (game, cgame, ui).
+
 ## 2026-12-14 (Ania's enemy looks picks)
 - **Republic soldiers:** mercenary, Rodian, Weequay, Trandoshan, Gran, saboteur, Bespin guard, elder prisoner, Rebel soldier. **Republic Jedi:** the game's Jedi looks (incl. Jan's look the game's JediF uses), Jedi master and Jedi trainer. **Sith soldiers:** stormtrooper, stormtrooper officer, Imperial officer, Imperial commander, swamptrooper. **Sith Force users:** Chiss, Rodian, Trandoshan and Weequay Reborn, cultists (plain, blue, brown, red), Reborn, new Reborn (blue), Reborn master, shadowtrooper.
 - Looks with no enemy of the right kind in the game are our characters ($MADE_LOOKS): Claude's pick, they fight like the mercenaries (squad soldiers) and the plain cultist like the game's lightsaber cultist. Jedi trainer is an elite like the Jedi master (both 400 health).
