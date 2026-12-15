@@ -2,6 +2,10 @@
 
 Why things are the way they are. Newest first.
 
+## 2026-12-15 (Ania: Desann in the Sith enemies)
+- **Desann is a Sith Force user** (lightsaber), one version for each lightsaber style (fast, medium, strong, Desann, Tavion, dual, staff), all with red lightsabers. Sith side only.
+- Claude's readings: he keeps the game's own Desann fighting (his boss character type) but has 200 health (the Reborn masters' strength; 500 is for his final fight) and can lose limbs; he is one entry in the Force user list (about 1 in 13 lightsaber users), the style picked at random; dual = two of his own lightsabers; staff = the Reborn staff hilt (his own hilt is single).
+
 ## 2026-12-15 (Smart App Control blocks uix86.dll)
 - **Multiplayer menus run as our own build of the game's menu code (vm/ui.qvm), not the game's uix86.dll** (Ania said yes). Windows started blocking the unsigned original file on 2026-12-15 with a saved "not trusted" verdict (no online check made); we can't make Windows trust it, and a friend's PC may do the same. Same rule as the HUD: the game's own code, built as bytecode the original jamp.exe runs itself.
 - Lesson: an original game file passing Smart App Control today does not mean it passes tomorrow. Prefer QVMs for all multiplayer code (game, cgame, ui).

@@ -16,7 +16,7 @@ $ast = [Management.Automation.Language.Parser]::ParseFile($src, [ref]$null, [ref
 # the game file reader (C#) and every function
 foreach ($c in $ast.FindAll({ param($n) $n -is [Management.Automation.Language.CommandAst] -and $n.GetCommandName() -eq 'Add-Type' }, $true)) { Invoke-Expression $c.Extent.Text }
 foreach ($f in $ast.FindAll({ param($n) $n -is [Management.Automation.Language.FunctionDefinitionAst] }, $true)) { Invoke-Expression ($f.Extent.Text -replace '^function ', 'function script:') }
-$names = 'MISSIONS', 'RAND', 'MADE_LOOKS','ALL_FORCE', 'KEEP_TYPES', 'CLASS_TYPE', 'FORCE_CLASSES', 'DROID_CLASSES', 'HOLD_SCRIPTS', 'SWAP_PICK', 'SWAP_NAME', 'BIG_ONES', 'REP_BOSS', 'SITH_JEDI', 'SITH_HEADS', 'SITH_HEADS_ONE', 'SABER_SCALE', 'BASE_FORCE', 'SP_FORCE', 'SP_REPORTS', 'NO_WEAPON_START', 'PISTOL', 'GUNS', 'FORCE_STEP', 'POWERS', 'SP_GUN', 'SP_DESC'
+$names = 'MISSIONS', 'RAND', 'MADE_LOOKS','ALL_FORCE', 'KEEP_TYPES', 'CLASS_TYPE', 'FORCE_CLASSES', 'DROID_CLASSES', 'HOLD_SCRIPTS', 'SWAP_PICK', 'SWAP_NAME', 'BIG_ONES', 'REP_BOSS', 'SITH_JEDI', 'SITH_HEADS', 'SITH_HEADS_ONE', 'DESANN_STYLES', 'SABER_SCALE', 'BASE_FORCE', 'SP_FORCE', 'SP_REPORTS', 'NO_WEAPON_START', 'PISTOL', 'GUNS', 'FORCE_STEP', 'POWERS', 'SP_GUN', 'SP_DESC'
 foreach ($a in $ast.FindAll({ param($n) $n -is [Management.Automation.Language.AssignmentStatementAst] -and $n.Left -is [Management.Automation.Language.VariableExpressionAst] -and $n.Parent.Parent -isnot [Management.Automation.Language.FunctionDefinitionAst] }, $true)) {
     if ($names -contains $a.Left.VariablePath.UserPath) { try { Invoke-Expression $a.Extent.Text } catch { Write-Warning "$($a.Left): $_" } }
 }
