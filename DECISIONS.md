@@ -2,6 +2,10 @@
 
 Why things are the way they are. Newest first.
 
+## 2026-12-15 (Smart App Control blocks uix86.dll)
+- **Multiplayer menus run as our own build of the game's menu code (vm/ui.qvm), not the game's uix86.dll** (Ania said yes). Windows started blocking the unsigned original file on 2026-12-15 with a saved "not trusted" verdict (no online check made); we can't make Windows trust it, and a friend's PC may do the same. Same rule as the HUD: the game's own code, built as bytecode the original jamp.exe runs itself.
+- Lesson: an original game file passing Smart App Control today does not mean it passes tomorrow. Prefer QVMs for all multiplayer code (game, cgame, ui).
+
 ## 2026-12-15 (Godot start window, test)
 - **Test, not decided:** a build that starts through Godot's official signed program (renamed, unchanged) with our start window as a data pack (Ania asked). If it works from a browser download, players skip the "Unblock the zip" step. Route A ("no new exe") stays the rule until Ania decides after testing.
 - Godot's export templates are not signed (checked 4.8), so a normal exported Godot game would be blocked; only the editor program is signed. Its pck next to it is loaded automatically.

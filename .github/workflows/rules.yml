@@ -26,3 +26,5 @@ jobs:
           if [ -f out/vm/jampgame.qvm ]; then gh release upload rules-latest out/vm/jampgame.qvm --clobber; fi
           if [ -f out/cgame.map ]; then gh release upload rules-latest out/cgame.map --clobber; fi
           if [ -f out/vm/cgame.qvm ]; then gh release upload rules-latest out/vm/cgame.qvm --clobber; fi
+          if [ -f out/ui.map ]; then gh release upload rules-latest out/ui.map --clobber; fi
+          if [ -f out/vm/ui.qvm ]; then gh release upload rules-latest out/vm/ui.qvm --clobber; fi

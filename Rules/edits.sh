@@ -118,3 +118,22 @@ perl -0pi -e 's/(level\.gametype >= GT_TEAM && level\.gametype != GT_SIEGE && !g
 grep -q 'g_jediVmerc.integer && 0 /\* Jedi Millenium: own looks \*/ )' "$G/g_client.c"
 perl -0pi -e 's/(\/\/JAC: update our customRGBA for team colors\.\s*\n\tif \( level\.gametype >= GT_TEAM && level\.gametype != GT_SIEGE && !g_jediVmerc\.integer) \)/$1 && 0 \/* Jedi Millenium: own looks *\/ )/g' "$G/g_client.c"
 test "$(grep -c 'g_jediVmerc.integer && 0 /\* Jedi Millenium: own looks \*/ )' "$G/g_client.c")" = 3   # the Also adjust place and the two customRGBA places
+# --- ui (the game's own multiplayer menus, unchanged: built as a QVM so jamp.exe doesn't need uix86.dll) ---
+UI="$M/ui"
+# the QVM starts at its first function: our jm_uientry.c holds vmMain and calls this one
+sed -i 's|^/\*Q_EXPORT_C\*/ Q_EXPORT intptr_t vmMain( int command,|intptr_t UI_vmMain( int command,|' "$UI/ui_main.c"
+grep -q '^intptr_t UI_vmMain( int command,' "$UI/ui_main.c"
+# the QVM assembler can't store 16-bit numbers in tables: the datapad move list's sound field becomes an int
+perl -0pi -e 's/(\tconst char\t\*anim;\n)\tshort\tsound;(\n\} datpadmovedata_t;)/$1\tint\tsound;$2/' "$UI/ui_main.c"
+grep -q '	int	sound;' "$UI/ui_main.c"
+# ... and allows at most 32 KB of local variables: the demo list buffers become static, one pair per folder level (the function calls itself for subfolders)
+perl -0pi -e 's/\tchar\tdemolist\[MAX_DEMOLIST\] = \{0\}, \*demoname = NULL;\n\tchar\tfileList\[MAX_DEMOLIST\] = \{0\}, \*fileName = NULL;\n(\tchar\tdemoExt\[32\] = \{0\};\n\tint\t\ti=0, j=0, len=0, numFiles=0;\n\tint\t\tprotocol = [^\n]*\n)/\tstatic char\tjmDemoBuf[3][2][MAX_DEMOLIST];\n\tstatic int\tjmDemoDepth = 0;\n\tchar\t*demolist, *demoname = NULL;\n\tchar\t*fileList, *fileName = NULL;\n$1\tif ( jmDemoDepth >= 3 ) return;\n\tdemolist = jmDemoBuf[jmDemoDepth][0]; fileList = jmDemoBuf[jmDemoDepth][1];\n\tmemset( demolist, 0, MAX_DEMOLIST ); memset( fileList, 0, MAX_DEMOLIST );\n/' "$UI/ui_main.c"
+grep -q 'jmDemoBuf\[3\]\[2\]\[MAX_DEMOLIST\]' "$UI/ui_main.c"
+perl -0pi -e 's/(static void UI_LoadDemosInDirectory\( const char \*directory \)\n\{.*?)\n\}\n/my $b=$1; $b=~s|sizeof\( demolist \)|MAX_DEMOLIST|g; $b=~s|sizeof\( fileList \)|MAX_DEMOLIST|g; $b=~s|(\t+)(UI_LoadDemosInDirectory\( va\( "%s\/%s", directory, fileName \) \);)|$1jmDemoDepth++; $2 jmDemoDepth--;|; "$b\n}\n"/se' "$UI/ui_main.c"
+grep -q 'jmDemoDepth++; UI_LoadDemosInDirectory' "$UI/ui_main.c"
+! grep -q 'sizeof( demolist )' <(sed -n '/static void UI_LoadDemosInDirectory/,/^}/p' "$UI/ui_main.c")
+sed -i 's/^\tchar buffer\[MAX_MENUFILE\];$/\tstatic char buffer[MAX_MENUFILE];/' "$UI/ui_saber.c"
+grep -q '^	static char buffer\[MAX_MENUFILE\];$' "$UI/ui_saber.c"
+# Raven's own list sizes (OpenJK raised them; with 512 player models the menus' data is 63 MB, too big for the 2003 game's QVM memory)
+perl -0pi -e 's/\n#define MAX_DEMOS 2048\n#define MAX_MOVIES 2048\n#define MAX_Q3PLAYERMODELS 1024\n#define MAX_PLAYERMODELS 512\n/\n#define MAX_DEMOS 256\n#define MAX_MOVIES 256\n#define MAX_Q3PLAYERMODELS 256\n#define MAX_PLAYERMODELS 32\n/' "$UI/ui_local.h"
+grep -q '^#define MAX_PLAYERMODELS 32$' "$UI/ui_local.h"
