@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-15 (Desann in the Sith enemies)
+- Enemies: Sith: Desann joins the Sith Force users, with a red lightsaber in every version. Each time one is picked he gets one of 7 lightsaber styles: fast, medium, strong, Desann's own, Tavion's (all with his own lightsaber), two of his lightsabers, or a staff. He is one entry in the list of 13 lightsaber Force users, so about 1 in 13 of them (the style is then picked at random).
+- He is the game's own Desann (his look, size, voice, Force powers and boss fighting: he can't be gripped and pushes hard), with 200 health like the Reborn masters instead of his 500, and he can lose limbs like any enemy.
+- Tested offline (Linux, PowerShell 7, with the original game's character files from Raven's released source, not your install): menu.ps1 has no errors; the 7 Desann characters are written on the Sith side only (none on Republic) with the right lightsaber, style and red colour; each counts as a Force user; 2000 picks give Desann about 1 in 13 with all 7 styles. All character files together came to about 135 KB on the Sith side (137 KB has worked in the game). Not run in the game: how he fights in each style, and whether his larger size gets stuck in small spots.
+
 ## 2026-12-15 (Godot start window is the main build)
 - The normal download now starts through "Jedi Millenium.exe" (Godot's signed program, unchanged) with our start window: no more "Unblock the zip" step. Tools/make_dist.ps1 builds it (Tools/make_godot_test.ps1 removed; -NoGodot builds the old .cmd-only version). HOW TO RUN.txt and README.txt rewritten without the Unblock steps.
 - Start window and taskbar show Jedi Academy's lightsaber icon (taken once from your own game's jasp.exe). The Desktop shortcut is "Jedi Millenium" again and opens the start window.

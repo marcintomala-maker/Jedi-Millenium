@@ -2,6 +2,10 @@
 
 Why things are the way they are. Newest first.
 
+## 2026-12-15 (Ania: Desann in the Sith enemies)
+- **Desann is a Sith Force user** (lightsaber), one version for each lightsaber style (fast, medium, strong, Desann, Tavion, dual, staff), all with red lightsabers. Sith side only.
+- Claude's readings: he keeps the game's own Desann fighting (his boss character type) but has 200 health (the Reborn masters' strength; 500 is for his final fight) and can lose limbs; he is one entry in the Force user list (about 1 in 13 lightsaber users), the style picked at random; dual = two of his own lightsabers; staff = the Reborn staff hilt (his own hilt is single).
+
 ## 2026-12-15 (Godot start window is the main build)
 - **The shipped build starts through Godot's signed program** (Ania: "We go Godot if it fixes the Smart App problem"; it does: no "Unblock the zip" step, verified on her PC with SAC ON from a browser download). Route A in CLAUDE.md now allows this one outside program, unchanged; our own files are still data and scripts only. Cost: the zip is 73 MB instead of 1 MB.
 - **Lightsaber icon** (Ania): Desktop shortcut and start window use Jedi Academy's own icon from the player's jasp.exe (small sizes only: 16 and 32 px). The exe file itself keeps Godot's icon (can't be changed without breaking the signature).
