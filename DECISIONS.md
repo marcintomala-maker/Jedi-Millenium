@@ -6,9 +6,19 @@ Why things are the way they are. Newest first.
 - **Desann is a Sith Force user** (lightsaber), one version for each lightsaber style (fast, medium, strong, Desann, Tavion, dual, staff), all with red lightsabers. Sith side only.
 - Claude's readings: he keeps the game's own Desann fighting (his boss character type) but has 200 health (the Reborn masters' strength; 500 is for his final fight) and can lose limbs; he is one entry in the Force user list (about 1 in 13 lightsaber users), the style picked at random; dual = two of his own lightsabers; staff = the Reborn staff hilt (his own hilt is single).
 
+## 2026-12-15 (Godot start window is the main build)
+- **The shipped build starts through Godot's signed program** (Ania: "We go Godot if it fixes the Smart App problem"; it does: no "Unblock the zip" step, verified on her PC with SAC ON from a browser download). Route A in CLAUDE.md now allows this one outside program, unchanged; our own files are still data and scripts only. Cost: the zip is 73 MB instead of 1 MB.
+- **Lightsaber icon** (Ania): Desktop shortcut and start window use Jedi Academy's own icon from the player's jasp.exe (small sizes only: 16 and 32 px). The exe file itself keeps Godot's icon (can't be changed without breaking the signature).
+- Multiplayer still starts in a window and goes fullscreen after the map loads (on purpose, see 2026-12-05); may be retried now that the menus no longer use uix86.dll.
+
 ## 2026-12-15 (Smart App Control blocks uix86.dll)
 - **Multiplayer menus run as our own build of the game's menu code (vm/ui.qvm), not the game's uix86.dll** (Ania said yes). Windows started blocking the unsigned original file on 2026-12-15 with a saved "not trusted" verdict (no online check made); we can't make Windows trust it, and a friend's PC may do the same. Same rule as the HUD: the game's own code, built as bytecode the original jamp.exe runs itself.
 - Lesson: an original game file passing Smart App Control today does not mean it passes tomorrow. Prefer QVMs for all multiplayer code (game, cgame, ui).
+
+## 2026-12-15 (Godot start window, test)
+- (Superseded the same day: Godot became the main build, see above.) A build that starts through Godot's official signed program (renamed, unchanged) with our start window as a data pack (Ania asked). If it works from a browser download, players skip the "Unblock the zip" step. Route A ("no new exe") stays the rule until Ania decides after testing.
+- Godot's export templates are not signed (checked 4.8), so a normal exported Godot game would be blocked; only the editor program is signed. Its pck next to it is loaded automatically.
+- No Godot logo; the start picture is read from the player's own game files at run time (no game art shipped).
 
 ## 2026-12-14 (Ania's enemy looks picks)
 - **Republic soldiers:** mercenary, Rodian, Weequay, Trandoshan, Gran, saboteur, Bespin guard, elder prisoner, Rebel soldier. **Republic Jedi:** the game's Jedi looks (incl. Jan's look the game's JediF uses), Jedi master and Jedi trainer. **Sith soldiers:** stormtrooper, stormtrooper officer, Imperial officer, Imperial commander, swamptrooper. **Sith Force users:** Chiss, Rodian, Trandoshan and Weequay Reborn, cultists (plain, blue, brown, red), Reborn, new Reborn (blue), Reborn master, shadowtrooper.

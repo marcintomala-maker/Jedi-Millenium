@@ -1,8 +1,10 @@
 # Builds the player folder "Jedi Millenium" (and a zip next to it).
-# Usage: make_dist.ps1 -Out <folder>   (default: your Desktop)
-# The folder holds only our own files; the game files come from the
-# player's install at setup.
-param([string]$Out = [Environment]::GetFolderPath('Desktop'), [switch]$Zip)
+# Usage: make_dist.ps1 -Out <folder>   (default: your Desktop)  [-Zip] [-NoGodot] [-Builder <godot exe>]
+# The folder holds only our own files, plus Godot's official signed program
+# as "Jedi Millenium.exe" (unchanged, so Smart App Control lets it run) and
+# our start window as "Jedi Millenium.pck" (see docs/GODOT-LAUNCHER.md).
+# The game files come from the player's install at setup.
+param([string]$Out = [Environment]::GetFolderPath('Desktop'), [switch]$Zip, [switch]$NoGodot, [string]$Builder = '')
 $ErrorActionPreference = 'Stop'
 $repo = Split-Path -Parent $PSScriptRoot
 $d = Join-Path $Out 'Jedi Millenium'
@@ -42,12 +44,38 @@ $pk = Join-Path $mod 'jm_rules.pk3'; if (Test-Path -LiteralPath $pk) { Remove-It
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 # entries with "/" (CreateFromDirectory on .NET Framework writes "\")
 $za = [IO.Compression.ZipFile]::Open($pk, 'Create'); foreach ($f in Get-ChildItem -LiteralPath $tmp -Recurse -File) { [void][IO.Compression.ZipFileExtensions]::CreateEntryFromFile($za, $f.FullName, $f.FullName.Substring($tmp.Length + 1).Replace('\', '/')) }; $za.Dispose(); Remove-Item -Recurse -Force $tmp
+if (-not $NoGodot) {
+    # Godot's official signed Windows program, checked against the official fingerprint, renamed only (the signature stays valid)
+    $ver = '4.8-stable'; $gzName = "Godot_v${ver}_win64.exe.zip"
+    $gsha = '77434f7784af1cdec189904028a8ba1fe491c101d95eed480f9fe09d960eb33c06bd1115b03f5ad70a644315973b869296eb1cc9b8be45940b0acce4a0dd9b7a'
+    $gt = Join-Path ([IO.Path]::GetTempPath()) ('jmgodot_' + [guid]::NewGuid()); New-Item -ItemType Directory -Force -Path $gt | Out-Null
+    $gz = Join-Path $gt $gzName
+    try { Invoke-WebRequest "https://github.com/godotengine/godot/releases/download/$ver/$gzName" -OutFile $gz -UseBasicParsing }
+    catch { Invoke-WebRequest "https://sourceforge.net/projects/godot-engine.mirror/files/$ver/$gzName/download" -OutFile $gz -UseBasicParsing -UserAgent 'Wget' }   # Godot's official mirror
+    if ((Get-FileHash -Algorithm SHA512 -LiteralPath $gz).Hash.ToLower() -ne $gsha) { throw "Godot download doesn't match the official fingerprint" }
+    $gx = Join-Path $gt 'win'; Expand-Archive -LiteralPath $gz -DestinationPath $gx
+    Copy-Item -LiteralPath (Join-Path $gx "Godot_v${ver}_win64.exe") -Destination (Join-Path $d 'Jedi Millenium.exe') -Force
+    foreach ($n in 'LICENSE.txt', 'COPYRIGHT.txt') { Invoke-WebRequest "https://raw.githubusercontent.com/godotengine/godot/$ver/$n" -OutFile (Join-Path $d "Jedi Millenium Data\Godot $n") -UseBasicParsing }
+    # our start window, packed (data, not a program)
+    if (-not $Builder) { $Builder = Join-Path $gx "Godot_v${ver}_win64_console.exe" }
+    $proj = Join-Path $gt 'proj'; Copy-Item -Recurse -LiteralPath (Join-Path $repo 'Launcher\godot') -Destination $proj
+    $pck = Join-Path $d 'Jedi Millenium.pck'; if (Test-Path -LiteralPath $pck) { Remove-Item -LiteralPath $pck }
+    & $Builder --headless --path $proj --import 2>&1 | Out-Null
+    & $Builder --headless --path $proj --export-pack pck $pck 2>&1 | Out-Null
+    if (-not (Test-Path -LiteralPath $pck)) { throw 'packing the start window failed' }
+    Remove-Item -Recurse -Force -LiteralPath $gt
+} else {
+    # the plain .cmd build: players must Unblock the zip first
+    $howText = (Get-Content -LiteralPath (Join-Path $repo 'Launcher\HOW TO RUN (no Godot).txt') -Raw) -replace "`r?`n", "`r`n"
+    [IO.File]::WriteAllText((Join-Path $d 'HOW TO RUN.txt'), $howText, (New-Object Text.ASCIIEncoding))
+    foreach ($n in 'Jedi Millenium.exe', 'Jedi Millenium.pck', 'Jedi Millenium Data\Godot LICENSE.txt', 'Jedi Millenium Data\Godot COPYRIGHT.txt') { $f = Join-Path $d $n; if (Test-Path -LiteralPath $f) { Remove-Item -LiteralPath $f } }
+}
 if ($Zip) {
     $z = Join-Path $Out 'Jedi-Millenium.zip'; if (Test-Path -LiteralPath $z) { Remove-Item -LiteralPath $z }
     Add-Type -AssemblyName System.IO.Compression.FileSystem
     $za = [IO.Compression.ZipFile]::Open($z, 'Create')
     [void][IO.Compression.ZipFileExtensions]::CreateEntryFromFile($za, (Join-Path $d 'HOW TO RUN.txt'), 'HOW TO RUN.txt')   # top of the zip
-    foreach ($f in Get-ChildItem -LiteralPath $d -Recurse -File | Where-Object { $_.FullName -notmatch '\\Jedi Millenium Data\\(Game|Cache|picker)\\' -and $_.Name -notin 'stats.txt', 'launcher.log' }) {
+    foreach ($f in Get-ChildItem -LiteralPath $d -Recurse -File | Where-Object { $_.FullName -notmatch '\\Jedi Millenium Data\\(Game|Cache|picker)\\' -and $_.Name -notin 'stats.txt', 'launcher.log', 'unblocked.ok' }) {
         $rel = 'Jedi Millenium/' + $f.FullName.Substring($d.Length + 1).Replace('\', '/')
         [void][IO.Compression.ZipFileExtensions]::CreateEntryFromFile($za, $f.FullName, $rel)
     }

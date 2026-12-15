@@ -19,7 +19,12 @@ also GOG), by Marcin Tomala. Free to share with friends.
   each feature is built without new program files), `docs/FEASIBILITY.md`
   (facts about the game), `docs/ENEMIES.md`, `docs/LESSONS.md` (pitfalls from
   UT Millenium) and `docs/DELIVERY.md`.
-- **Route A (chosen 2026-12-05): no new exe or dll files.** Windows 11 Smart
+- **Route A (chosen 2026-12-05): no new exe or dll files of our own.**
+  Exception (Ania, 2026-12-15): Godot's official, signed program, shipped
+  unchanged as `Jedi Millenium.exe`, runs our start window (`Launcher/godot`,
+  shipped as `Jedi Millenium.pck`, data). Never edit that exe (icon, name
+  resources): it would lose its signature and Smart App Control would block
+  it. See `docs/GODOT-LAUNCHER.md`. Windows 11 Smart
   App Control (SAC) blocks new unsigned programs (tested). We use the game's
   original `jasp.exe` / `jamp.exe` and DLLs from the player's install, plus
   our own data: a `.cmd` launcher, PowerShell text files (run through `iex`,

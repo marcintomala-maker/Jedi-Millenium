@@ -14,6 +14,14 @@ starting any feature in either project.
   this (Windows blocks it before any code runs). Fix: tick "Unblock" in the
   zip's Properties before unzipping; the box only shows when the mark is
   there. Files written by Claude's bridge (device_commit_files) have no mark.
+- Jedi Millenium 2026-12-15: an unsigned original game file that passed SAC
+  for weeks (uix86.dll) was suddenly blocked (saved "not trusted" verdict, no
+  online check). Don't rely on reputation of unsigned files: multiplayer code
+  runs as QVMs (game, cgame, ui).
+- Godot's signed editor program (renamed, unchanged) runs from a downloaded,
+  marked zip with SAC ON and can remove the mark from our folder with
+  Unblock-File via Windows' PowerShell (verified 2026-12-15). Godot's export
+  templates are NOT signed.
 - With SAC ON, SmartScreen's "Windows protected your PC > Run anyway" box is
   switched off, and SAC's own block has no override (Eric Lawrence, Apr 2026;
   Microsoft SAC FAQ). Never tell players to click "Run anyway".
