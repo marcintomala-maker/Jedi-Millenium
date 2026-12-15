@@ -1,0 +1,17 @@
+HOW TO RUN JEDI MILLENIUM (GODOT TEST)
+
+1. Unzip the file (right-click > "Extract All...").
+   No need to "Unblock" it first.
+2. Open the "Jedi Millenium Godot Test" folder and double-click
+   "Jedi Millenium".
+3. The first time, a window asks you to confirm where Jedi Academy is.
+   After that you get a "Jedi Millenium (Godot test)" shortcut
+   on your Desktop.
+
+YOU ALSO NEED
+- Star Wars Jedi Knight: Jedi Academy installed on this PC (Steam or GOG).
+- If yours is from Steam: Steam running and signed in.
+
+"Jedi Millenium.exe" is the free Godot program (godotengine.org), signed
+by its makers and not changed. It shows the start picture and opens
+Jedi Millenium. Its license is in "Jedi Millenium Data".

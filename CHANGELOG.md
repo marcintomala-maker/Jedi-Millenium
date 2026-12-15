@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-15 (Godot start window, test build)
+- New test build "Jedi Millenium Godot Test" (Tools/make_godot_test.ps1, docs/GODOT-LAUNCHER.md): Godot's official signed program as "Jedi Millenium.exe" shows a start picture from your own Jedi Academy, removes Windows' internet mark from the folder on the first start, then opens the normal launcher. The normal build is unchanged.
+- shortcut.txt: the shortcut's name and target can come from the start window (test build only).
+- Tested on Linux (window, picture from a pk3, no Godot logo). Not tested on Windows yet: Ania tests the downloaded zip.
+
 ## 2026-12-14 (Ania's enemy looks)
 - Republic soldiers: mercenaries, Rodians, Weequays, Trandoshans and Grans as before, plus saboteurs (rifle, pistol, sniper) and new ones with the look of Bespin guards, the elder prisoner and Rebel soldiers (they fight like the mercenaries, with blaster, pistol, repeater, bowcaster or flechette).
 - Republic Jedi: as before, plus the Jedi trainer (a strong one, like the Jedi master).

@@ -2,6 +2,11 @@
 
 Why things are the way they are. Newest first.
 
+## 2026-12-15 (Godot start window, test)
+- **Test, not decided:** a build that starts through Godot's official signed program (renamed, unchanged) with our start window as a data pack (Ania asked). If it works from a browser download, players skip the "Unblock the zip" step. Route A ("no new exe") stays the rule until Ania decides after testing.
+- Godot's export templates are not signed (checked 4.8), so a normal exported Godot game would be blocked; only the editor program is signed. Its pck next to it is loaded automatically.
+- No Godot logo; the start picture is read from the player's own game files at run time (no game art shipped).
+
 ## 2026-12-14 (Ania's enemy looks picks)
 - **Republic soldiers:** mercenary, Rodian, Weequay, Trandoshan, Gran, saboteur, Bespin guard, elder prisoner, Rebel soldier. **Republic Jedi:** the game's Jedi looks (incl. Jan's look the game's JediF uses), Jedi master and Jedi trainer. **Sith soldiers:** stormtrooper, stormtrooper officer, Imperial officer, Imperial commander, swamptrooper. **Sith Force users:** Chiss, Rodian, Trandoshan and Weequay Reborn, cultists (plain, blue, brown, red), Reborn, new Reborn (blue), Reborn master, shadowtrooper.
 - Looks with no enemy of the right kind in the game are our characters ($MADE_LOOKS): Claude's pick, they fight like the mercenaries (squad soldiers) and the plain cultist like the game's lightsaber cultist. Jedi trainer is an elite like the Jedi master (both 400 health).
