@@ -44,7 +44,7 @@ also GOG), by Marcin Tomala. Free to share with friends.
 
 ## Working (Marcin's PC)
 - Jedi Academy: `C:\Steam\steamapps\common\Jedi Academy\GameData`.
-- Repo: `C:\Users\marci\Documents\GitHub\Jedi-Millenium`. git is GitHub
+- Repo: github.com/marcintomala-maker/Jedi-Millennium, local copy `C:\Users\marci\Documents\GitHub\Jedi-Millenium` (old spelling kept for GitHub Desktop). git is GitHub
   Desktop's bundled git (no command-line push login): commit from the shell,
   push with GitHub Desktop's Push button, check with `git ls-remote`.
 - Build the player folder with `Tools/make_dist.ps1` (default: Desktop).

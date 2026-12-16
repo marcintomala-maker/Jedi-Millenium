@@ -2,8 +2,9 @@
 
 ## 2026-12-16 (Spelling: "Millennium" with two n's)
 - Fixed (Ania): the name is now spelled "Jedi Millennium" everywhere: menu, start window, launcher, README, shortcut, messages, our rules' console lines, docs and file names (`Jedi Millennium Launcher.cmd`, `Jedi Millennium.exe`/`.pck`, `Jedi Millennium Data`, the zip `Jedi-Millennium.zip`, the Desktop folder and shortcut).
-- Unchanged on purpose: "UT Millenium" (Marcin's other project, its folders keep that name) and the GitHub repo name `Jedi-Millenium` (renaming it changes its web address; Ania decides).
+- Unchanged on purpose: "UT Millenium" (Marcin's other project, its folders keep that name) and the folder name of the local copy of the repo (GitHub Desktop knows it by that path).
 - The one-menu lock is now `Local\JediMillennium.Menu`. Godot's own cache folder moves from `%APPDATA%\Jedi Millenium` to `%APPDATA%\Jedi Millennium` (logs and shader cache only, no settings).
+- The GitHub repo is renamed to `Jedi-Millennium` (Ania did it on github.com); `make_dist.ps1` downloads the rules from the new address and the local copy pushes there. GitHub forwards the old address.
 ## 2026-12-16 (Arena bots find their way: shortest route and extra shortcuts)
 - Fixed (Ania): in Duel Arena on Imperial Control Room the bots circled the far edges and never reached her in the middle. This is the original game's bot routing: each map has a hidden route the bots follow in the order its points are numbered, and they leave that order only for a linked point that is closer by the numbering. Imperial Control Room's route is one loop of 18 points with no links at all, and its sunken middle is reached only from the north end, so a bot walked the whole ring first.
 - Now, in our arenas, a bot at each route point steps to the point on the shortest walk to its target (our rules, Rules/src/jm_nav.c), on every map.

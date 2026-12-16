@@ -53,7 +53,7 @@ foreach ($f in Get-ChildItem -LiteralPath (Join-Path $repo 'Mission\scripts') -F
 }
 # our multiplayer rules: the QVM GitHub builds from Rules/ (release "rules-latest"), packed as Mod\jm_rules.pk3
 # The release must be built from the current commit, so the zip never ships an old rules file.
-$rel = 'https://github.com/marcintomala-maker/Jedi-Millenium/releases/download/rules-latest'
+$rel = 'https://github.com/marcintomala-maker/Jedi-Millennium/releases/download/rules-latest'
 $sha = (Invoke-WebRequest "$rel/build-commit.txt?t=$([DateTime]::Now.Ticks)" -UseBasicParsing).Content; if ($sha -is [byte[]]) { $sha = [Text.Encoding]::ASCII.GetString($sha) }
 $head = $null; if (Get-Command git -ErrorAction SilentlyContinue) { $head = & git -C $repo rev-parse HEAD }; if (-not $head) { $g = Get-ChildItem "$env:LOCALAPPDATA\GitHubDesktop\app-*\resources\app\git\cmd\git.exe" -ErrorAction SilentlyContinue | Select-Object -Last 1; if ($g) { $head = & $g.FullName -C $repo rev-parse HEAD } }
 if ($head -and $sha.Trim() -ne $head) { Write-Warning "rules-latest was built from $($sha.Trim()), not from HEAD $head" }
