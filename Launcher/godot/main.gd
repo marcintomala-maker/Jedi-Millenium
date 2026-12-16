@@ -2,11 +2,13 @@
 # 1. Shows a picture from the player's own Jedi Academy (read from their
 #    assets pk3 at run time; no game art is shipped).
 # 2. First start only: removes Windows' "downloaded from the internet" mark
-#    from our folder (so nobody has to tick "Unblock" on the zip).
-# 3. Starts "Jedi Millennium Launcher.cmd" exactly as before, then closes.
+#    from our folder (so nobody has to tick "Unblock" on the zip) and hides
+#    "Jedi Millennium.pck" (Godot only finds it next to this program, so it
+#    can't move into the Data folder).
+# 3. Starts "Jedi Millennium Data\Jedi Millennium Launcher.cmd", then closes.
 extends Control
 
-const CMD := "Jedi Millennium Launcher.cmd"
+const CMD := "Jedi Millennium Data/Jedi Millennium Launcher.cmd"
 const SHORTCUT_NAME := "Jedi Millennium"
 const PICTURES := ["levelshots/yavin2", "levelshots/t1_sour", "levelshots/kor1"]
 const STEAM_GUESSES := [
@@ -129,7 +131,7 @@ func _picture_from_pk3(pk: String) -> Image:
 func _run() -> void:
 	var cmd := base_dir.path_join(CMD)
 	if not FileAccess.file_exists(cmd):
-		status.text = "Can't find \"%s\" next to this program." % CMD
+		status.text = "Can't find \"%s\". Please unzip the whole download again." % CMD.get_file()
 		await get_tree().create_timer(6.0).timeout
 		get_tree().quit(1)
 		return
@@ -138,7 +140,7 @@ func _run() -> void:
 	if not FileAccess.file_exists(marker):
 		status.text = "Getting ready (first start)..."
 		await get_tree().process_frame
-		_unblock(base_dir)
+		_unblock(base_dir, OS.get_executable_path().get_basename() + ".pck")
 		DirAccess.make_dir_recursive_absolute(data_dir)
 		var f := FileAccess.open(marker, FileAccess.WRITE)
 		if f:
@@ -155,8 +157,9 @@ func _run() -> void:
 	get_tree().quit()
 
 # Removes the "downloaded from the internet" mark from every file in our folder
-# (Windows' own Unblock-File, run by Windows' own PowerShell).
-func _unblock(dir: String) -> void:
-	var ps := "Get-ChildItem -LiteralPath '%s' -Recurse -File | Unblock-File -ErrorAction SilentlyContinue" % dir.replace("/", "\\").replace("'", "''")
+# (Windows' own Unblock-File, run by Windows' own PowerShell), and hides our
+# .pck so the folder shows only "Jedi Millennium", the README and the Data folder.
+func _unblock(dir: String, pck: String) -> void:
+	var ps := "Get-ChildItem -LiteralPath '%s' -Recurse -File | Unblock-File -ErrorAction SilentlyContinue; try { $p = Get-Item -LiteralPath '%s' -ErrorAction Stop; $p.Attributes = $p.Attributes -bor [IO.FileAttributes]::Hidden } catch { }" % [dir.replace("/", "\\").replace("'", "''"), pck.replace("/", "\\").replace("'", "''")]
 	var enc := Marshalls.raw_to_base64(ps.to_utf16_buffer())
 	OS.execute("powershell.exe", ["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-EncodedCommand", enc])

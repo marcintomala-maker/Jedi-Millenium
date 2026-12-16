@@ -27,16 +27,18 @@ enemy randomizing, end screens, Skip Cutscenes. See `DECISIONS.md` and
 
 ## Install (players)
 
-1. If you downloaded a zip: right-click it, Properties, tick **Unblock**,
-   then unzip it anywhere.
-2. Run `Jedi Millennium Launcher`. It finds Jedi Academy (Steam or GOG),
-   copies the game's program files (about 7 MB) into
+1. Unzip the download anywhere (Extract All). No Unblock step is needed.
+2. Run `Jedi Millennium` (Godot's official signed program with our start window,
+   see `docs/GODOT-LAUNCHER.md`). The first time, it starts
+   `Jedi Millennium Data\Jedi Millennium Launcher.cmd`, which finds Jedi Academy
+   (Steam or GOG), copies the game's program files (about 7 MB) into
    `Jedi Millennium Data\Game` and makes a "Jedi Millennium" Desktop shortcut.
    The big game data is read from your install, which is never changed.
-3. `Jedi Millennium Launcher.cmd /setup` redoes the setup.
+3. `Jedi Millennium Data\Jedi Millennium Launcher.cmd /setup` redoes the setup.
 
-The launcher is a plain `.cmd` script plus PowerShell text files, not an exe:
-Windows 11 Smart App Control blocks new unsigned programs.
+Everything of ours is a `.cmd` script, PowerShell text files and game data, not an exe:
+Windows 11 Smart App Control blocks new unsigned programs. The only exe shipped is
+Godot's own signed program, unchanged (DECISIONS 2026-12-15).
 
 ## Layout
 

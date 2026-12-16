@@ -23,8 +23,12 @@ itself (core/config/project_settings.cpp, `_setup`), so a double-click runs our 
    No install found yet: black background with the title.
 2. First start only: Windows' own PowerShell runs `Unblock-File` on our folder (removes the
    "downloaded from the internet" mark), then writes `Jedi Millennium Data/unblocked.ok`.
-   Goal: no "tick Unblock on the zip" step.
-3. Starts `Jedi Millennium Launcher.cmd` (unchanged) in its own console, waits 2 s, closes.
+   Goal: no "tick Unblock on the zip" step. Same step hides `Jedi Millennium.pck` (the zip already
+   unpacks it hidden with Windows' Extract All; this covers other unzip tools).
+3. Starts `Jedi Millennium Data\Jedi Millennium Launcher.cmd` in its own console, waits 2 s, closes.
+   (Since 2026-12-16 the .cmd sits in the Data folder: players see only `Jedi Millennium` and
+   README.txt. The .pck can't move: Godot only looks for `<exe name>.pck` next to the exe or in the
+   current folder, before any setting is read.)
    Sets `JM_ENTRY` / `JM_LNKNAME` so `shortcut.ps1` makes the "Jedi Millennium" shortcut pointing at the exe.
 
 ## Build

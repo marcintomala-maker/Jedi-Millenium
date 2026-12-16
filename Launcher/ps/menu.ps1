@@ -1042,6 +1042,19 @@ function Write-CrosshairShader($s) {
     $txt = foreach ($c in 'a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j') { "gfx/2d/crosshair$c`r`n{`r`n	nopicmip`r`n	nomipmaps`r`n	{`r`n		clampmap gfx/2d/crosshair$c`r`n		blendFunc GL_SRC_ALPHA GL_ONE_MINUS_SRC_ALPHA`r`n		rgbGen vertex`r`n		alphaGen vertex`r`n		tcMod transform $ks 0 0 1 $t0 0`r`n	}`r`n}`r`n" }
     New-Item -ItemType Directory -Force -Path (Split-Path $p) | Out-Null; [IO.File]::WriteAllText($p, ($txt -join ''), [Text.Encoding]::ASCII)
 }
+# Game files (Jedi Academy's own exes/DLLs, ours or the install's) that Windows' Smart App Control or another
+# App Control policy blocked since $since: Code Integrity events 3077 (blocked) and 3033 (signing level). Empty if
+# none, or if this Windows user may not read that log. (Security review 2026-12-16: SAC blocked uix86.dll on 15 Dec.)
+function Get-BlockedGameFiles([datetime]$since) {
+    $keys = @($GAME, $JA) | Where-Object { $_ } | ForEach-Object { $_.Substring(2).ToLower() }   # events show \Device\HarddiskVolumeN\..., so drop "C:"
+    try {
+        @(Get-WinEvent -FilterHashtable @{ LogName = 'Microsoft-Windows-CodeIntegrity/Operational'; Id = 3077, 3033; StartTime = $since.AddSeconds(-2) } -ErrorAction Stop | ForEach-Object {
+            $n = (([xml]$_.ToXml()).Event.EventData.Data | Where-Object { $_.Name -eq 'File Name' }).'#text'
+            if ($n) { foreach ($k in $keys) { if ($n.ToLower().Contains($k)) { Split-Path -Leaf $n; break } } }
+        } | Select-Object -Unique)
+    } catch { @() }
+}
+function Get-BlockedNote { @((Line 'WINDOWS BLOCKED THE GAME' 34 $RED2), (Line "Smart App Control stopped Jedi Academy's own files." 20 $WHITE $ergo), (Line 'See README.txt.' 20 $WHITE $ergo)) }
 function Start-JA($exe, $cfgName, $cfgText, $extra) {
     $open = @(Get-OpenGame); if ($open.Count) { try { [JM]::BringBack($open[0].MainWindowHandle) } catch { }; throw 'JM_GAME_OPEN' }   # a game left open (by an earlier menu) holds the log files
     $s = Get-ScreenSize
@@ -1058,7 +1071,16 @@ function Start-JA($exe, $cfgName, $cfgText, $extra) {
     try { [JM]::SaveGamma() } catch { }
     Write-Log "start $exe $args"
     $env:__COMPAT_LAYER = 'HighDpiAware'
-    $p = Start-Process -FilePath (Join-Path $GAME $exe) -WorkingDirectory $GAME -ArgumentList $args -PassThru
+    $t0 = [datetime]::Now
+    try { $p = Start-Process -FilePath (Join-Path $GAME $exe) -WorkingDirectory $GAME -ArgumentList $args -PassThru -ErrorAction Stop }
+    catch {
+        $env:__COMPAT_LAYER = $null; Write-Log "start error: $_"
+        $code = 0; $e = $_.Exception; while ($e) { if ($e -is [ComponentModel.Win32Exception]) { $code = $e.NativeErrorCode }; $e = $e.InnerException }
+        # 1260 blocked by policy, 4551 App Control, 4580-4583 Smart App Control (malicious, unwanted, dangerous file type, offline)
+        $blk = @(Get-BlockedGameFiles $t0); if ($blk.Count) { Write-Log ("Windows blocked: " + ($blk -join ', ')) }
+        if ($code -in 1260, 4551, 4580, 4581, 4582, 4583 -or $blk.Count) { throw 'JM_BLOCKED' }
+        throw
+    }
     $env:__COMPAT_LAYER = $null
     $p
 }
@@ -1960,6 +1982,11 @@ function Watch-Game {
 }
 function End-Game {
     $gm = $script:run; $script:run = $null; try { [JM]::RestoreGamma() } catch { }
+    # the game closed within a minute: did Windows block one of its files (e.g. a DLL)? Then say so instead of an end screen.
+    if ($gm.started -and ([datetime]::Now - $gm.started).TotalSeconds -lt 60) {
+        $blk = @(Get-BlockedGameFiles $gm.started)
+        if ($blk.Count) { Write-Log ("Windows blocked: " + ($blk -join ', ')); Set-View 'menu'; $form.Show(); [void][JM]::ShowWindow($form.Handle, 5); $form.Activate(); if ($st.music) { $music.Play() }; Show-Note (Get-BlockedNote) 6; return }
+    }
     $earn = 0; $rows = @(); $title = 'GAME OVER'; $tc = $WHITE
     if ($gm.mode -in 'ffa', 'duel') {
         if ($gm.rules) { $earn += $gm.earned }   # our rules rolled the money (it was shown in the game)
@@ -2029,7 +2056,7 @@ function Get-ArenaPick($mode) {
     }
     @{ mode = $mode; map = $map; secret = $secret }
 }
-function Start-Brief { $m = $script:pick.mode; Set-View 'menu'; try { Start-Mode $m } catch { $script:pick = $null; Write-Log ("start failed: $_ at " + $_.InvocationInfo.PositionMessage); $form.Show(); if ($st.music) { $music.Play() }; Show-Note $(if ("$_" -eq 'JM_GAME_OPEN') { @((Line 'THE GAME IS STILL OPEN' 34 $RED2), (Line 'Close it first, then try again.' 20 $WHITE $ergo)) } else { @((Line 'COULD NOT START' 34 $RED2), (Line 'Details are in launcher.log.' 20 $WHITE $ergo)) }) 4 } }
+function Start-Brief { $m = $script:pick.mode; Set-View 'menu'; try { Start-Mode $m } catch { $script:pick = $null; Write-Log ("start failed: $_ at " + $_.InvocationInfo.PositionMessage); $form.Show(); if ($st.music) { $music.Play() }; Show-Note $(if ("$_" -eq 'JM_BLOCKED') { Get-BlockedNote } elseif ("$_" -eq 'JM_GAME_OPEN') { @((Line 'THE GAME IS STILL OPEN' 34 $RED2), (Line 'Close it first, then try again.' 20 $WHITE $ergo)) } else { @((Line 'COULD NOT START' 34 $RED2), (Line 'Details are in launcher.log.' 20 $WHITE $ergo)) }) 4 } }
 $form.Add_MouseClick({
         $ev = $_
         if ($script:keyWait) { $mb = @{ Left = 'MOUSE1'; Right = 'MOUSE2'; Middle = 'MOUSE3'; XButton1 = 'MOUSE4'; XButton2 = 'MOUSE5' }[[string]$ev.Button]; $sndClick.Fire(); Set-WaitedKey $mb; return }   # Settings: a key box waits for a key or mouse button
@@ -2050,7 +2077,7 @@ $form.Add_MouseClick({
                 if ($a -eq 'Yes') { foreach ($k in 'credits', 'k_force', 'k_soldier', 'k_droid', 'w_mission', 'w_arena', 'w_duel', 'buy_w') { $st[$k] = 0 }; $st.buy_f = ''; Save-Stats; $script:menuBmp = Build-Menu }
             }
             { $_ -in 'ffa', 'duel' } { $script:pick = Get-ArenaPick $b.id; Set-View 'brief' }
-            { $_ -in 'mission', 'tutorial' } { try { Start-Mode $b.id } catch { Write-Log ("start failed: $_ at " + $_.InvocationInfo.PositionMessage); $form.Show(); if ($st.music) { $music.Play() }; Show-Note $(if ("$_" -eq 'JM_GAME_OPEN') { @((Line 'THE GAME IS STILL OPEN' 34 $RED2), (Line 'Close it first, then try again.' 20 $WHITE $ergo)) } else { @((Line 'COULD NOT START' 34 $RED2), (Line 'Details are in launcher.log.' 20 $WHITE $ergo)) }) 4 } }
+            { $_ -in 'mission', 'tutorial' } { try { Start-Mode $b.id } catch { Write-Log ("start failed: $_ at " + $_.InvocationInfo.PositionMessage); $form.Show(); if ($st.music) { $music.Play() }; Show-Note $(if ("$_" -eq 'JM_BLOCKED') { Get-BlockedNote } elseif ("$_" -eq 'JM_GAME_OPEN') { @((Line 'THE GAME IS STILL OPEN' 34 $RED2), (Line 'Close it first, then try again.' 20 $WHITE $ergo)) } else { @((Line 'COULD NOT START' 34 $RED2), (Line 'Details are in launcher.log.' 20 $WHITE $ergo)) }) 4 } }
             'shop' { Set-View 'shop' }
             'character' { Start-Character }
             'settings' { Set-View 'set' }

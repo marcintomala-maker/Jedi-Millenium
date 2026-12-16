@@ -1,17 +1,20 @@
 # Builds the player folder "Jedi Millennium" (and a zip next to it).
-# Usage: make_dist.ps1 -Out <folder>   (default: your Desktop)  [-Zip] [-NoGodot] [-Builder <godot exe>]
+# Usage: make_dist.ps1 -Out <folder>   (default: your Desktop)  [-Zip] [-NoGodot] [-Builder <godot exe>] [-RulesDir <folder>]
 # The folder holds only our own files, plus Godot's official signed program
 # as "Jedi Millennium.exe" (unchanged, so Smart App Control lets it run) and
 # our start window as "Jedi Millennium.pck" (see docs/GODOT-LAUNCHER.md).
 # The game files come from the player's install at setup.
-param([string]$Out = [Environment]::GetFolderPath('Desktop'), [switch]$Zip, [switch]$NoGodot, [string]$Builder = '')
+param([string]$Out = [Environment]::GetFolderPath('Desktop'), [switch]$Zip, [switch]$NoGodot, [string]$Builder = '', [string]$RulesDir = '')
 $ErrorActionPreference = 'Stop'
 $repo = Split-Path -Parent $PSScriptRoot
 $d = Join-Path $Out 'Jedi Millennium'
 $mod = Join-Path $d 'Jedi Millennium Data\Mod'
 New-Item -ItemType Directory -Force -Path $mod | Out-Null
 $cmdText = (Get-Content -LiteralPath (Join-Path $repo 'Launcher\Jedi Millennium Launcher.cmd') -Raw) -replace "`r?`n", "`r`n"  # cmd needs CRLF
-[IO.File]::WriteAllText((Join-Path $d 'Jedi Millennium Launcher.cmd'), $cmdText, (New-Object Text.ASCIIEncoding))
+# Ania 2026-12-16: on top only "Jedi Millennium" (+ its hidden .pck) and README.txt; the launcher lives in the Data folder.
+# (Security review 2026-12-16: a downloaded .cmd double-clicked with Smart App Control on is blocked, so players must not see it.)
+[IO.File]::WriteAllText((Join-Path $d 'Jedi Millennium Data\Jedi Millennium Launcher.cmd'), $cmdText, (New-Object Text.ASCIIEncoding))
+$oldCmd = Join-Path $d 'Jedi Millennium Launcher.cmd'; if (Test-Path -LiteralPath $oldCmd) { Remove-Item -LiteralPath $oldCmd }
 # One README.txt next to "Jedi Millennium", the first thing players see (Ania 2026-12-16: a clean zip for Nexus Mods)
 foreach ($old in 'HOW TO RUN.txt', 'Jedi Millennium Data\README.txt') { $f = Join-Path $d $old; if (Test-Path -LiteralPath $f) { Remove-Item -LiteralPath $f } }
 $readme = (Get-Content -LiteralPath (Join-Path $repo 'Launcher\README.txt') -Raw) -replace "`r?`n", "`r`n"
@@ -53,16 +56,34 @@ foreach ($f in Get-ChildItem -LiteralPath (Join-Path $repo 'Mission\scripts') -F
 }
 # our multiplayer rules: the QVM GitHub builds from Rules/ (release "rules-latest"), packed as Mod\jm_rules.pk3
 # The release must be built from the current commit, so the zip never ships an old rules file.
+# Since 2026-12-16 the repo is private, so the release can't be downloaded without signing in. The files are taken from
+# -RulesDir, else from the release (works only while the repo is public), else from the newest set in Downloads (the
+# release's files downloaded by hand from GitHub while signed in: build-commit.txt, jampgame.qvm, cgame.qvm, ui.qvm).
 $rel = 'https://github.com/marcintomala-maker/Jedi-Millennium/releases/download/rules-latest'
-$sha = (Invoke-WebRequest "$rel/build-commit.txt?t=$([DateTime]::Now.Ticks)" -UseBasicParsing).Content; if ($sha -is [byte[]]) { $sha = [Text.Encoding]::ASCII.GetString($sha) }
-$head = $null; if (Get-Command git -ErrorAction SilentlyContinue) { $head = & git -C $repo rev-parse HEAD }; if (-not $head) { $g = Get-ChildItem "$env:LOCALAPPDATA\GitHubDesktop\app-*\resources\app\git\cmd\git.exe" -ErrorAction SilentlyContinue | Select-Object -Last 1; if ($g) { $head = & $g.FullName -C $repo rev-parse HEAD } }
-if ($head -and $sha.Trim() -ne $head) { Write-Warning "rules-latest was built from $($sha.Trim()), not from HEAD $head" }
 $tmp = Join-Path ([IO.Path]::GetTempPath()) ('jmrules_' + [guid]::NewGuid()); New-Item -ItemType Directory -Force -Path (Join-Path $tmp 'vm') | Out-Null
-Invoke-WebRequest "$rel/jampgame.qvm?t=$([DateTime]::Now.Ticks)" -OutFile (Join-Path $tmp 'vm\jampgame.qvm') -UseBasicParsing
+$rulesNames = 'build-commit.txt', 'jampgame.qvm', 'cgame.qvm', 'ui.qvm'
+$got = Join-Path $tmp 'got'; New-Item -ItemType Directory -Force -Path $got | Out-Null
+$src = $null
+if ($RulesDir) { $src = $RulesDir }
+else {
+    try { foreach ($n in $rulesNames) { try { Invoke-WebRequest "$rel/$n`?t=$([DateTime]::Now.Ticks)" -OutFile (Join-Path $got $n) -UseBasicParsing } catch { if ($n -in 'build-commit.txt', 'jampgame.qvm') { throw } } }; $src = $got }
+    catch {
+        $dl = Join-Path $env:USERPROFILE 'Downloads'
+        if (Test-Path -LiteralPath (Join-Path $dl 'build-commit.txt')) { $src = $dl; Write-Warning "rules-latest can't be downloaded (private repo); using the files in $dl" }
+    }
+}
+if (-not $src -or -not (Test-Path -LiteralPath (Join-Path $src 'jampgame.qvm')) -or -not (Test-Path -LiteralPath (Join-Path $src 'build-commit.txt'))) {
+    throw "No multiplayer rules files. Open $($rel -replace '/download/', '/tag/') while signed in to GitHub, download build-commit.txt, jampgame.qvm, cgame.qvm and ui.qvm into Downloads (or a folder given as -RulesDir), then run this again."
+}
+$sha = [IO.File]::ReadAllText((Join-Path $src 'build-commit.txt')).Trim()
+$head = $null; if (Get-Command git -ErrorAction SilentlyContinue) { $head = & git -C $repo rev-parse HEAD }; if (-not $head) { $g = Get-ChildItem "$env:LOCALAPPDATA\GitHubDesktop\app-*\resources\app\git\cmd\git.exe" -ErrorAction SilentlyContinue | Select-Object -Last 1; if ($g) { $head = & $g.FullName -C $repo rev-parse HEAD } }
+if ($head -and $sha -ne $head) { Write-Warning "rules-latest was built from $sha, not from HEAD $head" }
+Copy-Item -LiteralPath (Join-Path $src 'jampgame.qvm') -Destination (Join-Path $tmp 'vm\jampgame.qvm')
 # our HUD (cgame.qvm), if the last build made one; and the HUD pictures' shader file
-try { Invoke-WebRequest "$rel/cgame.qvm?t=$([DateTime]::Now.Ticks)" -OutFile (Join-Path $tmp 'vm\cgame.qvm') -UseBasicParsing } catch { Write-Warning 'no cgame.qvm in rules-latest (HUD left out)' }
+if (Test-Path -LiteralPath (Join-Path $src 'cgame.qvm')) { Copy-Item -LiteralPath (Join-Path $src 'cgame.qvm') -Destination (Join-Path $tmp 'vm\cgame.qvm') } else { Write-Warning 'no cgame.qvm (HUD left out)' }
 # the game's own multiplayer menus as a QVM (Windows' Smart App Control blocked uix86.dll on 2026-12-15)
-try { Invoke-WebRequest "$rel/ui.qvm?t=$([DateTime]::Now.Ticks)" -OutFile (Join-Path $tmp 'vm\ui.qvm') -UseBasicParsing } catch { Write-Warning 'no ui.qvm in rules-latest (multiplayer menus left to uix86.dll)' }
+if (Test-Path -LiteralPath (Join-Path $src 'ui.qvm')) { Copy-Item -LiteralPath (Join-Path $src 'ui.qvm') -Destination (Join-Path $tmp 'vm\ui.qvm') } else { Write-Warning 'no ui.qvm (multiplayer menus left to uix86.dll)' }
+Remove-Item -Recurse -Force -LiteralPath $got
 Copy-Item -Recurse -LiteralPath (Join-Path $repo 'Rules\pk3\shaders') -Destination $tmp
 # extra bot route links for the Duel Arena maps (Tools/route_links.ps1; the rules read botlinks/<map>.txt)
 Copy-Item -Recurse -LiteralPath (Join-Path $repo 'Rules\pk3\botlinks') -Destination $tmp
@@ -105,7 +126,9 @@ if ($Zip) {
     $za = [IO.Compression.ZipFile]::Open($z, 'Create')
     foreach ($f in Get-ChildItem -LiteralPath $d -Recurse -File | Where-Object { $_.FullName -notmatch '\\Jedi Millennium Data\\(Game|Cache|picker)\\' -and $_.Name -notin 'stats.txt', 'launcher.log', 'unblocked.ok' }) {
         $rel = 'Jedi Millennium/' + $f.FullName.Substring($d.Length + 1).Replace('\', '/')
-        [void][IO.Compression.ZipFileExtensions]::CreateEntryFromFile($za, $f.FullName, $rel)
+        $ze = [IO.Compression.ZipFileExtensions]::CreateEntryFromFile($za, $f.FullName, $rel)
+        # the .pck unpacks hidden (Windows' own Extract All keeps the flag; tested 2026-12-16), so only "Jedi Millennium" shows
+        if ($rel -eq 'Jedi Millennium/Jedi Millennium.pck') { $ze.ExternalAttributes = 0x22 }   # Hidden + Archive
     }
     $za.Dispose(); "zip $z"
 }

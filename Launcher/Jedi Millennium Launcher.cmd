@@ -10,9 +10,9 @@ rem ==========================================================================
 setlocal EnableExtensions DisableDelayedExpansion
 title Jedi Millennium
 cd /d "%~dp0"
-set "BASE=%~dp0"
-set "BASE=%BASE:~0,-1%"
-set "DATA=%BASE%\Jedi Millennium Data"
+rem  This file sits inside "Jedi Millennium Data" (players only see "Jedi Millennium")
+set "DATA=%~dp0"
+set "DATA=%DATA:~0,-1%"
 set "MOD=%DATA%\Mod"
 set "GAME=%DATA%\Game"
 set "LOG=%DATA%\launcher.log"
@@ -111,7 +111,7 @@ echo(  %ESC%[93m[1/2]%ESC%[0m Game ready (your Jedi Academy files were only read
 %PS% "iex (Get-Content -Raw -LiteralPath '%MOD%\shortcut.txt')" >> "%LOG%" 2>&1
 > "%GAME%\setup.ok" echo 1
 if exist "%GAME%\shortcut.done" echo(  %ESC%[93m[2/2]%ESC%[0m Desktop shortcut "Jedi Millennium" created.
-if not exist "%GAME%\shortcut.done" echo(  %ESC%[93m[2/2]%ESC%[0m Windows didn't allow a Desktop shortcut - use "Jedi Millennium Launcher".
+if not exist "%GAME%\shortcut.done" echo(  %ESC%[93m[2/2]%ESC%[0m Windows didn't allow a Desktop shortcut - start "Jedi Millennium" in its folder.
 echo.
 echo(  %ESC%[92mAll done! Starting Jedi Millennium... may the Force be with you!%ESC%[0m
 echo setup ok>> "%LOG%"

@@ -2,6 +2,13 @@
 
 Why things are the way they are. Newest first.
 
+## 2026-12-16 (Zip layout and Windows security review)
+- **Players see only "Jedi Millennium" and README.txt** at the top of the zip (Ania). `Jedi Millennium Launcher.cmd` moved into `Jedi Millennium Data`. The outside security review found a second reason: with Smart App Control on, a downloaded .cmd that is double-clicked is blocked ("Dangerous file extension from the Internet", tested), so players must not be able to click it before Godot has removed the internet mark.
+- **`Jedi Millennium.pck` stays next to the exe, hidden.** Godot finds its pack only as `<exe name>.pck` next to the exe or in the current folder, before any setting is read (Godot source, project_settings.cpp `_setup`), and putting the pack inside the exe would break Godot's signature. So the zip marks it hidden (Windows' Extract All keeps the flag, tested) and the start window hides it on first start too.
+- **Plain message when Windows blocks the game** ("WINDOWS BLOCKED THE GAME"): if the game exe can't start, or the game closes within a minute and Windows' Code Integrity log shows one of Jedi Academy's own files blocked. Jedi Academy's exes/DLLs are unsigned 2003 files, so Smart App Control's cloud verdict can change at any time (uix86.dll since 2026-12-15); we can't unblock them, only explain.
+- **Run-time C# (Add-Type in menu.txt) is allowed under Route A**: Windows' own compiler builds the menu's helper in memory on the player's PC; no DLL is shipped. Tested 2026-12-16 with SAC on (PowerShell runs in FullLanguage). It fails only where a company forces PowerShell's Constrained Language Mode; accepted.
+- Full review (pass/fail/unknown per Windows protection, sources): Claude Doc "Jedi Millennium zip: Windows security check", https://claude.ai/artifact/HsJyZGrd2YQCPQRqnZuZbT
+
 ## 2026-12-16 (Arena dismemberment, Ania)
 - **Arenas use the same Dismemberment as missions:** arms, hands and legs only (`cg_dismember 1`), and only when the Dismemberment setting is on. Same reason as 2026-12-09 for missions.
 
