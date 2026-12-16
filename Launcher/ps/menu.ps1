@@ -829,6 +829,7 @@ function Get-EndItems($r) {
     $t = 0.15; $items = @(); $lastObj = $false
     $px = Get-FitPx $hope $r.title 72 940 30   # long titles get smaller
     $items += @{ k = 'title'; pic = (New-TextPic $hope $r.title $px $r.color); cx = $SW / 2; y = $titleY - $px / 2; t = $t; snd = 'stamp' }; $t += 0.45
+    if ($r.sub) { $items += @{ k = 'line'; pic = (New-TextPic $ergo $r.sub 24 $WHITE); cx = $SW / 2; y = $titleY + $px * 0.72; t = $t; snd = 'line' }; $t += 0.4 }   # why it ended (Ania 2026-12-16: "You ran out of 5 lives")
     $items += @{ k = 'rule'; y = $ruleY; c = $r.color; t = $t }; $t += 0.35
     foreach ($row in $r.rows) {   # in their order: kills, time, objectives, bonus, money
         if ($row.head) { $y += 6; $items += @{ k = 'line'; pic = (New-TextPic $hope $row.t 18 $OBJ_BLUE); cx = $SW / 2; y = $y; t = $t; snd = 'line' }; $y += 34; $t += 0.4; continue }
@@ -1916,13 +1917,13 @@ function Start-Mode($mode) {
             if ($mode -eq 'ffa') {
                 # Free Arena: 5 to 7 bots fight everyone; the player needs 15-30 kills and has 5 lives
                 $gt = 0; $team = 'free'; $sz3 = $FFA_SIZE[$map]; if ($null -eq $sz3) { $sz3 = 1 }; $n = 7   # Ania 2026-12-07: the most bots on every map (7, as on the large ones); 10, 15 or 20 kills
-                $rules += " +set jm_mode 1 +set jm_target $(@(10, 15, 20) | Get-Random) +set jm_lives 5 +set fraglimit 0"
+                $lives = 5; $rules += " +set jm_mode 1 +set jm_target $(@(10, 15, 20) | Get-Random) +set jm_lives $lives +set fraglimit 0"
             } else {
                 # Duel Arena: the rules send waves of 1-3 enemies (all on the red team, so they don't fight each other); 10 or 15 kills, 3 lives
                 $gt = 6; $team = 'blue'; $n = 0; $target = @(10, 15) | Get-Random; if ($env:JM_TESTTARGET) { $target = [int]$env:JM_TESTTARGET }   # automatic tests only
                 # secret duel (DECISIONS): after 10 won Duel Arenas, rarely Sith Rosh and two High Cultists come as the last wave, on an Empire map
                 if ($script:pick.secret) { $secret = $true; $target += 3; $rules += ' +set jm_boss "Sith Rosh" +set jm_escort "High Cultist"'; Write-Log 'secret duel' }
-                $rules += " +set jm_mode 2 +set jm_target $target +set jm_lives 3 +set fraglimit 0 +set g_teamForceBalance 0"
+                $lives = 3; $rules += " +set jm_mode 2 +set jm_target $target +set jm_lives $lives +set fraglimit 0 +set g_teamForceBalance 0"
             }
         } else {
             # without our rules file: plain Free For All / Duel
@@ -1949,7 +1950,7 @@ function Start-Mode($mode) {
         $cfg = $cfg.Replace("wait 100`r`nteam $team`r`n", "wait 100`r`n$lookCmd" + "team $team`r`nwait 50`r`n$lookCmd")
         if ($env:JM_TESTCFG) { $cfg += $env:JM_TESTCFG.Replace(';', "`r`n") + "`r`n" }   # automatic tests only: extra game commands
         $p = Start-JA 'jamp.exe' 'jm_start.cfg' $cfg "+set g_gametype $gt +set timelimit 0 +set g_doWarmup 0 +set g_weaponDisable 524279 +set g_duelWeaponDisable 524279 +set g_spskill $skill +set g_forcerespawn 3 +set name Player +set model $($st.ch_model) +set char_color_red $($st.ch_r) +set char_color_green $($st.ch_g) +set char_color_blue $($st.ch_b) +set saber1 $($st.saber) +set color1 $([array]::IndexOf(@($SABER_COLORS | ForEach-Object { $_.n }), $st.saber_color)) +set saber2 $(if ($st.saber_type -eq 'dual' -and $st.saber2) { $st.saber2 } else { 'none' }) +set color2 $([Math]::Max(0, [array]::IndexOf(@($SABER_COLORS | ForEach-Object { $_.n }), $st.saber2_color))) $rules"   # back in 3 s after a death
-    }    $script:run = @{ p = $p; mode = $mode; map = $map; seen = 0; done = $false; kills = 0; earned = 0; won = $false; died = $false; started = (Get-Date); endAt = $null; rules = ($mode -in 'ffa', 'duel' -and $useRules); secret = [bool]$secret; buy = $buy; lvSeen = @{}; gave = $false; kf = 0; ks = 0; kd = 0 }
+    }    $script:run = @{ p = $p; mode = $mode; map = $map; seen = 0; done = $false; kills = 0; earned = 0; won = $false; died = $false; started = (Get-Date); endAt = $null; rules = ($mode -in 'ffa', 'duel' -and $useRules); lives = $(if ($mode -in 'ffa', 'duel' -and $useRules) { $lives }); secret = [bool]$secret; buy = $buy; lvSeen = @{}; gave = $false; kf = 0; ks = 0; kd = 0 }
     $script:pick = $null; $form.Hide()
 }
 # the last picture of a mission for the end screen (the game can't be asked for one from outside, so the screen is copied)
@@ -2001,6 +2002,14 @@ function Watch-Game {
             if (-not $gm.mapAt -and $t -match "(?m)^Server:\s*$([regex]::Escape($gm.map))\s*$") { $gm.mapAt = [datetime]::Now }   # the level is loading: the mission time starts
             foreach ($m in [regex]::Matches($t, 'cp "\^(\d)\^(\d)\^\d"')) { switch ($m.Groups[1].Value + $m.Groups[2].Value) { '12' { $gm.kf++ } '23' { $gm.ks++ } '34' { $gm.kd++ } '78' { $gm.failed = $true; Write-Log 'mission failed (objective)' } } }
             if (-not $gm.endAt -and -not $gm.won -and $t -match 'cs \d+ "death"') { $gm.died = $true; $gm.endAt = [datetime]::Now.AddSeconds(3); Write-Log 'player died (one life)' }
+            if (-not $gm.endAt -and -not $gm.won -and $gm.failed) { $gm.endAt = [datetime]::Now.AddSeconds(4) }   # a failed mission always ends, even if the game's "death" music line never comes (our fail screen has no buttons)
+        }
+        if ($gm.mode -eq 'tutorial' -and -not $gm.endAt -and -not $gm.won) {
+            # Ania 2026-12-16: killing Rosh in the Tutorial left the game's fail screen up with no buttons (Write-FailMenu takes them out,
+            # and only missions were closed by the menu). The Tutorial now ends the same way: a failed lesson or the player's death.
+            if ($t -match 'cp "\^7\^8\^1"') { $gm.failed = $true; Write-Log 'tutorial failed' }
+            if ($t -match 'cs \d+ "death"') { $gm.died = $true; Write-Log 'player died (tutorial)' }
+            if ($gm.failed -or $gm.died) { $gm.endAt = [datetime]::Now.AddSeconds(3) }
         }
         if ($gm.buy -and $gm.buy.ask) {
             foreach ($m in [regex]::Matches($t, 'Current (\w+) level is (\d+)')) { $k = $SP_DESC[$m.Groups[1].Value]; if ($k) { $gm.lvSeen[$k] = [int]$m.Groups[2].Value } }
@@ -2018,12 +2027,12 @@ function End-Game {
         $blk = @(Get-BlockedGameFiles $gm.started)
         if ($blk.Count) { Write-Log ("Windows blocked: " + ($blk -join ', ')); Set-View 'menu'; $form.Show(); [void][JM]::ShowWindow($form.Handle, 5); $form.Activate(); if ($st.music) { $music.Play() }; Show-Note (Get-BlockedNote) 6; return }
     }
-    $earn = 0; $rows = @(); $title = 'GAME OVER'; $tc = $WHITE
+    $earn = 0; $rows = @(); $title = 'GAME OVER'; $tc = $WHITE; $sub = $null
     if ($gm.mode -in 'ffa', 'duel') {
         if ($gm.rules) { $earn += $gm.earned }   # our rules rolled the money (it was shown in the game)
         else { $earn += 15 * $gm.kills; if ($gm.won) { $earn += $(if ($gm.mode -eq 'ffa') { 300 } else { 200 }) } }
         $st.k_force += $gm.kills
-        if ($gm.won) { $st.w_arena++; if ($gm.mode -eq 'duel') { $st.w_duel++ }; $title = $(if ($gm.secretWon) { 'SECRET SITH LORD DEFEATED' } else { 'ARENA CLEARED' }); $tc = $GOLD } elseif ($gm.died) { $title = 'YOU DIED'; $tc = $RED2 } else { $title = 'MATCH OVER'; $tc = $WHITE }
+        if ($gm.won) { $st.w_arena++; if ($gm.mode -eq 'duel') { $st.w_duel++ }; $title = $(if ($gm.secretWon) { 'SECRET SITH LORD DEFEATED' } else { 'ARENA CLEARED' }); $tc = $GOLD } elseif ($gm.died) { $title = 'YOU DIED'; $tc = $RED2; if ($gm.lives) { $sub = "You ran out of $($gm.lives) lives" } } else { $title = 'MATCH OVER'; $tc = $WHITE }   # Ania 2026-12-16: the subtitle says why the arena was lost
         $rows += @{ t = ("Kills: {0}" -f $gm.kills); c = $WHITE }
     } elseif ($gm.mode -eq 'mission') {
         # money for kills (Ania 2026-12-10: Force user 10, soldier 5, droid 2; was 10-15, 3-6, 2-4) and 1000 for the mission (was 1200)
@@ -2039,7 +2048,7 @@ function End-Game {
         $ol = @(Get-EndObjectives $gm); if ($ol.Count) { $rows += @{ head = $true; t = 'OBJECTIVES'; c = $GREY }; $rows += $ol }
         if ($gm.won) { $rows += @{ t = 'Mission cleared:'; p = '+1000'; c = $WHITE } }
     } elseif ($gm.mode -eq 'tutorial') {
-        if ($gm.won) { $title = 'TRAINING COMPLETE'; $tc = $GOLD } else { $title = 'TRAINING OVER'; $tc = $WHITE }
+        if ($gm.won) { $title = 'TRAINING COMPLETE'; $tc = $GOLD } elseif ($gm.failed) { $title = 'YOU FAILED'; $tc = $RED2 } elseif ($gm.died) { $title = 'YOU DIED'; $tc = $RED2 } else { $title = 'TRAINING OVER'; $tc = $WHITE }
     }
     # Ania 2026-12-08: a win in a mission or an arena pays 50 more per difficulty level (Padawan 50 ... Jedi Master 200)
     if ($gm.won -and $gm.mode -in 'mission', 'ffa', 'duel') { $bonus = 50 * ($st.diff + 1); $earn += $bonus; $rows += @{ t = ("Difficulty bonus ({0}):" -f $DIFFS[$st.diff]); p = "+$bonus"; c = $WHITE } }
@@ -2050,7 +2059,7 @@ function End-Game {
     $rows += @{ t = [string]::Format([Globalization.CultureInfo]::InvariantCulture, 'Total {0:N0}', $st.credits); c = $GOLD; money = $true }
     # the match's last screenshot (our rules take one when the arena ends)
     $shot = Get-ChildItem -LiteralPath (Join-Path $GAME 'base\screenshots') -Filter *.jpg -ErrorAction SilentlyContinue | Where-Object { $_.LastWriteTime -gt $gm.started } | Sort-Object LastWriteTime | Select-Object -Last 1
-    $script:result = @{ title = $title; color = $tc; rows = $rows; shot = $(if ($shot) { $shot.FullName }); won = [bool]$gm.won; lost = [bool]($gm.died -or $gm.failed); tall = ($gm.mode -eq 'mission') }
+    $script:result = @{ title = $title; sub = $sub; color = $tc; rows = $rows; shot = $(if ($shot) { $shot.FullName }); won = [bool]$gm.won; lost = [bool]($gm.died -or $gm.failed); tall = ($gm.mode -eq 'mission') }
     Save-Stats; Write-Log ("game over mode={0} map={1} kills={2} won={3} earned={4}" -f $gm.mode, $gm.map, $gm.kills, $gm.won, $earn)
     $script:menuBmp = Build-Menu
     Set-View 'end'
@@ -2140,7 +2149,15 @@ if ($env:JM_TESTHOVER) {   # automatic tests only: "view:id;view:id" saves hover
         $bm = New-Object Drawing.Bitmap $script:VW, $script:VH; $gg = [Drawing.Graphics]::FromImage($bm); $gg.DrawImageUnscaled($(if ($v -eq 'shop') { $script:shopBmp } else { $script:menuBmp }), 0, 0); Draw-HoverLayer $gg; $gg.Dispose(); $bm.Save((Join-Path $DATA "hover_$id.png")) }
     Write-Log 'test: hover pictures saved'; exit }
 if ($env:JM_TESTEND) {   # automatic tests only: "map" or "map:won" saves end_test_<seconds>.png frames of the animated end screen (no game is started)
-    $tm, $tw = $env:JM_TESTEND.Split(':'); $won = $tw -eq 'won'; $names = @($OBJ_LIST[$tm].Split(','))
+    $tm, $tw = $env:JM_TESTEND.Split(':')
+    if ($tm -in 'ffa', 'duel', 'tutorial') {   # "ffa:died", "duel:died", "tutorial:failed": the real End-Game with a made-up finished game
+        $script:run = @{ p = [Diagnostics.Process]::GetCurrentProcess(); mode = $tm; map = 'test'; kills = 4; earned = 60; won = $false; died = ($tw -eq 'died'); failed = ($tw -eq 'failed'); started = (Get-Date).AddMinutes(-5); rules = ($tm -ne 'tutorial'); lives = $(if ($tm -eq 'ffa') { 5 } elseif ($tm -eq 'duel') { 3 }); kf = 0; ks = 0; kd = 0 }
+        End-Game; $form.Hide(); $music.Close()
+        foreach ($sec in 0.4, 1.5, 60) { $script:endT0 = [datetime]::Now.AddSeconds(-$sec); foreach ($it in $script:endItems) { $it.played = $true }
+            $bm = New-Object Drawing.Bitmap $SW, $script:VH; $gg = [Drawing.Graphics]::FromImage($bm); $gg.DrawImageUnscaled($script:endBmp, 0, 0); [void](Draw-EndItems $gg); $gg.Dispose(); $bm.Save((Join-Path $DATA "end_test_$sec.png")) }
+        Write-Log "test: end screen $env:JM_TESTEND saved"; exit
+    }
+    $won = $tw -eq 'won'; $names = @($OBJ_LIST[$tm].Split(','))
     $fake = @{ map = $tm; won = $won; obj = @{} }; if ($names.Count -gt 1) { $fake.obj[$names[1]] = 'done' }   # the 2nd objective done, the 1st not noted (as in a cutscene)
     $rows = @(@{ t = 'Force users: 3'; p = '+30'; c = $WHITE }, @{ t = 'Soldiers: 16'; p = '+68'; c = $WHITE }, @{ t = 'Mission time 14:07'; c = $WHITE }, @{ head = $true; t = 'OBJECTIVES'; c = $GREY }) + @(Get-EndObjectives $fake)
     if ($won) { $rows += @{ t = 'Mission cleared:'; p = '+1000'; c = $WHITE }, @{ t = 'Difficulty bonus (Jedi):'; p = '+100'; c = $WHITE } }

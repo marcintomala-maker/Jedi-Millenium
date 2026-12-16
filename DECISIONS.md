@@ -2,6 +2,10 @@
 
 Why things are the way they are. Newest first.
 
+## 2026-12-16 (Tutorial fail, arena lives subtitle)
+- **Every single player start is closed by the menu on a fail or a death**, Tutorial included: our fail screen copy has no buttons, so the game must never be left on it.
+- **Arena YOU DIED shows why** (Ania): subtitle "You ran out of N lives", N = the lives that arena starts with (Free 5, Duel 3).
+
 ## 2026-12-16 (Pre-publish rules check)
 - **Key carriers become the Elder with Enemies: Republic** (Ania). With Sith they stay the game's own officers (below). The key keeps working: the game gives it when you walk over the body, for any character (OpenJK NPC_reactions.cpp NPC_Touch; sniper deaths drop it as an item, g_combat.cpp G_DropKey), and a key carrier's body is never removed. Only the key sleeve on the arm is missing (the game shows it on Imperials only, g_client.cpp). The Elder fights like the mercenary (jmr_elder).
 - **Arena Force levels are exactly the shop's** (DESIGN: Jump and lightsaber skills full, every other power level 1 or bought). The game's default multiplayer profile gave Speed 2, Push 3, Pull 3 and Saber Throw 3 for free, and our rules only raised levels; the menu now sets the profile (`forcepowers`) to the loadout before the map loads.

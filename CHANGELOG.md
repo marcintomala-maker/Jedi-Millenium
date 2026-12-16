@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-16 (Tutorial fail screen, arena lives subtitle)
+- Fixed (Ania): killing Rosh in the Tutorial left the game's "mission failed" screen up with no buttons and no way back. Our private copy of that screen has no Load buttons on purpose (the menu closes the game and shows its own end screen), but the menu only did that in Missions. The Tutorial now ends the same way when the lesson fails (for example Rosh dies) or the player dies, with YOU FAILED / YOU DIED on the end screen.
+- Checked the other single player starts: Missions already closed the game on the player's death (a failed mission always kills the player in the game code). As a safety net a failed mission now also ends 4 s after the fail note even if the game's "death" music line never shows up. Arenas are multiplayer and don't use that screen.
+- New (Ania): the arena YOU DIED end screen has a subtitle "You ran out of 5 lives" (Free Arena) or "You ran out of 3 lives" (Duel Arena), taken from the lives the arena was started with.
+- Tested on Smoko-wirufka without starting the game: the script parses; the new tutorial check run on Ania's real log of the Rosh kill finds both the fail note and the death; the test switch (JM_TESTEND=ffa:died, duel:died, tutorial:failed, tutorial:died, now running the real End-Game) saved the end screens, looked at: subtitle readable under the title, nothing overlaps. Not tested in the game: the Tutorial closing by itself after a fail (left to Ania's playtest).
+
 ## 2026-12-16 (Pre-publish rules check)
 - Changed (Ania): with Enemies: Republic, the enemies who carry a security key (t1_fatal x3, t2_dpred, t2_rancor, t3_byss, taspir1) are the Elder. Walk over the body to take the key, as before; the key sleeve on the arm is gone with the new look. With Enemies: Sith they stay the game's own officers.
 - Fixed: in the arenas the player had Speed 2, Push 3, Pull 3 and Saber Throw 3 for free (the game's default multiplayer profile; our rules only raised levels). The menu now sets that profile to Jump and lightsaber skills full, every other power level 1 or the level bought in the Shop.
