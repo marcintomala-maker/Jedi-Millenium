@@ -2,6 +2,8 @@
 
 Why things are the way they are. Newest first.
 
+## 2026-12-16 (Ania: fix bot navigation in the arenas)
+- **Arena bots take the shortest way over the map's bot route** (our rules), not the route's numbering, and the Duel Arena maps get extra checked shortcuts (Ania picked "add shortcuts" over "run straight at the player from farther away", which could send bots off ledges on maps with pits, and over leaving it). The shortcuts are our data (point numbers), made offline from the player's own map and route by `Tools/route_links.ps1`; rerun it if a route changes. Free Arena maps get no extra shortcuts (their routes are dense).
 ## 2026-12-16 (One menu at a time)
 - **Only one Jedi Millenium menu runs at a time** (a named lock, Local\JediMillenium.Menu). A second start brings the open game or menu to the front instead of opening a second menu, because two menus fight over the same game folder and log files.
 ## 2026-12-16 (Character files have a fixed space)
