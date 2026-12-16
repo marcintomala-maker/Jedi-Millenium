@@ -2,6 +2,9 @@
 
 Why things are the way they are. Newest first.
 
+## 2026-12-16 (Character files have a fixed space)
+- **All .npc files together must stay under 128 KB** (the game's NPC_LoadParms space; measured, not read from the program: it stopped Corellia when the running total passed about 131,000 bytes, so we take 131072 = 128 KB as the limit and keep 4 KB spare). New characters cost room: run `Tools/test_npc_files.ps1` after adding any. Our copies leave out lines that repeat the game's defaults and characters that nothing names, so every character plays as before.
+
 ## 2026-12-15 (Ania: Desann in the Sith enemies)
 - **Desann is a Sith Force user** (lightsaber), one version for each lightsaber style (fast, medium, strong, Desann, Tavion, dual, staff), all with red lightsabers. Sith side only.
 - Claude's readings: he keeps the game's own Desann fighting (his boss character type) but has 200 health (the Reborn masters' strength; 500 is for his final fight) and can lose limbs; he is one entry in the Force user list (about 1 in 13 lightsaber users), the style picked at random; dual = two of his own lightsabers; staff = the Reborn staff hilt (his own hilt is single).

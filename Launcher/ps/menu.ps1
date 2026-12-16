@@ -1191,13 +1191,37 @@ function Write-OurNpcs($rep) {
                 if ($r.model) { $b = $b -replace '(?im)^(customSkin|customRGBA) .*\n', '' -replace '(?im)^playerModel \S+', "playerModel $($r.model)"; if ($r.skin) { $b += "customSkin $($r.skin)`n" }; if ($r.rgba) { $b += "customRGBA $($r.rgba)`n" } }
                 if ($r.staff) { $b = $b -replace '(?im)^(saber2?|saberStyle) .*\n', ''; $b += "saber dual_1`nsaberStyle 7`n" }
                 if ($r.saber) { $b = $b -replace '(?im)^saber2?Color\d? .*\n', ''; $b += "saberColor $($r.saber)`nsaberColor2 $($r.saber)`nsaber2Color $($r.saber)`n" } }
-            "$name`n{`n$b}" })
+            if ($UNUSED_NPCS -contains $key) { return '' }
+            "$name`n{`n$(Remove-NpcDefaults $name $b)}" })
         [IO.File]::WriteAllText((Join-Path $nd ($f -split '/')[-1]), $txt, $l1)
     }
-    [IO.File]::WriteAllText($p, "$ver`n" + (Compress-NpcText $out), $l1)
-    Write-Log ("character files: ours {0} bytes, all {1} bytes" -f (Get-Item -LiteralPath $p).Length, ((Get-ChildItem -LiteralPath $nd -Filter *.npc | Measure-Object Length -Sum).Sum))
+    $txt = [regex]::Replace((Compress-NpcText $out), '(?m)^(\w+)\n\{\n([^{}]*)\}', { param($m) "$($m.Groups[1].Value)`n{`n$(Remove-NpcDefaults $m.Groups[1].Value $m.Groups[2].Value)}" })
+    [IO.File]::WriteAllText($p, "$ver`n" + $txt, $l1)
+    $all = (Get-ChildItem -LiteralPath $nd -Filter *.npc | Measure-Object Length -Sum).Sum
+    Write-Log ("character files: ours {0} bytes, all {1} bytes (the game stops at {2})" -f (Get-Item -LiteralPath $p).Length, $all, $NPC_SPACE)
+    if ($all -gt $NPC_SPACE - 4096) { Write-Log "WARNING: character files are close to the game's limit; the mission may stop with 'make the .npc files smaller'" }
 }
 function Compress-NpcText([string]$s) { (([regex]::Replace($s, '(?s)/\*.*?\*/', '') -split "`n" | ForEach-Object { ($_ -replace '//.*$', '').Trim() -replace '\s+', ' ' } | Where-Object { $_ }) -join "`n") + "`n" }
+# The game reads ALL character files (ours and its own) into one space of about 128 KB (measured from where it stopped; "NPC_LoadParms: ran out of space before
+# reading wampa.npc", Ania 2026-12-16 on Corellia, Sith side: 134 KB). Lines that set a value to what the game already uses
+# before it reads a character change nothing (OpenJK code/game/NPC_stats.cpp NPC_ParseParms: aggression/aim/evasion/
+# intelligence/move/reactions 3, earshot 1024, yawSpeed 90, walkSpeed 90, runSpeed 300, dismemberProb* 100, customRGBA
+# 255 255 255 255, sex male; a new character starts with no Force powers, NPC_spawn.cpp zeroed gi.Malloc, so "FP_x 0" changes
+# nothing). They are left out, only when the setting appears once in that character. The player's and the mouse droid's
+# entries are read onto the player, so they are kept whole.
+$NPC_SPACE = 131072
+$UNUSED_NPCS = @('cultist_saber_all_throw2', 'cultist_saber_all2', 'cultist_saber_throw2', 'rockettrooper_ver1', 'swoop_silver', 'swoop_red', 'swoop_black', 'swoop_gold', 'swoop_purple', 'swoop_green', 'swoop_blue')   # named nowhere: no level, script, game program, menu or our files (Claude 2026-12-16, Tools/test_npc_files.ps1)
+function Remove-NpcDefaults([string]$name, [string]$b) {
+    if ($name -in 'player', 'mouse') { return $b }
+    $lines = @($b -split "`n" | Where-Object { $_ }); $cnt = @{}
+    foreach ($l in $lines) { $k = ($l -split ' ')[0].ToLower(); $cnt[$k] = 1 + [int]$cnt[$k] }
+    $keep = foreach ($l in $lines) {
+        $k = ($l -split ' ')[0].ToLower()
+        if ($cnt[$k] -eq 1 -and $l -match '(?i)^((aggression|aim|evasion|intelligence|move|reactions) 3|earshot 1024|(yawSpeed|walkSpeed) 90|runSpeed 300|dismemberProb(Head|Arms|Hands|Waist|Legs) 100|customRGBA 255 255 255 255|sex male|FP_\w+ 0)$') { continue }
+        $l
+    }
+    if ($keep) { ($keep -join "`n") + "`n" } else { '' }
+}
 # ---------------------------------------------------------------- Skip cutscenes / Realistic lightsabers (private copies of game data)
 # Skip cutscenes: the game's own skip (what pressing a key during a cutscene does: run the scene's "skip" script and
 # fast-forward until the camera is back) is put at the start of every cutscene script, in private copies

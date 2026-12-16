@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-16 (Fix: "make the .npc files smaller" on Corellia)
+- Fixed: the Corellia mission (t1_rail, Sith side) stopped at the briefing with "NPC_LoadParms: ran out of space before reading wampa.npc". The game reads all character files into one space of 128 KB; with the Desann versions ours and the game's together were 131 KB.
+- The character files are now smaller without changing any character: lines that only repeat a value the game already uses (for example "aggression 3", "dismemberProbHead 100", "FP_GRIP 0") are left out, checked against the game's own code (OpenJK NPC_stats.cpp/NPC_spawn.cpp); and 11 game characters that nothing names (no level, script, game program, menu or our files: the coloured swoops, three cultist_saber "2" versions, RocketTrooper_ver1) are left out of our copies. Now 118 KB on the Sith side, 115 KB on the Republic side (13 KB room). The launcher log warns when the files get within 4 KB of the limit.
+- New: `Tools/test_npc_files.ps1` checks every side (and Realistic lightsabers on/off) offline: total size against the limit, every character a mission level or our lists name exists, and every character's look, skin parts, lightsabers and voice exist.
+- Checked: the new checker on Ania's PC, both sides, 2 runs each, all mission levels: 0 over the limit, no missing characters, looks or skins. Notes only (same in the original game): Desann (and our Desann versions), Rax, Lannik Racto, Shadow and Swamp troopers have no voice files in Jedi Academy, and four Reborn use lightsaber names the game doesn't have (it gives them its default one). Not checked: the Corellia mission in the game (left to Ania's playtest).
 ## 2026-12-16 (Clean zip for Nexus Mods)
 - The zip now holds only the "Jedi Millenium" folder: one README.txt next to "Jedi Millenium" (what you need, how to start, screenshots, what the Godot program is), no HOW TO RUN.txt, no second README in "Jedi Millenium Data".
 - The shipped scripts (menu, findja, shortcut) no longer carry our working notes: make_dist takes the comments out with PowerShell's own tokenizer and stops if any code token changed; whole-line // comments in the C# text go too.
