@@ -50,6 +50,7 @@ find "$M" -type f \( -name "*.c" -o -name "*.h" \) -exec sh -c 'tail -c1 "$1" | 
 bash "$HERE/edits.sh" "$G"
 if [ -d "$HERE/src" ]; then cp -r "$HERE/src/." "$G/"; fi
 if [ -d "$HERE/src_cgame" ]; then cp -r "$HERE/src_cgame/." "$M/cgame/"; fi
+if [ -d "$HERE/src_ui" ]; then cp -r "$HERE/src_ui/." "$M/ui/"; fi
 
 # OpenJK's game file list (g_main first, bg_lib added, g_syscalls.c replaced by the asm)
 FILES="game/g_main game/bg_lib game/jm_vmlib game/jm_rules game/ai_main game/ai_util game/ai_wpnav game/AnimalNPC game/bg_g2_utils game/bg_misc
@@ -113,3 +114,27 @@ build_cgame() {
   echo "built $OUT/vm/cgame.qvm ($(stat -c%s cgame.qvm) bytes)"
 }
 build_cgame || echo "cgame not built (the rules above are fine)"
+
+# ---------------------------------------------------------------- ui (the game's own multiplayer menus, unchanged)
+# Windows' Smart App Control blocked the game's uix86.dll on 2026-12-15; jamp.exe then looks for vm/ui.qvm.
+build_ui() {
+  local U="$M/ui"; local F
+  F="ui/jm_uientry ui/ui_main game/bg_lib game/jm_vmlib ui/ui_atoms ui/ui_force ui/ui_gameinfo ui/ui_saber ui/ui_shared
+ game/bg_misc game/bg_saga game/bg_vehicleLoad game/bg_weapons qcommon/q_math qcommon/q_shared"
+  mkdir -p "$U/vm"; cd "$U/vm"; local FAILEDU=""
+  : > ui.q3asm; echo "-o ui" >> ui.q3asm
+  for p in $F; do
+    local f; f="ui_$(basename "$p")"; rm -f "$f.asm"
+    "$BIN/q3lcc" -DQ3_VM -DUI_EXPORTS -D_JK2 -D__NO_JK2 -DMISSIONPACK -DFINAL_BUILD -S -Wf-target=bytecode -Wf-g -Wf-e2000 -I.. -I../.. -I../../game -I../../ui "$M/$p.c" -o "$f.asm" > "$f.lcc" 2>&1 || FAILEDU="$FAILEDU $f"
+    grep -v "No newline at end of file" "$f.lcc" || true
+    [ -s "$f.asm" ] || FAILEDU="$FAILEDU $f"
+    echo "$f" >> ui.q3asm
+  done
+  if [ -n "$FAILEDU" ]; then echo "UI FAILED FILES:$FAILEDU"; return 1; fi
+  awk '/^proc /{p=$2} /^ASGNB /{if ($2 % 4) {print "UNALIGNED COPY: " FILENAME " " p " " $2; bad=1}} END{exit bad}' *.asm || { echo "UI FAILED: unaligned block copies"; return 1; }
+  cp ../ui_syscalls.asm . ; echo "ui_syscalls" >> ui.q3asm
+  "$Q3ASM" -vq3 -v -m -f ui || { cp ui.map "$OUT/" 2>/dev/null || true; echo "UI FAILED: assembler"; return 1; }
+  cp ui.qvm "$OUT/vm/"; cp ui.map "$OUT/" 2>/dev/null || true
+  echo "built $OUT/vm/ui.qvm ($(stat -c%s ui.qvm) bytes)"
+}
+build_ui || echo "ui not built (the rules above are fine)"

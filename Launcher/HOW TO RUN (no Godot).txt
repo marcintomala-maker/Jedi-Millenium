@@ -1,0 +1,28 @@
+HOW TO RUN JEDI MILLENIUM
+
+Windows blocks programs that come from the internet, so do this once.
+It takes 30 seconds.
+
+BEFORE YOU UNZIP
+1. Right-click the downloaded zip file (Jedi-Millenium.zip).
+2. Click "Properties".
+3. At the bottom, tick the box "Unblock". Click "OK".
+   No "Unblock" box there? Then Windows didn't block the file.
+   Just go on with step 4.
+4. Now unzip it (right-click > "Extract All...").
+5. Open the "Jedi Millenium" folder and double-click
+   "Jedi Millenium Launcher".
+
+ALREADY UNZIPPED AND IT DOESN'T START?
+Windows says "Smart App Control blocked" it, or nothing happens?
+1. Delete the unzipped "Jedi Millenium" folder.
+2. Do steps 1 to 5 above.
+There is no button to get past that message. Unblocking the zip is
+the fix, and you don't need to switch anything off in Windows.
+
+WINDOWS ASKS "DO YOU WANT TO RUN THIS FILE?"
+Click "Run".
+
+YOU ALSO NEED
+- Star Wars Jedi Knight: Jedi Academy installed on this PC (Steam or GOG).
+- If yours is from Steam: Steam running and signed in.

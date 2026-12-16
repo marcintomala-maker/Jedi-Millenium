@@ -1065,7 +1065,7 @@ $SWAP_NAME = @{ kyle = 'jmky'; luke = 'jmlu'; rosh_penin = 'jm_rosh_pn'; rosh_pe
 # the right kind in the game are our own characters (MADE_LOOKS): a game enemy's fighting with another look.
 $RAND = @{
     Sith     = @{ soldier = @('StormTrooper', 'StormTrooper', 'StormTrooper', 'StormTrooper2', 'StormTrooper2', 'StormTrooper2', 'STOfficer', 'STCommander', 'ImpOfficer', 'ImpCommander', 'SwampTrooper', 'SwampTrooper2')
-                  force = @('Reborn', 'RebornChiss', 'RebornRodian', 'RebornTrandoshan', 'RebornWeequay', 'reborn_new2', 'reborn_dual2', 'reborn_staff2', 'cultist_saber', 'cultist_saber_med', 'cultist_saber_strong', 'jms_cultist')
+                  force = @('Reborn', 'RebornChiss', 'RebornRodian', 'RebornTrandoshan', 'RebornWeequay', 'reborn_new2', 'reborn_dual2', 'reborn_staff2', 'cultist_saber', 'cultist_saber_med', 'cultist_saber_strong', 'jms_cultist', 'jms_desann')   # jms_desann: one of the Desann versions below
                   caster = @('cultist_grip', 'cultist_lightning', 'cultist_drain')   # Force users without a lightsaber: 1 in 4 (Ania, fifth list)
                   elite = @('RebornMaster', 'ShadowTrooper') }
     Republic = @{ soldier = @('human_merc', 'human_merc', 'human_merc_bow', 'human_merc_rep', 'human_merc_flc', 'Rodian', 'Rodian2', 'Weequay', 'Trandoshan', 'GranShooter', 'Gran', 'saboteur', 'saboteurpistol', 'saboteursniper', 'jmr_bespin', 'jmr_bespin2', 'jmr_elder', 'jmr_elder2', 'jmr_rebel', 'jmr_rebel2')
@@ -1079,6 +1079,11 @@ $MADE_LOOKS = @{
     jmr_rebel = @{ from = 'human_merc'; model = 'rebel' }; jmr_rebel2 = @{ from = 'human_merc_flc'; model = 'rebel' }
     jms_cultist = @{ from = 'cultist_saber'; model = 'cultist' }   # the plain cultist look with a lightsaber (the game's plain cultists fire blasters)
 }
+# Ania 2026-12-15: Desann in the Sith Force users, one version per lightsaber style, all with red lightsabers. The game's own
+# Desann (his look, voice, Force powers and his boss fighting) with 200 health like the Reborn masters (his own 500 is for the
+# final boss fight) and the top aggression our other lightsaber users get. Styles: 1 fast, 2 medium, 3 strong, 4 Desann's,
+# 5 Tavion's with his own lightsaber; 6 two of his lightsabers; 7 a staff (the Reborn staff hilt; his own hilt is single).
+$DESANN_STYLES = 1..7
 $ALL_FORCE = @('kor1', 'kor2')
 # never randomized: bosses, key carriers, flying rocket troopers, Tusken
 $KEEP_TYPES = @('alora', 'alora2', 'tavion', 'tavion_new', 'tavion_scepter', 'tavion_sith_sword', 'dkothos', 'vkothos', 'rosh_dark', 'ragnos', 'rax', 'galak', 'galak_mech', 'lannik_racto', 'desann', 'boba_fett', 'cultist_destroyer', 'human_merc_key', 'rockettrooper', 'rockettrooper2', 'rockettrooper2officer', 'tusken', 'tuskensniper', 'reelo', 'noghri')
@@ -1127,6 +1132,17 @@ function Write-OurNpcs($rep) {
         if ($b -match '(?im)^\s*weapon\s+WP_SABER') { $b = ($b -replace '(?im)^\s*aggression\s+.*$', '') + "`r`n`taggression`t5`r`n" }
         $out += "$j`r`n{" + $b + "}`r`n`r`n"
         $script:npc[$j.ToLower()] = $script:npc[$ml.from.ToLower()]   # same fighting, so the same kind (Force user or soldier)
+    }
+    if (-not $rep) {   # Desann versions (Sith side only; the character files share one fixed space)
+        $b0 = & $block 'desann'
+        if ($b0) {
+            $b0 = ($b0 -replace '(?im)^\s*(saber|saber2|saberStyle|saber2?Color\d?|health|aggression|dismemberProb\w*)\s+.*$', '') + "`r`n`thealth`t200`r`n`taggression`t5"   # Claude: his "can't lose a limb" is taken out, as for any enemy
+            foreach ($s in $DESANN_STYLES) {
+                $sb = $b0 + $(switch ($s) { 6 { "`r`n`tsaber`tdesann`r`n`tsaber2`tdesann" } 7 { "`r`n`tsaber`tdual_1" } default { "`r`n`tsaber`tdesann" } })
+                $out += "jms_desann_$s`r`n{" + $sb + "`r`n`tsaberStyle`t$s`r`n`tsaberColor`tred`r`n`tsaberColor2`tred`r`n`tsaber2Color`tred`r`n}`r`n`r`n"
+                $script:npc["jms_desann_$s"] = $script:npc['desann']   # same fighting, so the same kind (Force user)
+            }
+        }
     }
     foreach ($j in $RAND.Republic.force + $RAND.Republic.elite) {
         if ($MADE_LOOKS.ContainsKey($j)) { continue }
@@ -1694,6 +1710,7 @@ function Build-MissionLevel($map, $side, $swapCutscenes) {
         if ($c.f) {
             $n0 = $c.n; $canCast = $r.caster -and ($n0 - $lastCaster -ge 6) -and -not $casterGrp[$g] -and -not @($fixedCast | Where-Object { [Math]::Abs($_.n - $n0) -lt 6 }).Count
             $ty = $(if ((Get-Random -Maximum 10) -eq 0) { $r.elite | Get-Random } elseif ($canCast -and (Get-Random -Maximum 4) -eq 0) { $lastCaster = $c.n; $casterGrp[$g] = 1; $castAt += $c.n + 1; $r.caster | Get-Random } else { $r.force | Get-Random }); $e['jm_cat'] = 'force'
+            if ($ty -eq 'jms_desann') { $ty = "jms_desann_$($DESANN_STYLES | Get-Random)" }   # one entry in the list, a random style
         }
         else { $ty = $r.soldier | Get-Random; $made.soldier++; $e['jm_cat'] = 'soldier' }
         $sf = [int]$e['spawnflags'] -band -bnot 15   # low flags only chose the type
@@ -1805,9 +1822,9 @@ function Start-Mode($mode) {
         if ($useRules) {
             Copy-Item -LiteralPath $pk -Destination (Join-Path $GAME 'base\jm_rules.pk3') -Force
             $lo = Use-Purchases   # what is always yours + what was bought; the shop is emptied
-            # our HUD (vm/cgame.qvm) only if this rules file has one
-            $z = [IO.Compression.ZipFile]::OpenRead($pk); $hasHud = [bool]($z.Entries | Where-Object { $_.FullName.Replace('\', '/') -eq 'vm/cgame.qvm' }); $z.Dispose()
-            $rules = "+set vm_game 1 +set vm_cgame $([int]$hasHud) +set sv_pure 0 +set jm_weapons $($lo[0]) +set jm_force $($lo[1]) +set jm_skill $skill +set jm_money $($st.credits) +set jm_pool `"$(if ($env:JM_TESTPOOL) { $env:JM_TESTPOOL } else { $BOTS[$side] -join '|' })`""   # weapon bits; 18 digits, one level 0-3 per force power
+            # our HUD (vm/cgame.qvm) only if this rules file has one; the game's own menus as vm/ui.qvm (Windows blocked uix86.dll, 2026-12-15)
+            $z = [IO.Compression.ZipFile]::OpenRead($pk); $hasHud = [bool]($z.Entries | Where-Object { $_.FullName.Replace('\', '/') -eq 'vm/cgame.qvm' }); $hasUi = [bool]($z.Entries | Where-Object { $_.FullName.Replace('\', '/') -eq 'vm/ui.qvm' }); $z.Dispose()
+            $rules = "+set vm_game 1 +set vm_cgame $([int]$hasHud) +set vm_ui $([int]$hasUi) +set sv_pure 0 +set jm_weapons $($lo[0]) +set jm_force $($lo[1]) +set jm_skill $skill +set jm_money $($st.credits) +set jm_pool `"$(if ($env:JM_TESTPOOL) { $env:JM_TESTPOOL } else { $BOTS[$side] -join '|' })`""   # weapon bits; 18 digits, one level 0-3 per force power
             if ($mode -eq 'ffa') {
                 # Free Arena: 5 to 7 bots fight everyone; the player needs 15-30 kills and has 5 lives
                 $gt = 0; $team = 'free'; $sz3 = $FFA_SIZE[$map]; if ($null -eq $sz3) { $sz3 = 1 }; $n = 7   # Ania 2026-12-07: the most bots on every map (7, as on the large ones); 10, 15 or 20 kills

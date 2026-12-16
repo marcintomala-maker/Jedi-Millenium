@@ -43,7 +43,7 @@ Saber users with the same AI_Jedi brain as Reborn; normally allies. In the dark-
 ### Bosses
 *Tavion, Alora, Kothos twins, Rosh (dark), Ragnos, Boba Fett, Rancor, mutant Rancor, Desann, Galak mech*
 
-Never randomized. Alora: fast dual-saber acrobat. Tavion: Sith with the scepter powers. Kothos twins fight together with Force powers. Ragnos: Sith spirit, huge Force powers. Boba Fett: jetpack, flamethrower, rockets, rifle (AI_BobaFett). Rancor: huge melee monster that grabs and eats.
+Never randomized (they stay where the game puts them). Desann's look and fighting is also one of the Sith Force users we place (DECISIONS 2026-12-15). Alora: fast dual-saber acrobat. Tavion: Sith with the scepter powers. Kothos twins fight together with Force powers. Ragnos: Sith spirit, huge Force powers. Boba Fett: jetpack, flamethrower, rockets, rifle (AI_BobaFett). Rancor: huge melee monster that grabs and eats.
 
 ### Monsters
 *wampa, howler, sand creature, mine monster*

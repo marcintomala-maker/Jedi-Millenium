@@ -6,6 +6,26 @@
 - Keys list now has 12 rows per column (23 actions).
 - Checked: the menu script parses; the key list has 23 actions with F12 on Screenshot; both game programs (jasp.exe, jamp.exe) contain the `screenshot` command. Not checked: the Settings > Keys page on screen, and an actual F12 picture in game (left to Ania's playtest).
 
+## 2026-12-15 (Desann in the Sith enemies)
+- Enemies: Sith: Desann joins the Sith Force users, with a red lightsaber in every version. Each time one is picked he gets one of 7 lightsaber styles: fast, medium, strong, Desann's own, Tavion's (all with his own lightsaber), two of his lightsabers, or a staff. He is one entry in the list of 13 lightsaber Force users, so about 1 in 13 of them (the style is then picked at random).
+- He is the game's own Desann (his look, size, voice, Force powers and boss fighting: he can't be gripped and pushes hard), with 200 health like the Reborn masters instead of his 500, and he can lose limbs like any enemy.
+- Tested offline (Linux, PowerShell 7, with the original game's character files from Raven's released source, not your install): menu.ps1 has no errors; the 7 Desann characters are written on the Sith side only (none on Republic) with the right lightsaber, style and red colour; each counts as a Force user; 2000 picks give Desann about 1 in 13 with all 7 styles. All character files together came to about 135 KB on the Sith side (137 KB has worked in the game). Not run in the game: how he fights in each style, and whether his larger size gets stuck in small spots.
+
+## 2026-12-15 (Godot start window is the main build)
+- The normal download now starts through "Jedi Millenium.exe" (Godot's signed program, unchanged) with our start window: no more "Unblock the zip" step. Tools/make_dist.ps1 builds it (Tools/make_godot_test.ps1 removed; -NoGodot builds the old .cmd-only version). HOW TO RUN.txt and README.txt rewritten without the Unblock steps.
+- Start window and taskbar show Jedi Academy's lightsaber icon (taken once from your own game's jasp.exe). The Desktop shortcut is "Jedi Millenium" again and opens the start window.
+- Tested: Ania's PC with Smart App Control on (test build from a browser download): start window, setup, menu, Free Arena, Duel Arena, a Mission; Windows blocked nothing. The icon change was tested on Linux only.
+
+## 2026-12-15 (Multiplayer without uix86.dll)
+- Fixed: Free Arena (and every multiplayer mode) stopped at start with "VM_Create on UI failed". Since about 03:00 today Windows' Smart App Control blocks the game's own uix86.dll (the multiplayer menus) on Ania's PC, the original Steam file included; it had loaded for weeks before. Our rules pack now also holds the game's own menu code built as vm/ui.qvm (OpenJK 2013 code, like the rules and HUD), and the launcher starts multiplayer with vm_ui 1, so uix86.dll is never needed.
+- Build changes for the QVM compiler only: Raven's original list sizes (OpenJK's larger ones made the menu data 63 MB), one 16-bit table field made 32-bit, two large buffers made static.
+- Tested: the ui QVM builds on Linux with no errors (7.2 MB of data, less than our HUD's 12 MB). Not tested in the game yet.
+
+## 2026-12-15 (Godot start window, test build)
+- New test build "Jedi Millenium Godot Test" (Tools/make_godot_test.ps1, docs/GODOT-LAUNCHER.md): Godot's official signed program as "Jedi Millenium.exe" shows a start picture from your own Jedi Academy, removes Windows' internet mark from the folder on the first start, then opens the normal launcher. The normal build is unchanged.
+- shortcut.txt: the shortcut's name and target can come from the start window (test build only).
+- Tested on Linux (window, picture from a pk3, no Godot logo). Not tested on Windows yet: Ania tests the downloaded zip.
+
 ## 2026-12-14 (Ania's enemy looks)
 - Republic soldiers: mercenaries, Rodians, Weequays, Trandoshans and Grans as before, plus saboteurs (rifle, pistol, sniper) and new ones with the look of Bespin guards, the elder prisoner and Rebel soldiers (they fight like the mercenaries, with blaster, pistol, repeater, bowcaster or flechette).
 - Republic Jedi: as before, plus the Jedi trainer (a strong one, like the Jedi master).
