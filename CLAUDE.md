@@ -1,4 +1,4 @@
-# Jedi Millenium - instructions for Claude
+# Jedi Millennium - instructions for Claude
 
 This file and the docs it names are the source of truth for the project.
 Keep them current: when something is decided or learned, write it here or in
@@ -21,8 +21,8 @@ also GOG), by Marcin Tomala. Free to share with friends.
   UT Millenium) and `docs/DELIVERY.md`.
 - **Route A (chosen 2026-12-05): no new exe or dll files of our own.**
   Exception (Ania, 2026-12-15): Godot's official, signed program, shipped
-  unchanged as `Jedi Millenium.exe`, runs our start window (`Launcher/godot`,
-  shipped as `Jedi Millenium.pck`, data). Never edit that exe (icon, name
+  unchanged as `Jedi Millennium.exe`, runs our start window (`Launcher/godot`,
+  shipped as `Jedi Millennium.pck`, data). Never edit that exe (icon, name
   resources): it would lose its signature and Smart App Control would block
   it. See `docs/GODOT-LAUNCHER.md`. Windows 11 Smart
   App Control (SAC) blocks new unsigned programs (tested). We use the game's

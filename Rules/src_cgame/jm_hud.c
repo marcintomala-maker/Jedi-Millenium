@@ -1,4 +1,4 @@
-/* Jedi Millenium HUD (GPLv2): money, kills and lives in the top-left corner,
+/* Jedi Millennium HUD (GPLv2): money, kills and lives in the top-left corner,
    "+N" money pop-ups and the Duel Arena wave banner.
    The numbers come from our game rules through the cvar jm_hud
    ("kills target lives maxLives wave money", one server in the same game).

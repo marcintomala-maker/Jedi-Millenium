@@ -1,4 +1,4 @@
-// Jedi Millenium HUD icons (pictures from the game's own menus, drawn by our cgame QVM)
+// Jedi Millennium HUD icons (pictures from the game's own menus, drawn by our cgame QVM)
 // The colour comes from the HUD code (vertex colour); black parts are see-through.
 jm/hud_money
 {

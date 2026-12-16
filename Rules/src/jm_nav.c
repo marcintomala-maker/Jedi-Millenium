@@ -1,4 +1,4 @@
-/* Jedi Millenium: bots take the shortest way over the map's bot route (GPLv2).
+/* Jedi Millennium: bots take the shortest way over the map's bot route (GPLv2).
    Ania 2026-12-16: on Imperial Control Room the bots circled the edges and never reached her in the middle.
    The game's bots walk a map's route in the order its points are numbered and leave that order only for a
    linked point that is closer by that numbering (CheckForShorterRoutes). On a route drawn as a ring, or with
@@ -59,7 +59,7 @@ static void JM_AddLinks( void ) {
 	if ( len <= 0 || len >= (int)sizeof( jmLinkText ) ) { trap_FS_FCloseFile( f ); return; }
 	trap_FS_Read( jmLinkText, len, f ); trap_FS_FCloseFile( f ); jmLinkText[len] = 0;
 	s = jmLinkText;
-	if ( Q_strncmp( s, "points ", 7 ) || atoi( s + 7 ) != gWPNum ) { G_Printf( "Jedi Millenium: %s is for another bot route, not used\n", path ); return; }
+	if ( Q_strncmp( s, "points ", 7 ) || atoi( s + 7 ) != gWPNum ) { G_Printf( "Jedi Millennium: %s is for another bot route, not used\n", path ); return; }
 	while ( *s ) {
 		while ( *s && *s != '\n' ) s++;
 		while ( *s == '\n' || *s == '\r' ) s++;
@@ -74,7 +74,7 @@ static void JM_AddLinks( void ) {
 		if ( i < k ) continue;
 		gWPArray[a]->neighbors[k].num = b; gWPArray[a]->neighbors[k].forceJumpTo = 0; gWPArray[a]->neighbornum = k + 1; added++;
 	}
-	G_Printf( "Jedi Millenium: %i extra bot route links from %s\n", added, path );
+	G_Printf( "Jedi Millennium: %i extra bot route links from %s\n", added, path );
 }
 
 static void JM_NavTables( void ) {
@@ -101,7 +101,7 @@ static void JM_NavTables( void ) {
 			if ( JM_Ok( n ) && !gWPArray[p]->neighbors[i].forceJumpTo && cnt[n] < jmRevStart[n + 1] ) jmRevList[cnt[n]++] = p;
 		}
 	}
-	G_Printf( "Jedi Millenium: bot route %i points, %i links\n", gWPNum, c );
+	G_Printf( "Jedi Millennium: bot route %i points, %i links\n", gWPNum, c );
 }
 
 /* a small heap of points ordered by distance (for the shortest-way search) */

@@ -1,4 +1,4 @@
-/* Jedi Millenium: settings for building the game code as a QVM (bytecode
+/* Jedi Millennium: settings for building the game code as a QVM (bytecode
    that the original jamp.exe runs itself). Included from q_shared.h
    instead of the system C headers, which a QVM cannot use. GPLv2. */
 #ifndef JM_VM_H

@@ -1,13 +1,17 @@
 # Changelog
 
+## 2026-12-16 (Spelling: "Millennium" with two n's)
+- Fixed (Ania): the name is now spelled "Jedi Millennium" everywhere: menu, start window, launcher, README, shortcut, messages, our rules' console lines, docs and file names (`Jedi Millennium Launcher.cmd`, `Jedi Millennium.exe`/`.pck`, `Jedi Millennium Data`, the zip `Jedi-Millennium.zip`, the Desktop folder and shortcut).
+- Unchanged on purpose: "UT Millenium" (Marcin's other project, its folders keep that name) and the GitHub repo name `Jedi-Millenium` (renaming it changes its web address; Ania decides).
+- The one-menu lock is now `Local\JediMillennium.Menu`. Godot's own cache folder moves from `%APPDATA%\Jedi Millenium` to `%APPDATA%\Jedi Millennium` (logs and shader cache only, no settings).
 ## 2026-12-16 (Arena bots find their way: shortest route and extra shortcuts)
 - Fixed (Ania): in Duel Arena on Imperial Control Room the bots circled the far edges and never reached her in the middle. This is the original game's bot routing: each map has a hidden route the bots follow in the order its points are numbered, and they leave that order only for a linked point that is closer by the numbering. Imperial Control Room's route is one loop of 18 points with no links at all, and its sunken middle is reached only from the north end, so a bot walked the whole ring first.
 - Now, in our arenas, a bot at each route point steps to the point on the shortest walk to its target (our rules, Rules/src/jm_nav.c), on every map.
 - The ten Duel Arena maps also get extra shortcuts between route points (Rules/pk3/botlinks, shipped in jm_rules.pk3, only point numbers). `Tools/route_links.ps1` finds them from the player's own map and route: straight walks with no wall, glass, door or curved pillar in the way, floor all the way (no gap, no kill zone), steps up of at most 18 units and drops of at most 128 (one way). If a player's route file differs from the one they were made for, the rules don't use them. Free Arena maps' routes are dense and get no extra shortcuts.
 - Offline model (the bots' own route-following simulated over every pair of points): on Imperial Control Room a bot's walk was on average 2.9x the straight distance (worst 16.8x), now 1.6x (worst 5.7x); most maps improve similarly (for example Yavin Training Area 5.1x -> 1.4x, Taspir 2 (Free Arena, no extra shortcuts) 4.1x -> 1.4x).
 - Tested on Ania's PC in a separate test copy (bots only, the player standing still in the middle of Imperial Control Room, 90 s each, one run each): the new rules load the 21 shortcuts and run without errors; a Reborn reached and killed the player at 0:42 and again at 1:11 (old rules: once, at 1:00). One run each is too few to measure the difference; Ania's playtest decides. Not tested: the other nine Duel Arena maps and Free Arena in the game.
-## 2026-12-16 (Fix: "COULD NOT START" after starting Jedi Millenium twice)
-- Fixed: starting Jedi Millenium again (the Desktop icon) while a game was still open made a second menu. A mission picked there stopped with "COULD NOT START", because the open game still held its log file (launcher.log: "Cannot remove item ... qconsole.log ... used by another process"). Ania hit this with Corellia open and Vjun picked in the second menu.
+## 2026-12-16 (Fix: "COULD NOT START" after starting Jedi Millennium twice)
+- Fixed: starting Jedi Millennium again (the Desktop icon) while a game was still open made a second menu. A mission picked there stopped with "COULD NOT START", because the open game still held its log file (launcher.log: "Cannot remove item ... qconsole.log ... used by another process"). Ania hit this with Corellia open and Vjun picked in the second menu.
 - Now only one menu runs at a time: a second start brings the open game (or menu) to the front and closes itself. If a game is somehow still open when a mode starts, the menu says "THE GAME IS STILL OPEN - Close it first, then try again." instead of "COULD NOT START".
 - Checked on Ania's PC: the menu script parses; the one-menu lock blocks a second holder and is taken over after a menu is killed; the real (comment-free) menu.txt, started while the lock is held, logs "already open" and closes in 3 s without a window. Not checked: a normal first start of the new menu, and bringing the game window forward (the open game reported no window handle during the test).
 ## 2026-12-16 (Fix: "make the .npc files smaller" on Corellia)
@@ -16,13 +20,13 @@
 - New: `Tools/test_npc_files.ps1` checks every side (and Realistic lightsabers on/off) offline: total size against the limit, every character a mission level or our lists name exists, and every character's look, skin parts, lightsabers and voice exist.
 - Checked: the new checker on Ania's PC, both sides, 2 runs each, all mission levels: 0 over the limit, no missing characters, looks or skins. Notes only (same in the original game): Desann (and our Desann versions), Rax, Lannik Racto, Shadow and Swamp troopers have no voice files in Jedi Academy, and four Reborn use lightsaber names the game doesn't have (it gives them its default one). Not checked: the Corellia mission in the game (left to Ania's playtest).
 ## 2026-12-16 (Clean zip for Nexus Mods)
-- The zip now holds only the "Jedi Millenium" folder: one README.txt next to "Jedi Millenium" (what you need, how to start, screenshots, what the Godot program is), no HOW TO RUN.txt, no second README in "Jedi Millenium Data".
+- The zip now holds only the "Jedi Millennium" folder: one README.txt next to "Jedi Millennium" (what you need, how to start, screenshots, what the Godot program is), no HOW TO RUN.txt, no second README in "Jedi Millennium Data".
 - The shipped scripts (menu, findja, shortcut) no longer carry our working notes: make_dist takes the comments out with PowerShell's own tokenizer and stops if any code token changed; whole-line // comments in the C# text go too.
 - make_dist runs on Windows PowerShell 5.1 again (Godot's notes on stderr stopped it).
 - Checked: zip built on Ania's PC; contents listed (14 files, no game files); no names, dates or test wording left in the shipped texts; the stripped menu parses and its C# code compiles; the token check passed for all three scripts. Not checked: a first start from the new zip on a clean PC.
 
 ## 2026-12-16 (Screenshot key)
-- New: F12 takes an in-game screenshot in missions and arenas (the game's own `screenshot` command, saved as JPG in `Jedi Millenium Data\Game\base\screenshots`). It is in Settings > Keys as "Screenshot" and can be changed there. F12 did nothing before: Steam's F12 only works when Steam starts the game.
+- New: F12 takes an in-game screenshot in missions and arenas (the game's own `screenshot` command, saved as JPG in `Jedi Millennium Data\Game\base\screenshots`). It is in Settings > Keys as "Screenshot" and can be changed there. F12 did nothing before: Steam's F12 only works when Steam starts the game.
 - Fixed: "Next Force power" (X) was missing from the keys list and not bound in the game; a comment on the line above hid it since the V/B key change.
 - Keys list now has 12 rows per column (23 actions).
 - Checked: the menu script parses; the key list has 23 actions with F12 on Screenshot; both game programs (jasp.exe, jamp.exe) contain the `screenshot` command. Not checked: the Settings > Keys page on screen, and an actual F12 picture in game (left to Ania's playtest).
@@ -33,8 +37,8 @@
 - Tested offline (Linux, PowerShell 7, with the original game's character files from Raven's released source, not your install): menu.ps1 has no errors; the 7 Desann characters are written on the Sith side only (none on Republic) with the right lightsaber, style and red colour; each counts as a Force user; 2000 picks give Desann about 1 in 13 with all 7 styles. All character files together came to about 135 KB on the Sith side (137 KB has worked in the game). Not run in the game: how he fights in each style, and whether his larger size gets stuck in small spots.
 
 ## 2026-12-15 (Godot start window is the main build)
-- The normal download now starts through "Jedi Millenium.exe" (Godot's signed program, unchanged) with our start window: no more "Unblock the zip" step. Tools/make_dist.ps1 builds it (Tools/make_godot_test.ps1 removed; -NoGodot builds the old .cmd-only version). HOW TO RUN.txt and README.txt rewritten without the Unblock steps.
-- Start window and taskbar show Jedi Academy's lightsaber icon (taken once from your own game's jasp.exe). The Desktop shortcut is "Jedi Millenium" again and opens the start window.
+- The normal download now starts through "Jedi Millennium.exe" (Godot's signed program, unchanged) with our start window: no more "Unblock the zip" step. Tools/make_dist.ps1 builds it (Tools/make_godot_test.ps1 removed; -NoGodot builds the old .cmd-only version). HOW TO RUN.txt and README.txt rewritten without the Unblock steps.
+- Start window and taskbar show Jedi Academy's lightsaber icon (taken once from your own game's jasp.exe). The Desktop shortcut is "Jedi Millennium" again and opens the start window.
 - Tested: Ania's PC with Smart App Control on (test build from a browser download): start window, setup, menu, Free Arena, Duel Arena, a Mission; Windows blocked nothing. The icon change was tested on Linux only.
 
 ## 2026-12-15 (Multiplayer without uix86.dll)
@@ -43,7 +47,7 @@
 - Tested: the ui QVM builds on Linux with no errors (7.2 MB of data, less than our HUD's 12 MB). Not tested in the game yet.
 
 ## 2026-12-15 (Godot start window, test build)
-- New test build "Jedi Millenium Godot Test" (Tools/make_godot_test.ps1, docs/GODOT-LAUNCHER.md): Godot's official signed program as "Jedi Millenium.exe" shows a start picture from your own Jedi Academy, removes Windows' internet mark from the folder on the first start, then opens the normal launcher. The normal build is unchanged.
+- New test build "Jedi Millennium Godot Test" (Tools/make_godot_test.ps1, docs/GODOT-LAUNCHER.md): Godot's official signed program as "Jedi Millennium.exe" shows a start picture from your own Jedi Academy, removes Windows' internet mark from the folder on the first start, then opens the normal launcher. The normal build is unchanged.
 - shortcut.txt: the shortcut's name and target can come from the start window (test build only).
 - Tested on Linux (window, picture from a pk3, no Godot logo). Not tested on Windows yet: Ania tests the downloaded zip.
 
@@ -96,7 +100,7 @@
 
 ## 2026-12-09 (Credits)
 - New `HOW TO RUN.txt` with the Unblock steps, at the top of the zip and next to the launcher (it was only in a subfolder's README before). No "Run anyway" step: with Smart App Control on there is no such button. Not built or run yet (make_dist.ps1 change untested).
-- Main menu: CREDITS now opens a credits screen that rolls slowly (mouse wheel scrolls, BACK or Esc closes): Jedi Millenium by Marcin "Durago" Tomala, a gold spacer, then Jedi Academy's own closing credits. The 'uses your own copy' line is gone. The game's credits are read from the player's install (strings/english/credits.str), not copied into our files. Not run yet on Windows: only checked by reading the code and the real credits file's layout.
+- Main menu: CREDITS now opens a credits screen that rolls slowly (mouse wheel scrolls, BACK or Esc closes): Jedi Millennium by Marcin "Durago" Tomala, a gold spacer, then Jedi Academy's own closing credits. The 'uses your own copy' line is gone. The game's credits are read from the player's install (strings/english/credits.str), not copied into our files. Not run yet on Windows: only checked by reading the code and the real credits file's layout.
 
 ## 2026-12-09 (Playtest: Korriban and the last mission)
 - Dismemberment now cuts off arms, hands and legs only (game level 2, was 3). At level 3 the game also cuts heads and waists, but on custom-look characters (Twi'leks, Zabraks, Kel Dor, Rodians, custom humans) the head stayed on the body as well: the game's own code looks for a body part named "head", and these models name theirs differently. That can't be fixed without changing the game's program. Tooltip updated. Checked in the game's source code. Not played.
@@ -262,7 +266,7 @@ Checked without starting the game (Ania is using the computer and does the playt
 - t2_dpred (you start with no weapons): you get your lightsaber anyway, through our own level script `Mission\scripts\jm_saber.txt` (compiled by `Tools/ibi_compile.ps1` into `Mod\scripts`, run with `runscript`). Picking up the saber item instead crashed the original game (tested twice). Tested: no crash; not seen on screen yet (the intro was still playing after 2 minutes in both the test and a run without our script).
 - Fix: a variable name clash (`$guns` / `$GUNS`) dropped bought guns in missions.
 - Enemies: Duel Arena bots hunt the player (idle player killed 3 times in 1:47, YOU DIED end). Free Arena: bots fought each other (10 kills in 2.5 min) but never came for an idle player at the spawn.
-- Cutscene swap picker: `Tools/make_picker.ps1` puts `Cutscene swap picker.html` in `Jedi Millenium Data\picker` with the game's character icons copied from the player's own install (the folder is left out of the zip). Click who replaces Kyle, Luke, Rosh, the Jedi students and the prisoners; Copy gives one line to paste back. Checked: the page renders with all 23 pictures (headless Edge).
+- Cutscene swap picker: `Tools/make_picker.ps1` puts `Cutscene swap picker.html` in `Jedi Millennium Data\picker` with the game's character icons copied from the player's own install (the folder is left out of the zip). Click who replaces Kyle, Luke, Rosh, the Jedi students and the prisoners; Copy gives one line to paste back. Checked: the page renders with all 23 pictures (headless Edge).
 - Story Clothes: tried and taken out again. The original game puts you in snow gear on hoth2 / hoth3 by the level's name inside its own program (jagamex86.dll); a renamed private copy of the level still showed the snow gear and loses the level's cutscene animations (they are looked up by level name too).
 
 ## 2026-12-05 (end screen, planned waves, missions use the Shop)
@@ -300,11 +304,11 @@ Checked without starting the game (Ania is using the computer and does the playt
 ## 2026-12-05 (our own multiplayer rules file)
 - `Rules/`: the multiplayer game code built as a QVM (bytecode the original `jamp.exe` runs itself, not a Windows program) by GitHub Actions (`.github/workflows/rules.yml`); download from the `rules-latest` release.
 - Source: OpenJK's July 2013 game code (plain C, GPLv2) + Raven's `bg_lib.c`; our edits in `Rules/edits.sh` and `Rules/src` (QVM settings, small C library, engine call table generated from OpenJK and checked against the retail game DLL: all 149 calls it uses match). Compiler q3lcc patched for 4-byte aligned variables (the 2003 VM needs it).
-- Tested on Windows 11 with SAC on (0 blocks): original `jamp.exe` loads it with `+set vm_game 1` and prints `Jedi Millenium rules loaded`; Free For All on mp/ffa1 ran 150 s with 4 bots, the player joined, bots fought (2 saber kills logged). Not yet tested: Duel, long matches, the menu using it.
+- Tested on Windows 11 with SAC on (0 blocks): original `jamp.exe` loads it with `+set vm_game 1` and prints `Jedi Millennium rules loaded`; Free For All on mp/ffa1 ran 150 s with 4 bots, the player joined, bots fought (2 saber kills logged). Not yet tested: Duel, long matches, the menu using it.
 
 ## 2026-12-05 (shareable zip, bots)
 - Free Arena: 5-7 bots (random), exact bot names from the game's bot list (fixed: some Republic names were wrong). Tested: 7 bots joined.
-- `make_dist.ps1 -Zip` builds `Desktop\Jedi-Millenium.zip`. Tested: unzipped with a downloaded-file mark, the launcher set itself up and opened the menu.
+- `make_dist.ps1 -Zip` builds `Desktop\Jedi-Millennium.zip`. Tested: unzipped with a downloaded-file mark, the launcher set itself up and opened the menu.
 
 ## 2026-12-05 (first playable build)
 - Launcher (`Launcher/`): setup window (finds Steam/GOG Jedi Academy, 7 MB private copy, Desktop shortcut) and the portrait main menu (game art, music, sounds, particles, stats, credits, difficulty, enemy side, Reset, Exit).

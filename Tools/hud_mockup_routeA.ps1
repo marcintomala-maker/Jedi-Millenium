@@ -126,7 +126,7 @@ for($i=0;$i -lt 70;$i++){ $x=$rnd.Next($LW); $y=$rnd.Next($LH); $r=1+$rnd.NextDo
 function Write-CenterL($f,$text,$y,$px,$col,$a=1){ $sc=$px/$f.pt; $f.Text($gm,($LW-$f.Width($text,$sc))/2,$y,$text,$sc,$col,$a,$true) }
 function Draw-Frame($x,$y,$w,$h,$fill,$border,$bw,$fa){ [JM]::Draw($gm,$fill,$x,$y,$w,$h,$fa); $pen=New-Object Drawing.Pen $border,$bw; $gm.DrawRectangle($pen,$x,$y,$w,$h); $pen2=New-Object Drawing.Pen ([Drawing.Color]::FromArgb(60,$border)),($bw+6); $gm.DrawRectangle($pen2,$x-3,$y-3,$w+6,$h+6) }
 $btnBig=[JM]::Load('gfx/menus/menu_buttonback2'); $btnSmall=[JM]::Load('gfx/menus/menu_box_dark'); $BLUE=[Drawing.Color]::FromArgb(120,150,255); $GREY=[Drawing.Color]::FromArgb(185,185,195)
-Write-CenterL $hope 'JEDI MILLENIUM' 28 46 $GOLD
+Write-CenterL $hope 'JEDI MILLENNIUM' 28 46 $GOLD
 # stats frame with trophy-like gold star (from the game's own hex pattern art)
 $hx=[JM]::Load('gfx/menus/hex_pattern_2_gold'); $star=[JM]::Tint($hx.Clone((New-Object Drawing.Rectangle(48,28,36,34)),$hx.PixelFormat),$GOLD,$true)
 Draw-Frame 30 100 540 140 $btnSmall $GOLD 2 0.9

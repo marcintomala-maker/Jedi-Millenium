@@ -1,13 +1,13 @@
-# Jedi Millenium start window.
+# Jedi Millennium start window.
 # 1. Shows a picture from the player's own Jedi Academy (read from their
 #    assets pk3 at run time; no game art is shipped).
 # 2. First start only: removes Windows' "downloaded from the internet" mark
 #    from our folder (so nobody has to tick "Unblock" on the zip).
-# 3. Starts "Jedi Millenium Launcher.cmd" exactly as before, then closes.
+# 3. Starts "Jedi Millennium Launcher.cmd" exactly as before, then closes.
 extends Control
 
-const CMD := "Jedi Millenium Launcher.cmd"
-const SHORTCUT_NAME := "Jedi Millenium"
+const CMD := "Jedi Millennium Launcher.cmd"
+const SHORTCUT_NAME := "Jedi Millennium"
 const PICTURES := ["levelshots/yavin2", "levelshots/t1_sour", "levelshots/kor1"]
 const STEAM_GUESSES := [
 	"C:/Program Files (x86)/Steam/steamapps/common/Jedi Academy/GameData",
@@ -50,7 +50,7 @@ func _build_window() -> void:
 	shade.offset_top = -150
 	add_child(shade)
 	var title := Label.new()
-	title.text = "JEDI MILLENIUM"
+	title.text = "JEDI MILLENNIUM"
 	title.add_theme_font_size_override("font_size", 56)
 	title.add_theme_color_override("font_color", Color(1.0, 0.85, 0.2))
 	title.add_theme_color_override("font_outline_color", Color.BLACK)
@@ -72,7 +72,7 @@ func _build_window() -> void:
 # Window and taskbar icon: Jedi Academy's lightsaber icon, taken from the
 # player's own private game copy (Game\jasp.exe) and saved as a picture once.
 func _set_icon() -> void:
-	var game := base_dir.path_join("Jedi Millenium Data/Game")
+	var game := base_dir.path_join("Jedi Millennium Data/Game")
 	var png := game.path_join("jm_icon.png")
 	if not FileAccess.file_exists(png) and FileAccess.file_exists(game.path_join("jasp.exe")):
 		var ps := "Add-Type -AssemblyName System.Drawing; $i = [System.Drawing.Icon]::ExtractAssociatedIcon('%s'); $b = $i.ToBitmap(); $b.Save('%s', [System.Drawing.Imaging.ImageFormat]::Png)" % [game.path_join("jasp.exe").replace("/", "\\").replace("'", "''"), png.replace("/", "\\").replace("'", "''")]
@@ -86,7 +86,7 @@ func _set_icon() -> void:
 # A loading picture from the player's own game files, or null.
 func _game_picture() -> Texture2D:
 	var ja := ""
-	var saved := base_dir.path_join("Jedi Millenium Data/Game/japath.txt")
+	var saved := base_dir.path_join("Jedi Millennium Data/Game/japath.txt")
 	if FileAccess.file_exists(saved):
 		ja = FileAccess.get_file_as_string(saved).strip_edges().replace("\\", "/")
 	var places: Array = []
@@ -133,7 +133,7 @@ func _run() -> void:
 		await get_tree().create_timer(6.0).timeout
 		get_tree().quit(1)
 		return
-	var data_dir := base_dir.path_join("Jedi Millenium Data")
+	var data_dir := base_dir.path_join("Jedi Millennium Data")
 	var marker := data_dir.path_join("unblocked.ok")
 	if not FileAccess.file_exists(marker):
 		status.text = "Getting ready (first start)..."
@@ -150,7 +150,7 @@ func _run() -> void:
 	print("JM unblock done, starting ", cmd)
 	var pid := OS.create_process("cmd.exe", ["/c", cmd.replace("/", "\\")], true)
 	print("JM pid: ", pid)
-	status.text = "May the Force be with you!" if pid > 0 else "Windows didn't let Jedi Millenium start."
+	status.text = "May the Force be with you!" if pid > 0 else "Windows didn't let Jedi Millennium start."
 	await get_tree().create_timer(2.0 if pid > 0 else 8.0).timeout
 	get_tree().quit()
 

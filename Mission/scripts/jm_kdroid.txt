@@ -1,4 +1,4 @@
-# Jedi Millenium: a droid died (the menu reads this line; it shows nothing on screen)
+# Jedi Millennium: a droid died (the menu reads this line; it shows nothing on screen)
 # Only when you killed it (Ania 2026-12-13: kills by your allies counted too). The game sets the one who died's enemy to its
 # killer before this runs; the player is "player". The script runs on the one who died (its death script, or our scriptrunner
 # with spawnflags 1).

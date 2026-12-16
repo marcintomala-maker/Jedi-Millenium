@@ -14,7 +14,7 @@ starting any feature in either project.
   this (Windows blocks it before any code runs). Fix: tick "Unblock" in the
   zip's Properties before unzipping; the box only shows when the mark is
   there. Files written by Claude's bridge (device_commit_files) have no mark.
-- Jedi Millenium 2026-12-15: an unsigned original game file that passed SAC
+- Jedi Millennium 2026-12-15: an unsigned original game file that passed SAC
   for weeks (uix86.dll) was suddenly blocked (saved "not trusted" verdict, no
   online check). Don't rely on reputation of unsigned files: multiplayer code
   runs as QVMs (game, cgame, ui).

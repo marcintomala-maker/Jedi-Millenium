@@ -1,8 +1,8 @@
 # Makes the cutscene swap picker on this PC: copies Tools\swap_picker.html into
 # "<Data>\picker" and the game's character icons from YOUR install next to it (img\*.jpg).
 # The icons stay on this PC (never in the repo or the zip).
-# Usage: make_picker.ps1 [-Data "<...>\Jedi Millenium Data"] [-GameData "<...>\Jedi Academy\GameData"]
-param([string]$Data = (Join-Path ([Environment]::GetFolderPath('Desktop')) 'Jedi Millenium\Jedi Millenium Data'),
+# Usage: make_picker.ps1 [-Data "<...>\Jedi Millennium Data"] [-GameData "<...>\Jedi Academy\GameData"]
+param([string]$Data = (Join-Path ([Environment]::GetFolderPath('Desktop')) 'Jedi Millennium\Jedi Millennium Data'),
       [string]$GameData = 'C:\Steam\steamapps\common\Jedi Academy\GameData')
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.IO.Compression.FileSystem

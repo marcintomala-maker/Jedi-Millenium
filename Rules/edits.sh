@@ -56,9 +56,9 @@ sed -i 's/guid\[33\] = {0};/guid[36] = {0};/' "$G/g_client.c"
 
 # --- our rules ---
 # proof that our rules are running: a line in the console when the game starts
-sed -i '/------- Game Initialization -------/a G_Printf ("Jedi Millenium rules loaded\\n");' "$G/g_main.c"
-grep -q 'Jedi Millenium rules loaded' "$G/g_main.c"
-sed -i '/Jedi Millenium rules loaded/a JM_Init();' "$G/g_main.c"
+sed -i '/------- Game Initialization -------/a G_Printf ("Jedi Millennium rules loaded\\n");' "$G/g_main.c"
+grep -q 'Jedi Millennium rules loaded' "$G/g_main.c"
+sed -i '/Jedi Millennium rules loaded/a JM_Init();' "$G/g_main.c"
 # arena bots (Ania, third list). Stock bots with a lightsaber who are not "saber specialists" run from an enemy to look
 # for a gun (BotIsAChickenWuss): in our arenas there is none to find, so they looked at the player and ran. They stand
 # their ground now. A bot with no enemy in sight wandered or stood; now it heads for the player along the map's bot
@@ -115,16 +115,16 @@ grep -q 'JM_DrawHud();' "$CG/cg_draw.c"
 
 # Duel Arena (a team game): everyone keeps their own look, colour and lightsaber colours: the player (Ania 2026-12-07) and the bots, so Baron Durago stays orange/red
 # cgame: no team skin or tint for anyone (CG_RegisterClientModelname and CG_NewClientInfo)
-perl -0pi -e 's/(cgs\.gametype >= GT_TEAM\s*&& !cgs\.jediVmerc && cgs\.gametype != GT_SIEGE) \)/$1 && 0 \/* Jedi Millenium: own looks *\/ )/g' "$CG/cg_players.c"
-test "$(grep -c 'GT_SIEGE && 0 /\* Jedi Millenium: own looks \*/ )' "$CG/cg_players.c")" = 2
+perl -0pi -e 's/(cgs\.gametype >= GT_TEAM\s*&& !cgs\.jediVmerc && cgs\.gametype != GT_SIEGE) \)/$1 && 0 \/* Jedi Millennium: own looks *\/ )/g' "$CG/cg_players.c"
+test "$(grep -c 'GT_SIEGE && 0 /\* Jedi Millennium: own looks \*/ )' "$CG/cg_players.c")" = 2
 # cgame: no team lightsaber colours at all: the player and every enemy keep their own (Ania 2026-12-07)
-perl -0pi -e 's/(\t\t!cgs\.jediVmerc &&\n\t\tcent->currentState\.eType != ET_NPC)\)/$1 && 0 \/* Jedi Millenium: own colours *\/)/' "$CG/cg_players.c"
-grep -q 'ET_NPC && 0 /\* Jedi Millenium: own colours \*/)' "$CG/cg_players.c"
+perl -0pi -e 's/(\t\t!cgs\.jediVmerc &&\n\t\tcent->currentState\.eType != ET_NPC)\)/$1 && 0 \/* Jedi Millennium: own colours *\/)/' "$CG/cg_players.c"
+grep -q 'ET_NPC && 0 /\* Jedi Millennium: own colours \*/)' "$CG/cg_players.c"
 # game: no team tint for anyone (three places in g_client.c)
-perl -0pi -e 's/(level\.gametype >= GT_TEAM && level\.gametype != GT_SIEGE && !g_jediVmerc\.integer)( \)\s*\{\s*\/\/JAC: Also adjust)/$1 && 0 \/* Jedi Millenium: own looks *\/$2/' "$G/g_client.c"
-grep -q 'g_jediVmerc.integer && 0 /\* Jedi Millenium: own looks \*/ )' "$G/g_client.c"
-perl -0pi -e 's/(\/\/JAC: update our customRGBA for team colors\.\s*\n\tif \( level\.gametype >= GT_TEAM && level\.gametype != GT_SIEGE && !g_jediVmerc\.integer) \)/$1 && 0 \/* Jedi Millenium: own looks *\/ )/g' "$G/g_client.c"
-test "$(grep -c 'g_jediVmerc.integer && 0 /\* Jedi Millenium: own looks \*/ )' "$G/g_client.c")" = 3   # the Also adjust place and the two customRGBA places
+perl -0pi -e 's/(level\.gametype >= GT_TEAM && level\.gametype != GT_SIEGE && !g_jediVmerc\.integer)( \)\s*\{\s*\/\/JAC: Also adjust)/$1 && 0 \/* Jedi Millennium: own looks *\/$2/' "$G/g_client.c"
+grep -q 'g_jediVmerc.integer && 0 /\* Jedi Millennium: own looks \*/ )' "$G/g_client.c"
+perl -0pi -e 's/(\/\/JAC: update our customRGBA for team colors\.\s*\n\tif \( level\.gametype >= GT_TEAM && level\.gametype != GT_SIEGE && !g_jediVmerc\.integer) \)/$1 && 0 \/* Jedi Millennium: own looks *\/ )/g' "$G/g_client.c"
+test "$(grep -c 'g_jediVmerc.integer && 0 /\* Jedi Millennium: own looks \*/ )' "$G/g_client.c")" = 3   # the Also adjust place and the two customRGBA places
 # --- ui (the game's own multiplayer menus, unchanged: built as a QVM so jamp.exe doesn't need uix86.dll) ---
 UI="$M/ui"
 # the QVM starts at its first function: our jm_uientry.c holds vmMain and calls this one

@@ -1,4 +1,4 @@
-# Jedi Millenium main menu (portrait window). Runs as "Jedi Millenium Data\Mod\menu.txt"
+# Jedi Millennium main menu (portrait window). Runs as "Jedi Millennium Data\Mod\menu.txt"
 # through iex, so no new program file is needed (Smart App Control friendly).
 # Pictures, fonts and sounds are read from the player's own Jedi Academy install.
 # Env: JM_DATA (data folder), JM_GAME (private game folder), JM_JA (Jedi Academy GameData).
@@ -76,14 +76,14 @@ public class JMForm : Form { public JMForm(){ DoubleBuffered=true; SetStyle(Cont
 '@
 [void][JM]::SetProcessDPIAware()
 [JM]::Open((Join-Path $JA 'base'))
-} catch { Write-Log ("menu start failed: " + $_); [System.Windows.Forms.MessageBox]::Show("Jedi Millenium couldn't start its menu.`n`n$_", 'Jedi Millenium') | Out-Null; exit 1 }
-# One menu at a time (Ania 2026-12-16): starting Jedi Millenium again while a game was open made a 2nd menu, and its
+} catch { Write-Log ("menu start failed: " + $_); [System.Windows.Forms.MessageBox]::Show("Jedi Millennium couldn't start its menu.`n`n$_", 'Jedi Millennium') | Out-Null; exit 1 }
+# One menu at a time (Ania 2026-12-16): starting Jedi Millennium again while a game was open made a 2nd menu, and its
 # mission then failed to start (the open game holds its log file). A 2nd start now brings the open game or menu to the front.
 function Get-OpenGame { @(Get-Process jasp, jamp -ErrorAction SilentlyContinue | Where-Object { try { $_.Path -and $_.Path.StartsWith($GAME, [StringComparison]::OrdinalIgnoreCase) } catch { $false } }) }
-$script:oneMenu = New-Object Threading.Mutex($false, 'Local\JediMillenium.Menu')
+$script:oneMenu = New-Object Threading.Mutex($false, 'Local\JediMillennium.Menu')
 $owned = $false; try { $owned = $script:oneMenu.WaitOne(0) } catch [Threading.AbandonedMutexException] { $owned = $true }   # abandoned: the last menu was closed by force
 if (-not $owned) {
-    $w = @(Get-OpenGame | Where-Object { $_.MainWindowHandle -ne [IntPtr]::Zero }) + @(Get-Process powershell -ErrorAction SilentlyContinue | Where-Object { $_.Id -ne $PID -and $_.MainWindowTitle -eq 'Jedi Millenium' -and $_.MainWindowHandle -ne [IntPtr]::Zero })
+    $w = @(Get-OpenGame | Where-Object { $_.MainWindowHandle -ne [IntPtr]::Zero }) + @(Get-Process powershell -ErrorAction SilentlyContinue | Where-Object { $_.Id -ne $PID -and $_.MainWindowTitle -eq 'Jedi Millennium' -and $_.MainWindowHandle -ne [IntPtr]::Zero })
     if ($w.Count) { try { [JM]::BringBack($w[0].MainWindowHandle) } catch { } }
     Write-Log "already open: brought $(if ($w.Count) { $w[0].ProcessName } else { 'nothing' }) to the front"
     exit 0
@@ -193,7 +193,7 @@ function Build-Menu {
     $g.DrawImage($img.bg, -200, 0, 1000, 1000); [JM]::Draw($g, $img.stars, 0, 0, 2000, 1000, 0.55)
     $g.FillRectangle((New-Object Drawing.SolidBrush ($C::FromArgb(120, 0, 0, 10))), 0, 0, $LW, $LH)
     [JM]::Draw($g, $img.ring, -120, 560, 840, 840, 0.35)
-    Write-Center $g $hope 'JEDI MILLENIUM' 10 46 $GOLD
+    Write-Center $g $hope 'JEDI MILLENNIUM' 10 46 $GOLD
     Write-Center $g $ergo 'by Marcin "Durago" Tomala' 66 15 $GREY
     # stats
     Draw-Frame $g 30 100 540 140 $img.small $GOLD 2 0.9
@@ -535,7 +535,7 @@ function Test-SteamReady {
     $up = 0; try { $up = [int](Get-ItemProperty 'HKCU:\Software\Valve\Steam\ActiveProcess' -ErrorAction Stop).ActiveUser } catch { }
     if ((Get-Process steam -ErrorAction SilentlyContinue) -and $up) { return $true }
     Write-Log "Steam not ready (running: $([bool](Get-Process steam -ErrorAction SilentlyContinue)), signed-in user: $up)"
-    [void][Windows.Forms.MessageBox]::Show("Jedi Millenium plays on your own copy of Star Wars Jedi Knight: Jedi Academy.`n`nYour copy is from Steam, so Steam must be running and signed in to the account that owns the game.`n`nStart Steam, sign in, then try again.", 'Steam is needed', 'OK', 'Information')
+    [void][Windows.Forms.MessageBox]::Show("Jedi Millennium plays on your own copy of Star Wars Jedi Knight: Jedi Academy.`n`nYour copy is from Steam, so Steam must be running and signed in to the account that owns the game.`n`nStart Steam, sign in, then try again.", 'Steam is needed', 'OK', 'Information')
     $false
 }
 function Start-Character {
@@ -667,8 +667,8 @@ $MENU_TIP = @{
     ffa = @('Everyone fights everyone. Reach the kill target', 'before you lose all 5 lives.')
     duel = @('Enemy Force users come at you in small waves.', 'Beat 10 or 15 of them before you lose all 3 lives.')
     tutorial = @('Practise your Force powers and lightsaber.')
-    credits = @('Who made Jedi Millenium and Jedi Academy.')
-    exit = @('Close Jedi Millenium.')
+    credits = @('Who made Jedi Millennium and Jedi Academy.')
+    exit = @('Close Jedi Millennium.')
 }
 function Get-MenuTip($id) {
     if ($id -match '^m_(.+)$') { return Get-SetTip $Matches[1] }
@@ -927,7 +927,7 @@ function Set-View($v) {
     $form.Invalidate()
 }
 $form = New-Object JMForm
-$form.Text = 'Jedi Millenium'; $form.FormBorderStyle = 'FixedSingle'; $form.MaximizeBox = $false; $form.StartPosition = 'CenterScreen'
+$form.Text = 'Jedi Millennium'; $form.FormBorderStyle = 'FixedSingle'; $form.MaximizeBox = $false; $form.StartPosition = 'CenterScreen'
 $form.ClientSize = New-Object Drawing.Size ([int]($LW * $script:Z)), ([int]($LH * $script:Z)); $form.BackColor = 'Black'
 # started hidden (no console): Windows hides the first window too, so show it again
 $form.Add_Shown({ [void][JM]::ShowWindow($form.Handle, 5); $form.Activate() })
@@ -966,13 +966,13 @@ function Show-Note($lines, $sec = 4) { $script:note = $lines; $script:noteUntil 
 function Line($t, $px = 30, $col = $WHITE, $f = $null) { @{ t = $t; px = $px; c = $col; f = $(if ($f) { $f } else { $hope }) } }
 
 # ---------------------------------------------------------------- credits
-# Credits (Ania 2026-12-09): Jedi Millenium first, a gold spacer under Marcin Tomala, then Jedi Academy's own closing credits.
+# Credits (Ania 2026-12-09): Jedi Millennium first, a gold spacer under Marcin Tomala, then Jedi Academy's own closing credits.
 # The game's credits are read from the player's own install (strings/english/credits.str, text RAVEN: the same text the game
 # scrolls at its end), never copied into our files. Its marks: (#CARD) and (#DOTENTRY) lines are "job;name;name", the line after
 # (#TITLE) is a heading, (#LINE) lines are plain. Line breaks in it are written as the two characters \n.
 function CL($t, $px, $c, $f, $gap = 4) { @{ t = $t; px = $px; c = $c; f = $f; gap = $gap } }   # $f = $null: empty space, 'rule': the gold spacer
 function Get-CreditLines {
-    CL 'JEDI MILLENIUM' 40 $GOLD $hope 14
+    CL 'JEDI MILLENNIUM' 40 $GOLD $hope 14
     CL 'by Marcin "Durago" Tomala' 20 $WHITE $ergo 40
     CL '' 2 $GOLD 'rule' 40
     CL 'STAR WARS' 30 $GOLD $hope 6
@@ -1131,7 +1131,7 @@ function Get-NpcRole($type) {
 # our extra characters: the cutscene look-alikes and the Jedi that fight you (Enemies: Republic)
 function Write-OurNpcs($rep) {
     $nd = Join-Path $GAME 'base\ext_data\npcs'; New-Item -ItemType Directory -Force -Path $nd | Out-Null
-    $p = Join-Path $nd 'jm_swap.npc'; $ver = '// Jedi Millenium characters v14'   # written fresh every time: the game's own files depend on Enemies and Realistic lightsabers
+    $p = Join-Path $nd 'jm_swap.npc'; $ver = '// Jedi Millennium characters v14'   # written fresh every time: the game's own files depend on Enemies and Realistic lightsabers
     Get-NpcTable; $out = "$ver`r`n"
     $block = { param($name) $m = [regex]::Match($script:npcText, "(?ims)^\s*$name\s*\{([^{}]*)\}"); if ($m.Success) { $m.Groups[1].Value } }
     foreach ($k in $SWAP_NAME.Keys) { if (-not $SWAP_PICK[$k]) { continue }; $b = & $block $k; if (-not $b) { continue }; $b = $b -replace '(?im)^\s*customSkin\s+\S+\s*$', '' -replace '(?im)^(\s*playerModel\s+)\S+', "`${1}$($SWAP_PICK[$k])" -replace '(?im)^\s*saber2?Color\d?\s+\S+\s*$', ''; if ($k -eq 'luke') { $b += "`r`n`tcustomSkin`tjmdark`r`n" }; if ($k -in 'kyle', 'rosh_penin', 'rosh_penin_noforce') { $b += "`r`n`tcustomSkin`tred`r`n" }; if ($k -eq 'kyle') { $b += "`r`n`tsaberColor`tred`r`n`tsaberColor2`tred`r`n" }   # Ania 2026-12-09: Kyle's look-alike keeps his own single saber (its lock, parry and disarm bonuses and his three styles), in red
@@ -1572,7 +1572,7 @@ function Write-PauseMenus {
     $t = $l1.GetString([JM]::Raw('ui/ingame.menu'))
     $t = Remove-MenuItem $t @('savegamebutton_glow', 'savegamebutton', 'loadgamebutton_glow', 'loadgamebutton', 'controlsbutton_glow', 'controlsbutton', 'setupbutton_glow', 'setupbutton')
     $t = Edit-MenuItem $t 'exitgamebutton' '(?m)^(\s*)text(\s+)@MENUS_EXIT\s*$' "`$1text`$2`"MAIN MENU`"`r"
-    $t = Edit-MenuItem $t 'exitgamebutton' 'descText\s+@\w+' 'descText "Back to the Jedi Millenium menu"'
+    $t = Edit-MenuItem $t 'exitgamebutton' 'descText\s+@\w+' 'descText "Back to the Jedi Millennium menu"'
     $t = Edit-MenuItem $t 'exitgamebutton' 'open\s+ingamequitMenu' 'uiScript Quit'
     [IO.File]::WriteAllText((Join-Path $ud 'ingame.menu'), $t, $l1)
     $m = $l1.GetString([JM]::Raw('ui/jamp/ingame.menu')); $r = Get-MenuItemRange $m 'background_pic'

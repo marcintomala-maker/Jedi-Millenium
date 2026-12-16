@@ -1,4 +1,4 @@
-/* Jedi Millenium: small C library additions for the QVM build. GPLv2. */
+/* Jedi Millennium: small C library additions for the QVM build. GPLv2. */
 #include "qcommon/q_shared.h"
 
 int vsnprintf( char *str, size_t size, const char *format, va_list args ) {

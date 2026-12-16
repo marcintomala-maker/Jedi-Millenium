@@ -1,4 +1,4 @@
-/* Jedi Millenium rules (GPLv2). Our own additions to the multiplayer game code.
+/* Jedi Millennium rules (GPLv2). Our own additions to the multiplayer game code.
    Settings come from the launcher as console variables:
      jm_weapons  bit mask of the weapons the player owns (1 << WP_xxx);
                  the player spawns with them and full ammo, bots never get them.
@@ -20,7 +20,7 @@ void JM_Init( void ) {
 	trap_Cvar_Register( &jm_weapons, "jm_weapons", "0", 0 );
 	trap_Cvar_Register( &jm_force, "jm_force", "", 0 );
 	JM_InitArena();
-	G_Printf( "Jedi Millenium: owned weapons mask %i\n", jm_weapons.integer );
+	G_Printf( "Jedi Millennium: owned weapons mask %i\n", jm_weapons.integer );
 }
 
 /* called from G_InitGame just before the list of items in use goes to the players: the owned weapons go on it.
@@ -141,7 +141,7 @@ static void JM_InitArena( void ) {
 		s = p + 1;
 	}
 	JM_Hud();
-	if ( jm_mode.integer ) G_Printf( "Jedi Millenium arena: mode %i, %i kills, %i lives, %i enemy types\n", jm_mode.integer, jm_target.integer, jmLives, jmPoolCount );
+	if ( jm_mode.integer ) G_Printf( "Jedi Millennium arena: mode %i, %i kills, %i lives, %i enemy types\n", jm_mode.integer, jm_target.integer, jmLives, jmPoolCount );
 }
 
 static int JM_Human( void ) {
@@ -230,7 +230,7 @@ void JM_RunFrame( void ) {
 		if ( b->client->ps.fd.forcePowerLevel[FP_SABER_OFFENSE] < FORCE_LEVEL_3 ) b->client->ps.fd.forcePowerLevel[FP_SABER_OFFENSE] = FORCE_LEVEL_3;
 		if ( b->client->ps.fd.forcePowerLevel[FP_SABER_DEFENSE] < FORCE_LEVEL_3 ) b->client->ps.fd.forcePowerLevel[FP_SABER_DEFENSE] = FORCE_LEVEL_3;
 	}
-	if ( jmExitAt && level.time >= jmExitAt ) { jmExitAt = 0; LogExit( "Jedi Millenium arena over." ); return; }
+	if ( jmExitAt && level.time >= jmExitAt ) { jmExitAt = 0; LogExit( "Jedi Millennium arena over." ); return; }
 	if ( jm_mode.integer != 2 || jmEnded || level.intermissiontime ) return;
 	h = JM_Human();
 	if ( h < 0 || g_entities[h].client->sess.sessionTeam == TEAM_SPECTATOR ) return;

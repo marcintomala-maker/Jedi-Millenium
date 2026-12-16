@@ -2,9 +2,9 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Jedi Millenium - enemy looks</title>
+<title>Jedi Millennium - enemy looks</title>
 <!-- Our own page. looks.js and the pictures (img/*.jpg, the game's character pictures) are made from your own install by
-     Tools/make_looks_picker.ps1 in your private "Jedi Millenium Data\picker" folder; they are never shared. -->
+     Tools/make_looks_picker.ps1 in your private "Jedi Millennium Data\picker" folder; they are never shared. -->
 <style>
   body { background: #07070f; color: #e8e8f0; font: 15px/1.45 Segoe UI, Arial, sans-serif; margin: 0; padding: 24px 32px 90px; }
   h1 { color: #f0c040; font-size: 26px; margin: 0 0 6px; letter-spacing: 1px; }
@@ -92,7 +92,7 @@ function draw() {
   document.getElementById('count').textContent = 'Your picks:';
 }
 document.getElementById('copy').onclick = () => { const i = document.getElementById('line'); i.select(); (navigator.clipboard ? navigator.clipboard.writeText(i.value) : Promise.resolve(document.execCommand('copy'))); document.getElementById('copy').textContent = 'Copied'; };
-document.getElementById('save').onclick = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([line() + '\r\n'], { type: 'text/plain' })); a.download = 'jedi_millenium_enemy_looks.txt'; a.click(); document.getElementById('save').textContent = 'Saved'; };
+document.getElementById('save').onclick = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([line() + '\r\n'], { type: 'text/plain' })); a.download = 'jedi_millennium_enemy_looks.txt'; a.click(); document.getElementById('save').textContent = 'Saved'; };
 document.getElementById('reset').onclick = () => { if (confirm('Start over with the game\'s current picks?')) { st = fresh(); save(); draw(); } };
 if (!LOOKS.length) document.getElementById('list').innerHTML = '<p>looks.js is missing: run Tools\\make_looks_picker.ps1.</p>';
 draw();

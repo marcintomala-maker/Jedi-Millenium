@@ -1,4 +1,4 @@
-# Jedi Millenium - design (v1 from Marcin, 2026-12-04)
+# Jedi Millennium - design (v1 from Marcin, 2026-12-04)
 
 Marcin's design text, kept word for word below. Open questions and decisions
 that refine it go to `DECISIONS.md`; this file is updated when Marcin
@@ -39,7 +39,7 @@ Settings button: Here we have all settings that are relevant to the modern user 
 
 The main menu should play some nice menu music on loop, and buttons should have a nice SFX to them. Main Menu is in Portrait mode, but other menus (like Shop or Character) can resize the window to 4:3 bigger window. The game itself is always played in fullscreen or bettwr, borderless fullscreen if possible with widescreen resolutions supported (and remember the player can choose that in settings too).
 
-Setup: like UT millenium, find the latest official version of game files (like steam, gog or whatever) in popular places and make folders and shortcut to Jedi Millenium like in UT Millenium). 
+Setup: like UT millenium, find the latest official version of game files (like steam, gog or whatever) in popular places and make folders and shortcut to Jedi Millennium like in UT Millenium). 
 
 Before we proceed - did I forget anything? Give me a list I should consider or choose before we get balls-deep into that. Then I'll make the projects and so on. Btw, I started once both single player and multiplayer modes of the game for you.
 

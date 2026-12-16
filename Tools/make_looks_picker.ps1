@@ -5,8 +5,8 @@
 #   img\*.jpg  - the game's character pictures (models/players/*/icon_*.jpg)
 #   looks.js   - the list of looks (model + skin), which game characters use each one and how they fight
 # The pictures stay on this PC (never in the repo or the zip).
-# Usage: make_looks_picker.ps1 [-Data "<...>\Jedi Millenium Data"] [-GameData "<...>\Jedi Academy\GameData"] [-Open]
-param([string]$Data = (Join-Path ([Environment]::GetFolderPath('Desktop')) 'Jedi Millenium\Jedi Millenium Data'),
+# Usage: make_looks_picker.ps1 [-Data "<...>\Jedi Millennium Data"] [-GameData "<...>\Jedi Academy\GameData"] [-Open]
+param([string]$Data = (Join-Path ([Environment]::GetFolderPath('Desktop')) 'Jedi Millennium\Jedi Millennium Data'),
       [string]$GameData = 'C:\Steam\steamapps\common\Jedi Academy\GameData', [switch]$Open)
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.IO.Compression.FileSystem

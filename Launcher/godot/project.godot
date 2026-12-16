@@ -1,12 +1,12 @@
-; Jedi Millenium start window (Godot test build, see docs/GODOT-LAUNCHER.md).
-; Runs inside Godot's own signed program (renamed "Jedi Millenium.exe"),
-; which loads "Jedi Millenium.pck" (this project) from its own folder.
+; Jedi Millennium start window (Godot test build, see docs/GODOT-LAUNCHER.md).
+; Runs inside Godot's own signed program (renamed "Jedi Millennium.exe"),
+; which loads "Jedi Millennium.pck" (this project) from its own folder.
 config_version=5
 
 [application]
-config/name="Jedi Millenium"
+config/name="Jedi Millennium"
 config/use_custom_user_dir=true
-config/custom_user_dir_name="Jedi Millenium"
+config/custom_user_dir_name="Jedi Millennium"
 run/main_scene="res://main.tscn"
 boot_splash/show_image=false
 boot_splash/bg_color=Color(0, 0, 0, 1)

@@ -2,7 +2,7 @@
 
 1. Change the code in the repo (`Launcher/`, `Tools/`, later game data).
 2. Rebuild the player folder: `Tools/make_dist.ps1` (writes
-   `Desktop\Jedi Millenium`; `-Zip` also writes `Desktop\Jedi-Millenium.zip`).
+   `Desktop\Jedi Millennium`; `-Zip` also writes `Desktop\Jedi-Millennium.zip`).
 3. Test on Marcin's PC with Smart App Control ON, the way a player starts it
    (the launcher or the Desktop shortcut). Look at every UI change (window
    capture or in-game `screenshot`; a screen capture of the fullscreen game

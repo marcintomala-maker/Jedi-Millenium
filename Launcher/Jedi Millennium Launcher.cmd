@@ -1,18 +1,18 @@
 @echo off
 rem ==========================================================================
-rem  Jedi Millenium Launcher
+rem  Jedi Millennium Launcher
 rem  First run: finds Star Wars Jedi Knight: Jedi Academy and builds a small
-rem  private game folder inside "Jedi Millenium Data" (the game's own program
+rem  private game folder inside "Jedi Millennium Data" (the game's own program
 rem  files, about 7 MB; the big game data is read from your install).
 rem  Your Jedi Academy installation (Steam or GOG) is only read, never changed.
-rem  Later starts open the Jedi Millenium main menu straight away.
+rem  Later starts open the Jedi Millennium main menu straight away.
 rem ==========================================================================
 setlocal EnableExtensions DisableDelayedExpansion
-title Jedi Millenium
+title Jedi Millennium
 cd /d "%~dp0"
 set "BASE=%~dp0"
 set "BASE=%BASE:~0,-1%"
-set "DATA=%BASE%\Jedi Millenium Data"
+set "DATA=%BASE%\Jedi Millennium Data"
 set "MOD=%DATA%\Mod"
 set "GAME=%DATA%\Game"
 set "LOG=%DATA%\launcher.log"
@@ -36,7 +36,7 @@ exit /b 0
 :moved
 mode con: cols=96 lines=30 >nul 2>&1
 call :banner
-echo(  %ESC%[91mJedi Millenium can't find your Jedi Academy folder any more.%ESC%[0m
+echo(  %ESC%[91mJedi Millennium can't find your Jedi Academy folder any more.%ESC%[0m
 echo(  Did it move? Let's find it again.
 echo.
 del /q "%GAME%\setup.ok" >nul 2>&1
@@ -48,8 +48,8 @@ mode con: cols=96 lines=30 >nul 2>&1
 call :banner
 echo(  %ESC%[93mFIRST TIME SETUP%ESC%[0m
 echo(  Works with Star Wars Jedi Knight: Jedi Academy from Steam or GOG.
-echo(  It sets up the game in the "Jedi Millenium Data" folder and puts a
-echo(  "Jedi Millenium" shortcut on your Desktop.
+echo(  It sets up the game in the "Jedi Millennium Data" folder and puts a
+echo(  "Jedi Millennium" shortcut on your Desktop.
 echo.
 :findit
 echo(  Looking for Jedi Academy: Steam and GOG libraries, Program Files,
@@ -75,7 +75,7 @@ if defined JA goto haveja
 
 :askja
 echo.
-echo   Please show Jedi Millenium where Jedi Academy is installed:
+echo   Please show Jedi Millennium where Jedi Academy is installed:
 echo   open that folder in File Explorer, drag it into this window,
 echo   then press Enter.
 echo   (It's the folder that has the GameData folder in it.)
@@ -101,8 +101,8 @@ robocopy "%JA%\base" "%GAME%\base" *.dll /NFL /NDL /NJH /NJS /NP >> "%LOG%" 2>&1
 > "%GAME%\steam_appid.txt" echo 6020
 if exist "%GAME%\jasp.exe" if exist "%GAME%\jamp.exe" goto copied
 echo(  %ESC%[91mSomething went wrong while copying the game files.%ESC%[0m
-echo   Please start Jedi Millenium again. If it happens again, your disk may be full.
-echo   (Details for the curious: Jedi Millenium Data\launcher.log)
+echo   Please start Jedi Millennium again. If it happens again, your disk may be full.
+echo   (Details for the curious: Jedi Millennium Data\launcher.log)
 pause
 exit /b 1
 :copied
@@ -110,10 +110,10 @@ echo(  %ESC%[93m[1/2]%ESC%[0m Game ready (your Jedi Academy files were only read
 > "%GAME%\japath.txt" echo %JA%
 %PS% "iex (Get-Content -Raw -LiteralPath '%MOD%\shortcut.txt')" >> "%LOG%" 2>&1
 > "%GAME%\setup.ok" echo 1
-if exist "%GAME%\shortcut.done" echo(  %ESC%[93m[2/2]%ESC%[0m Desktop shortcut "Jedi Millenium" created.
-if not exist "%GAME%\shortcut.done" echo(  %ESC%[93m[2/2]%ESC%[0m Windows didn't allow a Desktop shortcut - use "Jedi Millenium Launcher".
+if exist "%GAME%\shortcut.done" echo(  %ESC%[93m[2/2]%ESC%[0m Desktop shortcut "Jedi Millennium" created.
+if not exist "%GAME%\shortcut.done" echo(  %ESC%[93m[2/2]%ESC%[0m Windows didn't allow a Desktop shortcut - use "Jedi Millennium Launcher".
 echo.
-echo(  %ESC%[92mAll done! Starting Jedi Millenium... may the Force be with you!%ESC%[0m
+echo(  %ESC%[92mAll done! Starting Jedi Millennium... may the Force be with you!%ESC%[0m
 echo setup ok>> "%LOG%"
 timeout /t 2 /nobreak >nul
 call :startmenu

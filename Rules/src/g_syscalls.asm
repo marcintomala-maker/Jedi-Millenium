@@ -1,4 +1,4 @@
-; Jedi Millenium: engine call numbers for the QVM, generated from OpenJK's game code
+; Jedi Millennium: engine call numbers for the QVM, generated from OpenJK's game code
 ; (codemp/game/g_public.h + g_syscalls.c, July 2013), checked against the retail game.
 code
 

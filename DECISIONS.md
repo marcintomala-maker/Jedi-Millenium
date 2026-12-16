@@ -2,10 +2,12 @@
 
 Why things are the way they are. Newest first.
 
+## 2026-12-16 (Name spelling)
+- **The name is "Jedi Millennium"** (two n's, Ania), in text and file names. "UT Millenium" keeps its own spelling (a separate project). The GitHub repo keeps `Jedi-Millenium` until Ania says to rename it.
 ## 2026-12-16 (Ania: fix bot navigation in the arenas)
 - **Arena bots take the shortest way over the map's bot route** (our rules), not the route's numbering, and the Duel Arena maps get extra checked shortcuts (Ania picked "add shortcuts" over "run straight at the player from farther away", which could send bots off ledges on maps with pits, and over leaving it). The shortcuts are our data (point numbers), made offline from the player's own map and route by `Tools/route_links.ps1`; rerun it if a route changes. Free Arena maps get no extra shortcuts (their routes are dense).
 ## 2026-12-16 (One menu at a time)
-- **Only one Jedi Millenium menu runs at a time** (a named lock, Local\JediMillenium.Menu). A second start brings the open game or menu to the front instead of opening a second menu, because two menus fight over the same game folder and log files.
+- **Only one Jedi Millennium menu runs at a time** (a named lock, Local\JediMillennium.Menu). A second start brings the open game or menu to the front instead of opening a second menu, because two menus fight over the same game folder and log files.
 ## 2026-12-16 (Character files have a fixed space)
 - **All .npc files together must stay under 128 KB** (the game's NPC_LoadParms space; measured, not read from the program: it stopped Corellia when the running total passed about 131,000 bytes, so we take 131072 = 128 KB as the limit and keep 4 KB spare). New characters cost room: run `Tools/test_npc_files.ps1` after adding any. Our copies leave out lines that repeat the game's defaults and characters that nothing names, so every character plays as before.
 
@@ -67,7 +69,7 @@ Why things are the way they are. Newest first.
 - **Rewards** (Ania): mission kills Force user 10, soldier 5, droid 2, mission win 1000; arena kills 15. Arena clear rewards stay (300 / 200 / 1000 secret duel).
 
 ## 2026-12-09 (Credits)
-- Unblock steps go in `HOW TO RUN.txt` at the top of the zip and next to the launcher, because nobody opens README files in subfolders (from UT Millenium, Ania said yes). **Replaced 2026-12-16** (Ania: a clean zip for Nexus Mods): with the Godot start there are no Unblock steps, so the zip holds only the "Jedi Millenium" folder with one README.txt next to "Jedi Millenium"; shipped scripts carry no comments (our notes with names and dates). The -NoGodot build still writes its HOW TO RUN.txt.
+- Unblock steps go in `HOW TO RUN.txt` at the top of the zip and next to the launcher, because nobody opens README files in subfolders (from UT Millenium, Ania said yes). **Replaced 2026-12-16** (Ania: a clean zip for Nexus Mods): with the Godot start there are no Unblock steps, so the zip holds only the "Jedi Millennium" folder with one README.txt next to "Jedi Millennium"; shipped scripts carry no comments (our notes with names and dates). The -NoGodot build still writes its HOW TO RUN.txt.
 - The credits screen shows Jedi Academy's own credits list under ours (Ania). It is read at run time from the player's own install (credits.str, text RAVEN), so no game text goes into the repo or zip.
 - No 'uses your own copy' line in the credits (Ania: obsolete there).
 
@@ -206,8 +208,8 @@ Why things are the way they are. Newest first.
 
 ## 2026-12-05 (first build)
 - **Build started** (Marcin: "lets try to build that thing"). Player folder
-  like UT Millenium: one folder `Jedi Millenium` with
-  `Jedi Millenium Launcher.cmd` and `Jedi Millenium Data`; setup is a
+  like UT Millenium: one folder `Jedi Millennium` with
+  `Jedi Millennium Launcher.cmd` and `Jedi Millennium Data`; setup is a
   console window like UT Millenium's and makes a Desktop shortcut with the
   Jedi Academy icon.
 - **Private copy = program files only** (about 7 MB: exes, DLLs,
@@ -489,7 +491,7 @@ Why things are the way they are. Newest first.
 ## 2026-12-04
 - **Single player engine.** All planned features (campaign maps, Force/skill
   upgrade screen, saber customization, enemy NPCs) live in Jedi Academy's
-  single player game, so Jedi Millenium builds on it, not on multiplayer.
+  single player game, so Jedi Millennium builds on it, not on multiplayer.
 - **Repo is public.** OpenJK (needed for code changes) is GPLv2, so our
   changes to it must be published anyway.
 - **No changes to the game yet** (Marcin, 2026-12-04): analysis and setup only

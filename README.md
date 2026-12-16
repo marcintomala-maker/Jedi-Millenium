@@ -1,4 +1,4 @@
-# Jedi Millenium
+# Jedi Millennium
 
 Instant-play front end for **Star Wars Jedi Knight: Jedi Academy**: random
 missions and arenas straight from a small main menu, with stats, credits and
@@ -29,11 +29,11 @@ enemy randomizing, end screens, Skip Cutscenes. See `DECISIONS.md` and
 
 1. If you downloaded a zip: right-click it, Properties, tick **Unblock**,
    then unzip it anywhere.
-2. Run `Jedi Millenium Launcher`. It finds Jedi Academy (Steam or GOG),
+2. Run `Jedi Millennium Launcher`. It finds Jedi Academy (Steam or GOG),
    copies the game's program files (about 7 MB) into
-   `Jedi Millenium Data\Game` and makes a "Jedi Millenium" Desktop shortcut.
+   `Jedi Millennium Data\Game` and makes a "Jedi Millennium" Desktop shortcut.
    The big game data is read from your install, which is never changed.
-3. `Jedi Millenium Launcher.cmd /setup` redoes the setup.
+3. `Jedi Millennium Launcher.cmd /setup` redoes the setup.
 
 The launcher is a plain `.cmd` script plus PowerShell text files, not an exe:
 Windows 11 Smart App Control blocks new unsigned programs.
@@ -42,6 +42,6 @@ Windows 11 Smart App Control blocks new unsigned programs.
 
 | Folder | What |
 |---|---|
-| `Launcher/` | `Jedi Millenium Launcher.cmd` and its PowerShell parts (`ps/`), shipped as `Jedi Millenium Data/Mod/*.txt` |
+| `Launcher/` | `Jedi Millennium Launcher.cmd` and its PowerShell parts (`ps/`), shipped as `Jedi Millennium Data/Mod/*.txt` |
 | `Tools/` | `make_dist.ps1` (player folder + zip), `ibi_compile.ps1` (level-script compiler), `hud_mockup_routeA.ps1` (mockups) |
 | `docs/` | design, feasibility, Route A workarounds, delivery checklist |
