@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-16 (Arenas: Dismemberment as in missions)
+- Fixed (Ania): the arenas cut off heads and waists too, while missions stop at arms, hands and legs (game level 2 since 2026-12-09). Arenas now show the same: `cg_dismember 1` (was 2; 2 also shows heads and waists coming off). Checked in the game code our HUD is built from (OpenJK 2013) and in Raven's original release: both skip heads and waists below 2.
+- Fixed: the Dismemberment setting now also works in the arenas. They had it always on (`g_dismember 100`); with the setting off it is now 0 there, as in missions.
+- Checked: the secret duel's Sith Rosh and High Cultists are multiplayer bots (the private bots.txt), not single-player characters, so they don't count toward the single-player character files' space. `Tools/test_npc_files.ps1` run: largest total 117,980 bytes of the 131,072 limit, nothing over, no missing characters.
+- Not played: not checked on screen in an arena (left to Ania's playtest).
+
 ## 2026-12-16 (New arena bot: Snepek)
 - New (Ania): a named bot "Snepek", made like Baron Durago, can turn up in Duel Arena and Free Arena on both sides (Enemies: Sith and Republic). Her look is Ania's own character from the Character screen: a Twi'lek woman (4th head, torso f, first legs) in colour 180/150/255, with the 4th staff lightsaber and yellow blades. She keeps that look on both sides (Durago changes colour by side) and fights like the ordinary Jedi bot, as Durago does.
 - Checked offline: the menu script parses, the bot entry comes out as intended, the model parts and the dual_4 lightsaber are in the game's own files, the bot list stays within the rules' 16 names (Sith 11, Republic 9). Not run in the game (left to Ania's playtest).

@@ -2,6 +2,9 @@
 
 Why things are the way they are. Newest first.
 
+## 2026-12-16 (Arena dismemberment, Ania)
+- **Arenas use the same Dismemberment as missions:** arms, hands and legs only (`cg_dismember 1`), and only when the Dismemberment setting is on. Same reason as 2026-12-09 for missions.
+
 ## 2026-12-16 (Arena bot Snepek)
 - **Snepek** (Ania) is a second named arena bot, built like Baron Durago from the game's own Twi'lek model and staff hilt, copied from Ania's Character screen choice. She is in both enemy pools and keeps her own colours and yellow blades on both sides (Claude's reading: "take the current character" means her look as made, not side colours). Ordinary Jedi bot fighting, like Durago.
 
