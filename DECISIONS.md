@@ -60,7 +60,7 @@ Why things are the way they are. Newest first.
 - **Rewards** (Ania): mission kills Force user 10, soldier 5, droid 2, mission win 1000; arena kills 15. Arena clear rewards stay (300 / 200 / 1000 secret duel).
 
 ## 2026-12-09 (Credits)
-- Unblock steps go in `HOW TO RUN.txt` at the top of the zip and next to the launcher, because nobody opens README files in subfolders (from UT Millenium, Ania said yes).
+- Unblock steps go in `HOW TO RUN.txt` at the top of the zip and next to the launcher, because nobody opens README files in subfolders (from UT Millenium, Ania said yes). **Replaced 2026-12-16** (Ania: a clean zip for Nexus Mods): with the Godot start there are no Unblock steps, so the zip holds only the "Jedi Millenium" folder with one README.txt next to "Jedi Millenium"; shipped scripts carry no comments (our notes with names and dates). The -NoGodot build still writes its HOW TO RUN.txt.
 - The credits screen shows Jedi Academy's own credits list under ours (Ania). It is read at run time from the player's own install (credits.str, text RAVEN), so no game text goes into the repo or zip.
 - No 'uses your own copy' line in the credits (Ania: obsolete there).
 

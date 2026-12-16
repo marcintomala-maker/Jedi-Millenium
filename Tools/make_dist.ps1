@@ -12,13 +12,37 @@ $mod = Join-Path $d 'Jedi Millenium Data\Mod'
 New-Item -ItemType Directory -Force -Path $mod | Out-Null
 $cmdText = (Get-Content -LiteralPath (Join-Path $repo 'Launcher\Jedi Millenium Launcher.cmd') -Raw) -replace "`r?`n", "`r`n"  # cmd needs CRLF
 [IO.File]::WriteAllText((Join-Path $d 'Jedi Millenium Launcher.cmd'), $cmdText, (New-Object Text.ASCIIEncoding))
-Copy-Item -LiteralPath (Join-Path $repo 'Launcher\README.txt') -Destination (Join-Path $d 'Jedi Millenium Data\README.txt') -Force
-# HOW TO RUN.txt (Unblock steps): next to the launcher, and at the top of the zip so it's the first thing people see
-$howText = (Get-Content -LiteralPath (Join-Path $repo 'Launcher\HOW TO RUN.txt') -Raw) -replace "`r?`n", "`r`n"
-[IO.File]::WriteAllText((Join-Path $d 'HOW TO RUN.txt'), $howText, (New-Object Text.ASCIIEncoding))
-foreach ($f in Get-ChildItem -LiteralPath (Join-Path $repo 'Launcher\ps') -Filter *.ps1) {
+# One README.txt next to "Jedi Millenium", the first thing players see (Ania 2026-12-16: a clean zip for Nexus Mods)
+foreach ($old in 'HOW TO RUN.txt', 'Jedi Millenium Data\README.txt') { $f = Join-Path $d $old; if (Test-Path -LiteralPath $f) { Remove-Item -LiteralPath $f } }
+$readme = (Get-Content -LiteralPath (Join-Path $repo 'Launcher\README.txt') -Raw) -replace "`r?`n", "`r`n"
+[IO.File]::WriteAllText((Join-Path $d 'README.txt'), $readme, (New-Object Text.ASCIIEncoding))
+# Shipped scripts without comments: the comments are our working notes (names, dates, tests), not for players.
+# The PowerShell tokenizer finds them, so text inside strings and here-strings is never touched; a check below
+# makes sure every other token is unchanged.
+function Remove-PsComments([string]$t) {
+    $tok = [Management.Automation.PSParser]::Tokenize($t, [ref]$null)
+    $cm = @($tok | Where-Object { $_.Type -eq 'Comment' } | Sort-Object Start -Descending)
+    foreach ($c in $cm) {
+        $s = $c.Start; $e = $c.Start + $c.Length
+        $ls = $t.LastIndexOf("`n", [Math]::Max(0, $s - 1)) + 1; if ($s -eq 0) { $ls = 0 }
+        $le = $t.IndexOf("`n", $e); if ($le -lt 0) { $le = $t.Length } else { $le++ }
+        $before = $t.Substring($ls, $s - $ls); $after = $t.Substring($e, $le - $e)
+        if ($before.Trim() -eq '' -and $after.Trim() -eq '') { $t = $t.Remove($ls, $le - $ls) }   # a comment line: the whole line goes
+        else { $k = $s; while ($k -gt $ls -and ($t[$k - 1] -eq ' ' -or $t[$k - 1] -eq "`t")) { $k-- }; $t = $t.Remove($k, $e - $k) }
+    }
+    $t
+}
+function Get-CodeTokens([string]$t) { @([Management.Automation.PSParser]::Tokenize($t, [ref]$null) | Where-Object { $_.Type -notin 'Comment', 'NewLine' } | ForEach-Object { "$($_.Type)|$($_.Content)" }) }
+$shipScripts = @(Get-ChildItem -LiteralPath (Join-Path $repo 'Launcher\ps') -Filter *.ps1)
+foreach ($f in $shipScripts) {
     # shipped as .txt and run through iex (as in UT Millenium)
-    $t = (Get-Content -LiteralPath $f.FullName -Raw) -replace "`r?`n", "`r`n"
+    $src = (Get-Content -LiteralPath $f.FullName -Raw) -replace "`r?`n", "`r`n"
+    $t = Remove-PsComments $src
+    $a = Get-CodeTokens $src; $b = Get-CodeTokens $t
+    if ($a.Count -ne $b.Count -or (Compare-Object $a $b -SyncWindow 0)) { throw "taking the comments out changed the code of $($f.Name)" }
+    # whole-line // comments of the C# code inside the scripts (Add-Type text)
+    $t = [regex]::Replace($t, '(?m)^[ \t]*//[^\r\n]*\r?\n', '')
+    $pe = $null; [void][Management.Automation.Language.Parser]::ParseInput($t, [ref]$null, [ref]$pe); if ($pe.Count) { throw "$($f.Name) has errors after taking out the comments" }
     [IO.File]::WriteAllText((Join-Path $mod ($f.BaseName + '.txt')), $t, (New-Object Text.UTF8Encoding $false))
 }
 # our single player level scripts (Mission\scripts\*.txt), compiled by our own tool to Mod\scripts\*.IBI; the menu copies them into the private copy
@@ -60,8 +84,11 @@ if (-not $NoGodot) {
     if (-not $Builder) { $Builder = Join-Path $gx "Godot_v${ver}_win64_console.exe" }
     $proj = Join-Path $gt 'proj'; Copy-Item -Recurse -LiteralPath (Join-Path $repo 'Launcher\godot') -Destination $proj
     $pck = Join-Path $d 'Jedi Millenium.pck'; if (Test-Path -LiteralPath $pck) { Remove-Item -LiteralPath $pck }
+    # Godot writes harmless notes to stderr; Windows PowerShell 5.1 would stop on them under ErrorActionPreference Stop
+    $eap = $ErrorActionPreference; $ErrorActionPreference = 'Continue'
     & $Builder --headless --path $proj --import 2>&1 | Out-Null
     & $Builder --headless --path $proj --export-pack pck $pck 2>&1 | Out-Null
+    $ErrorActionPreference = $eap
     if (-not (Test-Path -LiteralPath $pck)) { throw 'packing the start window failed' }
     Remove-Item -Recurse -Force -LiteralPath $gt
 } else {
@@ -74,7 +101,6 @@ if ($Zip) {
     $z = Join-Path $Out 'Jedi-Millenium.zip'; if (Test-Path -LiteralPath $z) { Remove-Item -LiteralPath $z }
     Add-Type -AssemblyName System.IO.Compression.FileSystem
     $za = [IO.Compression.ZipFile]::Open($z, 'Create')
-    [void][IO.Compression.ZipFileExtensions]::CreateEntryFromFile($za, (Join-Path $d 'HOW TO RUN.txt'), 'HOW TO RUN.txt')   # top of the zip
     foreach ($f in Get-ChildItem -LiteralPath $d -Recurse -File | Where-Object { $_.FullName -notmatch '\\Jedi Millenium Data\\(Game|Cache|picker)\\' -and $_.Name -notin 'stats.txt', 'launcher.log', 'unblocked.ok' }) {
         $rel = 'Jedi Millenium/' + $f.FullName.Substring($d.Length + 1).Replace('\', '/')
         [void][IO.Compression.ZipFileExtensions]::CreateEntryFromFile($za, $f.FullName, $rel)

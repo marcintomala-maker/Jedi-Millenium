@@ -1,19 +1,25 @@
 JEDI MILLENIUM
 Quick Play for Star Wars Jedi Knight: Jedi Academy.
 
-You need your own copy of Jedi Academy (Steam or GOG).
-Jedi Millenium only reads it and never changes it.
+WHAT YOU NEED
+- Star Wars Jedi Knight: Jedi Academy on this PC (Steam or GOG).
+- If yours is from Steam: Steam open and signed in.
 
-1. Unzip the download anywhere.
-2. Double-click "Jedi Millenium". It finds Jedi Academy, sets up a small
-   private game folder in "Jedi Millenium Data" and puts a
-   "Jedi Millenium" shortcut on your Desktop.
-3. Next time, just use the Desktop shortcut.
+HOW TO START
+1. Unzip the download anywhere (right-click > "Extract All...").
+2. Open the "Jedi Millenium" folder and double-click "Jedi Millenium".
+3. The first time, it finds Jedi Academy and asks you to confirm the
+   folder. Then it puts a "Jedi Millenium" shortcut on your Desktop.
+   Use that from then on.
 
-"Jedi Millenium Launcher.cmd /setup" redoes the setup (for example after
-moving the game).
+Your Jedi Academy is only read, never changed. Jedi Millenium keeps its
+own small game folder inside "Jedi Millenium Data".
 
-"Jedi Millenium.exe" is the free Godot program (godotengine.org, MIT
-license, see "Godot LICENSE.txt"), signed by its makers and not changed:
-Windows 11 Smart App Control lets it run. It shows the start picture and
-opens the launcher (a plain .cmd script and PowerShell text files).
+SCREENSHOTS
+Press F12 in the game. The pictures are saved in
+"Jedi Millenium Data\Game\base\screenshots".
+
+ABOUT "Jedi Millenium.exe"
+It is the free Godot program (godotengine.org), not changed and signed
+by its makers, so Windows lets it run. It shows the start screen and
+opens Jedi Millenium. Its license is in "Jedi Millenium Data".

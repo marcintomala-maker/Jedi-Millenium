@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-16 (Clean zip for Nexus Mods)
+- The zip now holds only the "Jedi Millenium" folder: one README.txt next to "Jedi Millenium" (what you need, how to start, screenshots, what the Godot program is), no HOW TO RUN.txt, no second README in "Jedi Millenium Data".
+- The shipped scripts (menu, findja, shortcut) no longer carry our working notes: make_dist takes the comments out with PowerShell's own tokenizer and stops if any code token changed; whole-line // comments in the C# text go too.
+- make_dist runs on Windows PowerShell 5.1 again (Godot's notes on stderr stopped it).
+- Checked: zip built on Ania's PC; contents listed (14 files, no game files); no names, dates or test wording left in the shipped texts; the stripped menu parses and its C# code compiles; the token check passed for all three scripts. Not checked: a first start from the new zip on a clean PC.
+
 ## 2026-12-16 (Screenshot key)
 - New: F12 takes an in-game screenshot in missions and arenas (the game's own `screenshot` command, saved as JPG in `Jedi Millenium Data\Game\base\screenshots`). It is in Settings > Keys as "Screenshot" and can be changed there. F12 did nothing before: Steam's F12 only works when Steam starts the game.
 - Fixed: "Next Force power" (X) was missing from the keys list and not bound in the game; a comment on the line above hid it since the V/B key change.
