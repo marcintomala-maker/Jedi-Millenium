@@ -543,7 +543,7 @@ function Start-Character {
     $music.Pause()
     Write-CharMenus; Write-CharColors; try { Write-SafeMain } catch { Write-Log "safe main menu: $_" }
     $res = Join-Path $GAME 'base\jm_char.cfg'; if (Test-Path -LiteralPath $res) { Remove-Item -LiteralPath $res -Force }
-    $cfg = $DETAIL_CMDS + "set logfile 2`r`nset con_notifytime 0`r`nwait 30`r`nuimenu jm_char`r`n"   # after the game's own main menu has opened (as for the briefing)
+    $cfg = $DETAIL_CMDS + "set logfile 2`r`nset con_notifytime -1`r`nwait 30`r`nuimenu jm_char`r`n"   # after the game's own main menu has opened (as for the briefing)
     if ($env:JM_TESTCFG) { $cfg += $env:JM_TESTCFG.Replace(';', "`r`n") + "`r`n" }   # automatic tests only
     $p = Start-JA 'jasp.exe' 'jm_start.cfg' $cfg (Get-CharArgs 'char')
     $script:run = @{ p = $p; mode = 'char'; started = (Get-Date) }
@@ -779,7 +779,7 @@ function Write-GameConfig($which) {
         # again, windowed and fullscreen; the curve is shared with Windows, the graphics driver and its overlay); 32-bit colour, not 16
         r_ignorehwgamma = 1; r_colorbits = 32
         s_volume = [string]::Format([Globalization.CultureInfo]::InvariantCulture, '{0:0.0}', $st.vol / 10.0); s_musicvolume = [string]::Format([Globalization.CultureInfo]::InvariantCulture, '{0:0.0}', $st.mvol / 10.0); s_volumeVoice = [string]::Format([Globalization.CultureInfo]::InvariantCulture, '{0:0.0}', $st.vvol / 10.0)
-        sensitivity = $st.sens; m_pitch = $(if ($st.invert) { '-0.022' } else { '0.022' }); cg_fov = $st.fov; con_notifytime = 0 }
+        sensitivity = $st.sens; m_pitch = $(if ($st.invert) { '-0.022' } else { '0.022' }); cg_fov = $st.fov; con_notifytime = -1 }   # -1, not 0 (2026-12-16, Ania saw timescale lines top left): with 0 the game still draws a console line on the frame it is printed (OpenJK cl_console.cpp: shown while "time since printed > con_notifytime*1000" is false), so lines flickered there; -1 hides every one
     if ($which -eq 'sp') { $v.g_subtitles = $st.subs }
     $names = @($v.Keys | ForEach-Object { $_.ToLower() })
     $old = @(); if (Test-Path -LiteralPath $file) { $old = @(Get-Content -LiteralPath $file | Where-Object { $_ -notmatch '^\s*(unbindall|bind\s)' -and -not ($_ -match '^\s*seta?\s+(\S+)' -and $names -contains $Matches[1].ToLower()) }) }
@@ -1055,11 +1055,30 @@ function Get-BlockedGameFiles([datetime]$since) {
     } catch { @() }
 }
 function Get-BlockedNote { @((Line 'WINDOWS BLOCKED THE GAME' 34 $RED2), (Line "Smart App Control stopped Jedi Academy's own files." 20 $WHITE $ergo), (Line 'See README.txt.' 20 $WHITE $ergo)) }
+# Pictures the game itself lacks (Ania 2026-12-16, Korriban: a Force crystal's pickup icon was a black square with a white
+# frame). The game's item list (ext_data/items.dat) names gfx/hud/forcegem_icon2 for the Force crystal, a picture no file of the
+# game has (the game's own bug; its log says "Couldn't find image for shader gfx/hud/forcegem_icon2"). A private shader of that
+# name shows the game's own green crystal icon (from the Korriban siege map) instead. Checked by Tools/test_mission_items.ps1.
+$FIX_SHADERS = @"
+gfx/hud/forcegem_icon2
+{
+	nopicmip
+	nomipmaps
+	{
+		clampmap gfx/mp/siegeicons/korriban/green_crystal
+		blendFunc GL_SRC_ALPHA GL_ONE_MINUS_SRC_ALPHA
+		rgbGen vertex
+		alphaGen vertex
+	}
+}
+"@
+function Write-FixShaders { $p = Join-Path $GAME 'base\shaders\jm_fixes.shader'; New-Item -ItemType Directory -Force -Path (Split-Path $p) | Out-Null; [IO.File]::WriteAllText($p, ($FIX_SHADERS -replace "`r?`n", "`r`n") + "`r`n", [Text.Encoding]::ASCII) }
 function Start-JA($exe, $cfgName, $cfgText, $extra) {
     $open = @(Get-OpenGame); if ($open.Count) { try { [JM]::BringBack($open[0].MainWindowHandle) } catch { }; throw 'JM_GAME_OPEN' }   # a game left open (by an earlier menu) holds the log files
     $s = Get-ScreenSize
     try { Write-GameConfig $(if ($exe -eq 'jasp.exe') { 'sp' } else { 'mp' }) } catch { Write-Log "game settings: $_" }
     try { Write-CrosshairShader $s } catch { Write-Log "crosshair: $_" }
+    try { Write-FixShaders } catch { Write-Log "fix shaders: $_" }
     # The original game reads only a short command line (tested 2026-12-06: 948 characters were dropped whole, so the game
     # opened its own main menu; it broke when the folder sat one level deeper). Only the folders go on the command line;
     # every other setting goes first into the start file, which runs before the level loads.
@@ -1430,6 +1449,10 @@ function Get-EnemyKind($e) {
     $cat = Get-NpcRole $type   # by how it fights (Ania 2026-12-11: gun-firing cultists were counted as Force users)
     $fs = ($n.cls -in $FORCE_CLASSES)   # a Force user's kind of spot (they leap down and hang from ceilings), whatever it carries
     $swap = ($type.ToLower() -notin $KEEP_TYPES) -and ($n.cls -in 'STORMTROOPER', 'SWAMPTROOPER', 'IMPERIAL', 'IMPWORKER', 'RODIAN', 'WEEQUAY', 'TRANDOSHAN', 'GRAN', 'SABOTEUR', 'REBORN', 'SHADOWTROOPER')   # heavy troopers stay where the level is built for them -and -not ([int]$e['spawnflags'] -band 32)   # 32 = cutscene-only character
+    # Key carriers (the level's "message" key, e.g. the officers with a security key in t1_fatal, t2_dpred, t3_byss, taspir1) stay as
+    # the game made them (2026-12-16 check): the key hangs on the officer's arm, a key surface only his own look has, and the game picks
+    # his death so the key stays in view. Another look would hide where the key is.
+    if ($e['message']) { $swap = $false }
     $rk = $type.ToLower() -like 'rockettrooper*'   # Ania 2026-12-08: the flying troopers become Force users too (unless over a deadly fall)
     @{ type = $type; cat = $cat; swap = ($swap -or $rk); rk = $rk; fs = $fs }
 }
@@ -1853,7 +1876,7 @@ function Start-Mode($mode) {
         try { Write-SaberScript } catch { Write-Log "saber script: $_" }
         try { Write-CreditsScript } catch { Write-Log "closing credits: $_" }
         $buy = $null; if ($mode -eq 'mission') { $buy = Use-MissionPurchases $map }   # the training keeps the purchases for later
-        $cfg = "set logfile 2`r`nset developer 1`r`nset con_notifytime 0`r`nset com_maxfps $($st.fps)`r`nset g_dismemberment $(if ($st.limbs) { 2 } else { 0 })`r`n$(if ($st.limbs) { "set helpusobi 1`r`nset g_saberMoreRealistic 2`r`n" })"   # Settings > Lightsabers cut off limbs: the game's own limb switches. Level 2 = arms, hands and legs; level 3 also heads and waists, but on the custom-look characters (Twi'leks, Zabraks...) a cut-off head stays on the body too, the game's own flaw (Ania 2026-12-09), so we stop at 2 (realistic 2: every lightsaber hit can cut, as 1 cut almost never - Ania 2026-12-07) (g_saberMoreRealistic can only be set before the level loads)   # developer 1 writes what the menu reads to the log; con_notifytime 0 keeps those lines off the screen   # a fixed frame rate (jumps and physics depend on it in this engine); dismemberment on (DESIGN)
+        $cfg = "set logfile 2`r`nset developer 1`r`nset con_notifytime -1`r`nset com_maxfps $($st.fps)`r`nset g_dismemberment $(if ($st.limbs) { 2 } else { 0 })`r`n$(if ($st.limbs) { "set helpusobi 1`r`nset g_saberMoreRealistic 2`r`n" })"   # Settings > Lightsabers cut off limbs: the game's own limb switches. Level 2 = arms, hands and legs; level 3 also heads and waists, but on the custom-look characters (Twi'leks, Zabraks...) a cut-off head stays on the body too, the game's own flaw (Ania 2026-12-09), so we stop at 2 (realistic 2: every lightsaber hit can cut, as 1 cut almost never - Ania 2026-12-07) (g_saberMoreRealistic can only be set before the level loads)   # developer 1 writes what the menu reads to the log; con_notifytime -1 keeps those lines off the screen (0 still flashed each new line for a frame)   # a fixed frame rate (jumps and physics depend on it in this engine); dismemberment on (DESIGN)
         # Ania 2026-12-08: at mission start she could not move until the pistol came. The game's "wait" holds every command after it,
         # key presses too, so this file now waits as little as it can (about 1 s in all, was up to 9 s) and its lines stay off the screen.
         $after = "cl_noprint 1`r`nwait 20`r`nhelpusobi 1`r`n" + $DETAIL_CMDS + $(if ($st.limbs) { "g_saberRealisticCombat 1`r`n" } else { '' })   # what runs once the level is up (jm_after.cfg); with limbs on, also the cheat Ania found (Steam cheat guide: g_saberrealisticcombat, more gore with higher values; in single player it is a command the game takes only with cheats on)
@@ -1911,7 +1934,7 @@ function Start-Mode($mode) {
         # multiplayer crashes if it starts in a custom (widescreen) mode, so it starts small and switches after the map is up (tested)
         # Dismemberment as in missions (Ania 2026-12-16): only when the setting is on, and arms, hands and legs only. cg_dismember 2 also showed
         # heads and waists coming off (the missions' level 3, dropped 2026-12-09); 1 skips them (OpenJK 2013 cg_ents.c, the code our cgame is built from)
-        $cfg = $DETAIL_CMDS + "set logfile 2`r`nset g_log games.log`r`nset g_logSync 1`r`nset con_notifytime 0`r`nset com_maxfps $($st.fps)`r`nset g_dismember $(if ($st.limbs) { 100 } else { 0 })`r`nset cg_dismember $(if ($st.limbs) { 1 } else { 0 })`r`nmap $map`r`nwait 200`r`n$botCmds`r`nset r_mode -1`r`nset r_customwidth $($sz[0])`r`nset r_customheight $($sz[1])`r`nset r_fullscreen $(1 - $st.windowed)`r`nvid_restart`r`nwait 100`r`nteam $team`r`n"
+        $cfg = $DETAIL_CMDS + "set logfile 2`r`nset g_log games.log`r`nset g_logSync 1`r`nset con_notifytime -1`r`nset com_maxfps $($st.fps)`r`nset g_dismember $(if ($st.limbs) { 100 } else { 0 })`r`nset cg_dismember $(if ($st.limbs) { 1 } else { 0 })`r`nmap $map`r`nwait 200`r`n$botCmds`r`nset r_mode -1`r`nset r_customwidth $($sz[0])`r`nset r_customheight $($sz[1])`r`nset r_fullscreen $(1 - $st.windowed)`r`nvid_restart`r`nwait 100`r`nteam $team`r`n"
         # Ania 2026-12-07: the multiplayer join screen picks its own model (Desann); the look from our Character screen is set again after it, once before and once after joining
         $look = $(if ($st.ch_head -and $st.ch_torso -and $st.ch_lower) { "$($st.ch_model)/$($st.ch_head)|$($st.ch_torso)|$($st.ch_lower)" } else { "$($st.ch_model)" })
         $lookCmd = "set ui_selectedModelIndex -1`r`nset model `"$look`"`r`nset char_color_red $($st.ch_r)`r`nset char_color_green $($st.ch_g)`r`nset char_color_blue $($st.ch_b)`r`n"

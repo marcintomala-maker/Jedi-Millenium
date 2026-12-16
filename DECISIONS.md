@@ -2,6 +2,10 @@
 
 Why things are the way they are. Newest first.
 
+## 2026-12-16 (Missing game pictures, key carriers, console lines)
+- **Pictures the game itself lacks get a private shader** (`jm_fixes.shader`, written at every game start) pointing at another picture of the game's own. First: the Force crystal icon (green crystal from the Korriban siege icons). No new art.
+- **Key carriers stay the game's own enemies** (never randomized): their key is only visible on their own model.
+- **`con_notifytime -1`, not 0**: 0 still flashes each console line for one frame.
 ## 2026-12-16 (Zip layout and Windows security review)
 - **Players see only "Jedi Millennium" and README.txt** at the top of the zip (Ania). `Jedi Millennium Launcher.cmd` moved into `Jedi Millennium Data`. The outside security review found a second reason: with Smart App Control on, a downloaded .cmd that is double-clicked is blocked ("Dangerous file extension from the Internet", tested), so players must not be able to click it before Godot has removed the internet mark.
 - **`Jedi Millennium.pck` stays next to the exe, hidden.** Godot finds its pack only as `<exe name>.pck` next to the exe or in the current folder, before any setting is read (Godot source, project_settings.cpp `_setup`), and putting the pack inside the exe would break Godot's signature. So the zip marks it hidden (Windows' Extract All keeps the flag, tested) and the start window hides it on first start too.
