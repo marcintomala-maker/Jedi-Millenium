@@ -1,4 +1,4 @@
-# Decisions
+﻿# Decisions
 
 Why things are the way they are. Newest first.
 
@@ -6,6 +6,7 @@ Why things are the way they are. Newest first.
 - **Key carriers become the Elder with Enemies: Republic** (Ania). With Sith they stay the game's own officers (below). The key keeps working: the game gives it when you walk over the body, for any character (OpenJK NPC_reactions.cpp NPC_Touch; sniper deaths drop it as an item, g_combat.cpp G_DropKey), and a key carrier's body is never removed. Only the key sleeve on the arm is missing (the game shows it on Imperials only, g_client.cpp). The Elder fights like the mercenary (jmr_elder).
 - **Arena Force levels are exactly the shop's** (DESIGN: Jump and lightsaber skills full, every other power level 1 or bought). The game's default multiplayer profile gave Speed 2, Push 3, Pull 3 and Saber Throw 3 for free, and our rules only raised levels; the menu now sets the profile (`forcepowers`) to the loadout before the map loads.
 - Written down from earlier changes (CHANGELOG 2026-12-07/08): **default Brightness is the game's own (10)**, replacing "Default Brightness 8"; **a win pays a difficulty bonus** of 50 per level (Padawan 50 to Jedi Master 200); **the Tutorial is yavin2 only** (Kyle's Force training), replacing the yavin1 -> yavin1b -> yavin2 series.
+- **Capture the Flag maps stay out of Free Arena for now** (Ania: maybe in future, docs/PARKED.md); it uses the 5 Free For All maps.
 - Missions with Dismemberment on still run with the game's cheat switch on (2026-12-06: the limb setting needs it). Single player shows no "cheats enabled" text anywhere (checked: the string exists only in the multiplayer files). Arenas load with `map`, so cheats are off there; the "CHEATS ARE ENABLED" screen Ania saw was a test start (devmap, extra lives).
 
 ## 2026-12-16 (Missing game pictures, key carriers, console lines)

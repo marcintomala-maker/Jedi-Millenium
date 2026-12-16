@@ -1,7 +1,11 @@
-# Parked ideas
+﻿# Parked ideas
 
 Ideas Marcin scrapped for now but may return to. Nothing here is in the game.
 
+## Capture the Flag maps in Free Arena (parked 2026-12-16, maybe in future)
+
+**The idea (DESIGN):** Free Arena may use any big multiplayer map, Capture the Flag maps too (not Siege). Ania 2026-12-16: ignored for now, maybe later. Free Arena uses the 5 Free For All maps (mp/ffa1-5).
+**What it needs:** ctf1-3 have no free-for-all start points (1 info_player_start each), ctf4/5 only 2; the team start points (team_CTF_*spawn/*player) would become info_player_deathmatch in the private map copy (Write-ArenaLevel), the flags would be left out, then a short bots-only test (routes, spawns).
 ## Secret Rosh mission (parked 2026-12-06, scope too big)
 
 **The idea (Marcin):** an easter egg mission. Unlocked secretly after 10 won
