@@ -157,8 +157,36 @@ static float *JM_DistTo( int dest ) {
 	return d;
 }
 
+/* Unstick watchdog (Ania 2026-12-16: on Taspir bots stood at the edge of the bridges, running in place, until she hit them).
+   A bot that has not moved 48 units in 2.5 s while it is not fighting, not told to stand still and not waiting for a lift
+   gives up the route point it was heading for (the game itself waits 10 s, then often picks the same point again) and
+   avoids that point for 20 s. Each case goes to the game log with the place, so playtests show where routes are bad. */
+#define JM_STUCK_MS 2500
+#define JM_AVOID_MS 20000
+static vec3_t jmAnchor[MAX_CLIENTS];
+static int jmAnchorTime[MAX_CLIENTS], jmAvoid[MAX_CLIENTS], jmAvoidUntil[MAX_CLIENTS], jmStuckCount;
+
+int JM_Avoid( int client ) {
+	if ( client < 0 || client >= MAX_CLIENTS || jmAvoidUntil[client] <= level.time ) return -1;
+	return jmAvoid[client];
+}
+
+int JM_Stuck( int client, vec3_t origin, int wp, int busy ) {
+	vec3_t d;
+	if ( client < 0 || client >= MAX_CLIENTS ) return 0;
+	VectorSubtract( origin, jmAnchor[client], d );
+	if ( busy || jmAnchorTime[client] == 0 || jmAnchorTime[client] > level.time || VectorLength( d ) > 48 ) {
+		VectorCopy( origin, jmAnchor[client] ); jmAnchorTime[client] = level.time; return 0;
+	}
+	if ( level.time - jmAnchorTime[client] < JM_STUCK_MS ) return 0;
+	VectorCopy( origin, jmAnchor[client] ); jmAnchorTime[client] = level.time;
+	jmAvoid[client] = wp; jmAvoidUntil[client] = level.time + JM_AVOID_MS; jmStuckCount++;
+	G_Printf( "Jedi Millenium: bot %i stuck at %i %i %i going to route point %i (%i so far)\n", client, (int)origin[0], (int)origin[1], (int)origin[2], wp, jmStuckCount );
+	return 1;
+}
+
 /* the point a bot standing at 'cur' should walk to next on its way to 'dest'; -1 = no way known (the game's own choice stays) */
-int JM_NavNext( int cur, int dest ) {
+int JM_NavNext( int cur, int dest, int client ) {
 	float *d, l, bestLen;
 	int i, n, best = -1;
 	if ( !JM_Ok( cur ) || !JM_Ok( dest ) || cur == dest || gWPNum < 2 ) return -1;
@@ -168,6 +196,7 @@ int JM_NavNext( int cur, int dest ) {
 	for ( i = -2; i < gWPArray[cur]->neighbornum && i < MAX_NEIGHBOR_SIZE; i++ ) {
 		n = ( i == -2 ) ? cur + 1 : ( i == -1 ) ? cur - 1 : gWPArray[cur]->neighbors[i].num;
 		if ( !JM_Ok( n ) || !JM_Step( cur, n ) || d[n] >= d[cur] ) continue;   /* only points that are really closer: no going back and forth */
+		if ( n == JM_Avoid( client ) ) continue;   /* the point this bot just got stuck on */
 		l = JM_Len( cur, n ) + d[n];
 		if ( l < bestLen ) { bestLen = l; best = n; }
 	}
