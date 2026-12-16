@@ -2,6 +2,8 @@
 
 Why things are the way they are. Newest first.
 
+## 2026-12-16 (One menu at a time)
+- **Only one Jedi Millenium menu runs at a time** (a named lock, Local\JediMillenium.Menu). A second start brings the open game or menu to the front instead of opening a second menu, because two menus fight over the same game folder and log files.
 ## 2026-12-16 (Character files have a fixed space)
 - **All .npc files together must stay under 128 KB** (the game's NPC_LoadParms space; measured, not read from the program: it stopped Corellia when the running total passed about 131,000 bytes, so we take 131072 = 128 KB as the limit and keep 4 KB spare). New characters cost room: run `Tools/test_npc_files.ps1` after adding any. Our copies leave out lines that repeat the game's defaults and characters that nothing names, so every character plays as before.
 

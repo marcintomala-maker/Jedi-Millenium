@@ -77,6 +77,17 @@ public class JMForm : Form { public JMForm(){ DoubleBuffered=true; SetStyle(Cont
 [void][JM]::SetProcessDPIAware()
 [JM]::Open((Join-Path $JA 'base'))
 } catch { Write-Log ("menu start failed: " + $_); [System.Windows.Forms.MessageBox]::Show("Jedi Millenium couldn't start its menu.`n`n$_", 'Jedi Millenium') | Out-Null; exit 1 }
+# One menu at a time (Ania 2026-12-16): starting Jedi Millenium again while a game was open made a 2nd menu, and its
+# mission then failed to start (the open game holds its log file). A 2nd start now brings the open game or menu to the front.
+function Get-OpenGame { @(Get-Process jasp, jamp -ErrorAction SilentlyContinue | Where-Object { try { $_.Path -and $_.Path.StartsWith($GAME, [StringComparison]::OrdinalIgnoreCase) } catch { $false } }) }
+$script:oneMenu = New-Object Threading.Mutex($false, 'Local\JediMillenium.Menu')
+$owned = $false; try { $owned = $script:oneMenu.WaitOne(0) } catch [Threading.AbandonedMutexException] { $owned = $true }   # abandoned: the last menu was closed by force
+if (-not $owned) {
+    $w = @(Get-OpenGame | Where-Object { $_.MainWindowHandle -ne [IntPtr]::Zero }) + @(Get-Process powershell -ErrorAction SilentlyContinue | Where-Object { $_.Id -ne $PID -and $_.MainWindowTitle -eq 'Jedi Millenium' -and $_.MainWindowHandle -ne [IntPtr]::Zero })
+    if ($w.Count) { try { [JM]::BringBack($w[0].MainWindowHandle) } catch { } }
+    Write-Log "already open: brought $(if ($w.Count) { $w[0].ProcessName } else { 'nothing' }) to the front"
+    exit 0
+}
 
 # ---------------------------------------------------------------- stats
 $STATS = Join-Path $DATA 'stats.txt'
@@ -1032,6 +1043,7 @@ function Write-CrosshairShader($s) {
     New-Item -ItemType Directory -Force -Path (Split-Path $p) | Out-Null; [IO.File]::WriteAllText($p, ($txt -join ''), [Text.Encoding]::ASCII)
 }
 function Start-JA($exe, $cfgName, $cfgText, $extra) {
+    $open = @(Get-OpenGame); if ($open.Count) { try { [JM]::BringBack($open[0].MainWindowHandle) } catch { }; throw 'JM_GAME_OPEN' }   # a game left open (by an earlier menu) holds the log files
     $s = Get-ScreenSize
     try { Write-GameConfig $(if ($exe -eq 'jasp.exe') { 'sp' } else { 'mp' }) } catch { Write-Log "game settings: $_" }
     try { Write-CrosshairShader $s } catch { Write-Log "crosshair: $_" }
@@ -2012,7 +2024,7 @@ function Get-ArenaPick($mode) {
     }
     @{ mode = $mode; map = $map; secret = $secret }
 }
-function Start-Brief { $m = $script:pick.mode; Set-View 'menu'; try { Start-Mode $m } catch { $script:pick = $null; Write-Log ("start failed: $_ at " + $_.InvocationInfo.PositionMessage); $form.Show(); if ($st.music) { $music.Play() }; Show-Note @((Line 'COULD NOT START' 34 $RED2), (Line 'Details are in launcher.log.' 20 $WHITE $ergo)) 4 } }
+function Start-Brief { $m = $script:pick.mode; Set-View 'menu'; try { Start-Mode $m } catch { $script:pick = $null; Write-Log ("start failed: $_ at " + $_.InvocationInfo.PositionMessage); $form.Show(); if ($st.music) { $music.Play() }; Show-Note $(if ("$_" -eq 'JM_GAME_OPEN') { @((Line 'THE GAME IS STILL OPEN' 34 $RED2), (Line 'Close it first, then try again.' 20 $WHITE $ergo)) } else { @((Line 'COULD NOT START' 34 $RED2), (Line 'Details are in launcher.log.' 20 $WHITE $ergo)) }) 4 } }
 $form.Add_MouseClick({
         $ev = $_
         if ($script:keyWait) { $mb = @{ Left = 'MOUSE1'; Right = 'MOUSE2'; Middle = 'MOUSE3'; XButton1 = 'MOUSE4'; XButton2 = 'MOUSE5' }[[string]$ev.Button]; $sndClick.Fire(); Set-WaitedKey $mb; return }   # Settings: a key box waits for a key or mouse button
@@ -2033,7 +2045,7 @@ $form.Add_MouseClick({
                 if ($a -eq 'Yes') { foreach ($k in 'credits', 'k_force', 'k_soldier', 'k_droid', 'w_mission', 'w_arena', 'w_duel', 'buy_w') { $st[$k] = 0 }; $st.buy_f = ''; Save-Stats; $script:menuBmp = Build-Menu }
             }
             { $_ -in 'ffa', 'duel' } { $script:pick = Get-ArenaPick $b.id; Set-View 'brief' }
-            { $_ -in 'mission', 'tutorial' } { try { Start-Mode $b.id } catch { Write-Log ("start failed: $_ at " + $_.InvocationInfo.PositionMessage); $form.Show(); if ($st.music) { $music.Play() }; Show-Note @((Line 'COULD NOT START' 34 $RED2), (Line 'Details are in launcher.log.' 20 $WHITE $ergo)) 4 } }
+            { $_ -in 'mission', 'tutorial' } { try { Start-Mode $b.id } catch { Write-Log ("start failed: $_ at " + $_.InvocationInfo.PositionMessage); $form.Show(); if ($st.music) { $music.Play() }; Show-Note $(if ("$_" -eq 'JM_GAME_OPEN') { @((Line 'THE GAME IS STILL OPEN' 34 $RED2), (Line 'Close it first, then try again.' 20 $WHITE $ergo)) } else { @((Line 'COULD NOT START' 34 $RED2), (Line 'Details are in launcher.log.' 20 $WHITE $ergo)) }) 4 } }
             'shop' { Set-View 'shop' }
             'character' { Start-Character }
             'settings' { Set-View 'set' }
