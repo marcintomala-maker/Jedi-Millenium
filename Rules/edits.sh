@@ -71,15 +71,15 @@ grep -q 'int jmH = JM_ArenaHuman();' "$G/ai_main.c"
 # edges). At each route point the game's bot picks the next point by the route's numbering; in our arenas JM_NavNext
 # (jm_nav.c) picks the point on the shortest walk instead. A linked point is reached by standing the bot "just before" it,
 # so the game's own step to the next number lands on it (the game would otherwise skip the linked point itself).
-printf '\nint JM_NavNext( int cur, int dest, int client );\nint JM_Stuck( int client, vec3_t origin, int wp, int busy );\nint JM_Avoid( int client );\n' >> "$G/g_local.h"
+printf '\nint JM_NavNext( int cur, int dest, int client );\nint JM_Stuck( int client, vec3_t origin, int wp, int busy );\nint JM_Avoided( int client, int wp );\nvoid JM_AvoidHide( int client, int hide );\n' >> "$G/g_local.h"
 perl -0pi -e 's/(\tif \(!bs->wpDestination\)\n\t\{\n\t\treturn;\n\t\}\n)(\n\t\/\/set our traversal direction based on the index of the point)/$1\n\tif ( JM_ArenaHuman() >= 0 ) { int jmN = JM_NavNext( newwpindex, bs->wpDestination->index, bs->client ); if ( jmN >= 0 ) { if ( jmN == newwpindex + 1 ) bs->wpDirection = 0; else if ( jmN == newwpindex - 1 ) bs->wpDirection = 1; else if ( jmN > 0 ) { bs->wpCurrent = gWPArray[jmN - 1]; bs->wpDirection = 0; } else { bs->wpCurrent = gWPArray[jmN + 1]; bs->wpDirection = 1; } return; } }\n$2/' "$G/ai_main.c"
 grep -q 'int jmN = JM_NavNext( newwpindex, bs->wpDestination->index, bs->client );' "$G/ai_main.c"
 # unstick watchdog (Ania 2026-12-16: on Taspir bots ran in place at the edge of the bridges until hit). JM_Stuck (jm_nav.c):
 # a bot that has barely moved for 2.5 s while not fighting, not standing still on purpose, not camping and not waiting for a
-# lift drops its route point at once (the game waits 10 s) and its destination; the next point it picks skips that point.
+# lift drops its route point at once (the game waits 10 s) and its destination; the next point it picks skips that point and the points within 96 units of it.
 perl -0pi -e 's/(\n\tif \(bs->wpCurrent &&\n\t\t\(bs->wpSeenTime < level\.time \|\| bs->wpTravelTime < level\.time\)\)\n)/\n\tif ( bs->wpCurrent && JM_ArenaHuman() >= 0 && JM_Stuck( bs->client, bs->origin, bs->wpCurrent->index, ( bs->currentEnemy \&\& bs->frame_Enemy_Vis ) || bs->beStill > level.time || bs->isCamping > level.time || ( bs->wpCurrent->flags \& 0x00201000 ) ) ) { bs->wpDestination = NULL; bs->destinationGrabTime = level.time + 1000; bs->wpTravelTime = 0; }$1/' "$G/ai_main.c"
 grep -q 'JM_Stuck( bs->client, bs->origin' "$G/ai_main.c"
-perl -0pi -e 's/\twp = GetNearestVisibleWP\(bs->origin, bs->client\);\n/\t{ int jmAv = JM_ArenaHuman() >= 0 ? JM_Avoid( bs->client ) : -1; if ( jmAv >= 0 \&\& gWPArray[jmAv] ) gWPArray[jmAv]->inuse = 0; wp = GetNearestVisibleWP(bs->origin, bs->client); if ( jmAv >= 0 \&\& gWPArray[jmAv] ) gWPArray[jmAv]->inuse = 1; }\n/' "$G/ai_main.c"
+perl -0pi -e 's/\twp = GetNearestVisibleWP\(bs->origin, bs->client\);\n/\t{ int jmAv = JM_ArenaHuman() >= 0; if ( jmAv ) JM_AvoidHide( bs->client, 1 ); wp = GetNearestVisibleWP(bs->origin, bs->client); if ( jmAv ) JM_AvoidHide( bs->client, 0 ); }\n/' "$G/ai_main.c"
 grep -q 'int jmAv = JM_ArenaHuman()' "$G/ai_main.c"
 # secret duel (Ania 2026-12-10): Sith Rosh prefers the Strong lightsaber style. Stock bots switch style by the enemy's
 # health and at random; JM_StrongStyle keeps the boss on Strong (it needs attack level 3, which the rules give him).
