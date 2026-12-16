@@ -1452,9 +1452,11 @@ function Get-EnemyKind($e) {
     # Key carriers (the level's "message" key, e.g. the officers with a security key in t1_fatal, t2_dpred, t3_byss, taspir1) stay as
     # the game made them (2026-12-16 check): the key hangs on the officer's arm, a key surface only his own look has, and the game picks
     # his death so the key stays in view. Another look would hide where the key is.
+    # Ania 2026-12-16: with Enemies: Republic they become the Elder instead (Build-MissionLevel). The key still works: the game gives it
+    # when you touch the body (OpenJK NPC_reactions.cpp NPC_Touch, no class or look check); only the arm sleeve (Imperials only) is gone.
     if ($e['message']) { $swap = $false }
     $rk = $type.ToLower() -like 'rockettrooper*'   # Ania 2026-12-08: the flying troopers become Force users too (unless over a deadly fall)
-    @{ type = $type; cat = $cat; swap = ($swap -or $rk); rk = $rk; fs = $fs }
+    @{ type = $type; cat = $cat; swap = ($swap -or $rk); rk = $rk; fs = $fs; key = [bool]$e['message'] -and ($type.ToLower() -notin $KEEP_TYPES -or $type -ieq 'human_merc_key') }
 }
 function Read-Ents($txt) {
     $l = New-Object Collections.ArrayList
@@ -1748,6 +1750,8 @@ function Build-MissionLevel($map, $side, $swapCutscenes) {
     foreach ($e in $ents) {
         $k = Get-EnemyKind $e; if (-not $k) { continue }
         $e['jm_cat'] = $k.cat
+        if ($k.key -and $side -eq 'Republic') {   # key carriers: the Elder look with a mercenary's gun (Ania 2026-12-16); the key name ("message") and every other key stay
+            $e['classname'] = 'NPC_spawner'; $e['NPC_type'] = 'jmr_elder'; $e['spawnflags'] = [string]([int]$e['spawnflags'] -band -bnot 271); $e['jm_cat'] = 'soldier'; continue }   # 271 = type flags 1-8 and SHY 256, as for other swapped enemies
         if ($k.swap) {
             $grp = $e['targetname']; if (-not $grp) { $o = @(($e['origin'] -split '\s+') | ForEach-Object { [double]$_ }); if ($o.Count -ge 3) { $grp = 'at ' + [Math]::Floor($o[0] / 1024) + ' ' + [Math]::Floor($o[1] / 1024) + ' ' + [Math]::Floor($o[2] / 512) } }
             $cliff = Test-NearDrop $e $drops; if ($k.rk -and ($cliff -or $e['jm_gun'])) { $e['jm_cat'] = 'soldier'; continue }   # a flying trooper over a deadly fall (or one a script gives a gun) stays as it is
@@ -1934,7 +1938,11 @@ function Start-Mode($mode) {
         # multiplayer crashes if it starts in a custom (widescreen) mode, so it starts small and switches after the map is up (tested)
         # Dismemberment as in missions (Ania 2026-12-16): only when the setting is on, and arms, hands and legs only. cg_dismember 2 also showed
         # heads and waists coming off (the missions' level 3, dropped 2026-12-09); 1 skips them (OpenJK 2013 cg_ents.c, the code our cgame is built from)
-        $cfg = $DETAIL_CMDS + "set logfile 2`r`nset g_log games.log`r`nset g_logSync 1`r`nset con_notifytime -1`r`nset com_maxfps $($st.fps)`r`nset g_dismember $(if ($st.limbs) { 100 } else { 0 })`r`nset cg_dismember $(if ($st.limbs) { 1 } else { 0 })`r`nmap $map`r`nwait 200`r`n$botCmds`r`nset r_mode -1`r`nset r_customwidth $($sz[0])`r`nset r_customheight $($sz[1])`r`nset r_fullscreen $(1 - $st.windowed)`r`nvid_restart`r`nwait 100`r`nteam $team`r`n"
+        # the player's own Force levels (2026-12-16 rules check): the game starts from its default profile (jamp.exe "7-1-032330000000001333":
+        # Speed 2, Push 3, Pull 3, Sight 1, Saber Throw 3), and our rules only raise levels, so those came free. Now the profile is
+        # exactly our loadout (DESIGN: Jump and saber skills full, the rest level 1 or bought); the rules still add dark side powers after the game's side check
+        $fpCfg = $(if ($useRules) { "set forcepowers `"7-1-$($lo[1])`"`r`n" } else { '' })
+        $cfg = $DETAIL_CMDS + $fpCfg + "set logfile 2`r`nset g_log games.log`r`nset g_logSync 1`r`nset con_notifytime -1`r`nset com_maxfps $($st.fps)`r`nset g_dismember $(if ($st.limbs) { 100 } else { 0 })`r`nset cg_dismember $(if ($st.limbs) { 1 } else { 0 })`r`nmap $map`r`nwait 200`r`n$botCmds`r`nset r_mode -1`r`nset r_customwidth $($sz[0])`r`nset r_customheight $($sz[1])`r`nset r_fullscreen $(1 - $st.windowed)`r`nvid_restart`r`nwait 100`r`nteam $team`r`n"
         # Ania 2026-12-07: the multiplayer join screen picks its own model (Desann); the look from our Character screen is set again after it, once before and once after joining
         $look = $(if ($st.ch_head -and $st.ch_torso -and $st.ch_lower) { "$($st.ch_model)/$($st.ch_head)|$($st.ch_torso)|$($st.ch_lower)" } else { "$($st.ch_model)" })
         $lookCmd = "set ui_selectedModelIndex -1`r`nset model `"$look`"`r`nset char_color_red $($st.ch_r)`r`nset char_color_green $($st.ch_g)`r`nset char_color_blue $($st.ch_b)`r`n"

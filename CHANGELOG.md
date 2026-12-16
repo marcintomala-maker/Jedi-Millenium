@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-16 (Pre-publish rules check)
+- Changed (Ania): with Enemies: Republic, the enemies who carry a security key (t1_fatal x3, t2_dpred, t2_rancor, t3_byss, taspir1) are the Elder. Walk over the body to take the key, as before; the key sleeve on the arm is gone with the new look. With Enemies: Sith they stay the game's own officers.
+- Fixed: in the arenas the player had Speed 2, Push 3, Pull 3 and Saber Throw 3 for free (the game's default multiplayer profile; our rules only raised levels). The menu now sets that profile to Jump and lightsaber skills full, every other power level 1 or the level bought in the Shop.
+- Rules check against DESIGN/DECISIONS for every mode (lives, kill targets, waves, secret duel, rewards, prices, Force levels, enemy mix, pools, dismemberment, cheats): see the thread report. DECISIONS now also records the Brightness 10 default, the difficulty bonus and the yavin2-only Tutorial.
+- Checked offline: `Tools/test_mission_items.ps1` (updated for the Elder rule) passes for all 22 missions x 3 variants; the key name stays on every Elder. Read in the OpenJK game code: the key is given on touching the body with no class or look check. Not tested in the game: the Elder key pickup and the new arena Force levels.
+
 ## 2026-12-16 (Force crystal icon, mission pickups check, no console lines on screen)
 - Fixed (Ania, Korriban): a Force crystal's pickup icon showed as a black square with a white frame. The game's own item list names a picture (gfx/hud/forcegem_icon2) that no file of the game has, so this is in the original game too (its log says "Couldn't find image"). The menu now writes a private shader of that name that shows the game's own green crystal icon (from the Korriban siege map). In single player only Shadow Troopers drop crystals (OpenJK game code), so Missions show it more often since Shadow Troopers are among our elite enemies.
 - Fixed (Ania): console lines (like "timescale") flashed at the top left during play. `con_notifytime 0` still drew each new line for the frame it was printed (OpenJK cl_console.cpp); it is now -1 in missions, the Character screen and the arenas, which hides every such line. The game's real messages (pickups, objectives, key messages) are drawn elsewhere and are not affected.

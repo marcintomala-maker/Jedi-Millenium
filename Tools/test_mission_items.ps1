@@ -86,7 +86,10 @@ foreach ($map in $(if ($Maps) { $Maps } else { $MISSIONS })) {
                     $probs += "$ca new key '$k' = '$($z[$k])'"
                 }
                 if ($isNpc -and ([string]$a['NPC_type'] -ne [string]$z['NPC_type'] -or $a['classname'] -ne $z['classname'])) { $changed++ }
-                if ($isNpc -and $a['message'] -and ($a['classname'] -ne $z['classname'] -or [string]$a['NPC_type'] -ne [string]$z['NPC_type'])) { $probs += "key carrier $($a['classname']) with '$($a['message'])' changed to $($z['NPC_type'])" }   # keys stay with the game's own officers
+                if ($isNpc -and $a['message']) {   # key carriers: the game's own with Sith; the Elder with Republic (Ania 2026-12-16); the key always stays
+                    $ok = $(if ($side -eq 'Republic') { $z['classname'] -eq 'NPC_spawner' -and $z['NPC_type'] -eq 'jmr_elder' } else { $a['classname'] -eq $z['classname'] -and [string]$a['NPC_type'] -eq [string]$z['NPC_type'] })
+                    if (-not $ok) { $probs += "key carrier $($a['classname']) with '$($a['message'])' is $($z['classname']) $($z['NPC_type']) on $side" }
+                    if ($z['message'] -ne $a['message']) { $probs += "key carrier lost its key '$($a['message'])'" } }
             }
             for ($i = $o.Count; $i -lt $n.Count; $i++) { if ($n[$i]['classname'] -ne 'target_scriptrunner' -or $n[$i]['usescript'] -notlike 'jm_k*') { $probs += "unexpected new entity $($n[$i]['classname'])" } }
             $tag = "$side$(if ($swap) { ' +look-alikes' })"
