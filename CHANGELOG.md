@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-16 (New arena bot: Snepek)
+- New (Ania): a named bot "Snepek", made like Baron Durago, can turn up in Duel Arena and Free Arena on both sides (Enemies: Sith and Republic). Her look is Ania's own character from the Character screen: a Twi'lek woman (4th head, torso f, first legs) in colour 180/150/255, with the 4th staff lightsaber and yellow blades. She keeps that look on both sides (Durago changes colour by side) and fights like the ordinary Jedi bot, as Durago does.
+- Checked offline: the menu script parses, the bot entry comes out as intended, the model parts and the dual_4 lightsaber are in the game's own files, the bot list stays within the rules' 16 names (Sith 11, Republic 9). Not run in the game (left to Ania's playtest).
+
 ## 2026-12-16 (Spelling: "Millennium" with two n's)
 - Fixed (Ania): the name is now spelled "Jedi Millennium" everywhere: menu, start window, launcher, README, shortcut, messages, our rules' console lines, docs and file names (`Jedi Millennium Launcher.cmd`, `Jedi Millennium.exe`/`.pck`, `Jedi Millennium Data`, the zip `Jedi-Millennium.zip`, the Desktop folder and shortcut).
 - Unchanged on purpose: "UT Millenium" (Marcin's other project, its folders keep that name) and the folder name of the local copy of the repo (GitHub Desktop knows it by that path).

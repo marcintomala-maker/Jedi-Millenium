@@ -2,6 +2,9 @@
 
 Why things are the way they are. Newest first.
 
+## 2026-12-16 (Arena bot Snepek)
+- **Snepek** (Ania) is a second named arena bot, built like Baron Durago from the game's own Twi'lek model and staff hilt, copied from Ania's Character screen choice. She is in both enemy pools and keeps her own colours and yellow blades on both sides (Claude's reading: "take the current character" means her look as made, not side colours). Ordinary Jedi bot fighting, like Durago.
+
 ## 2026-12-16 (Name spelling)
 - **The name is "Jedi Millennium"** (two n's, Ania), in text and file names. "UT Millenium" keeps its own spelling (a separate project). The GitHub repo is `Jedi-Millennium` (renamed 2026-12-16); the local folder keeps `Documents\GitHub\Jedi-Millenium` so GitHub Desktop still finds it.
 ## 2026-12-16 (Ania: fix bot navigation in the arenas)

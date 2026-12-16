@@ -169,7 +169,7 @@ $OBJ_IDS = @(foreach ($k in 't1_fatal', 't1_rail', 't1_sour', 't1_surprise', 't1
 $OBJ_FOLDER = @{ t2_dpred = 't2_dpredicament' }   # the level whose scripts sit in a folder with another name
 $DUEL = 1..10 | ForEach-Object { "mp/duel$_" }
 # exact names from the game's botfiles/bots.txt (all multiplayer bots)
-$BOTS = @{ Sith = @('Reborn', 'New Reborn', 'Reborn Master', 'Reborn Twin', 'Tavion', 'Desann', 'Alora', 'Cultist', 'Shadowtrooper', 'Baron Durago'); Republic = @('Jedi', 'Jedi Trainer', 'Kyle Katarn', 'Luke Skywalker', 'Rosh Penin', 'Jan Ors', 'Morgan Katarn', 'Baron Durago') }
+$BOTS = @{ Sith = @('Reborn', 'New Reborn', 'Reborn Master', 'Reborn Twin', 'Tavion', 'Desann', 'Alora', 'Cultist', 'Shadowtrooper', 'Baron Durago', 'Snepek'); Republic = @('Jedi', 'Jedi Trainer', 'Kyle Katarn', 'Luke Skywalker', 'Rosh Penin', 'Jan Ors', 'Morgan Katarn', 'Baron Durago', 'Snepek') }
 $buttons = @(
     @{ id = 'reset'; r = @(478, 212, 80, 22) }, @{ id = 'diff'; r = @(30, 346, 260, 62) }, @{ id = 'enemy'; r = @(310, 346, 260, 62) },
     @{ id = 'shop'; r = @(140, 422, 320, 54) }, @{ id = 'character'; r = @(60, 488, 230, 46) }, @{ id = 'settings'; r = @(310, 488, 230, 46) },
@@ -1802,6 +1802,9 @@ function Write-BotList($side) {
     # Third list: a staff lightsaber (the first staff hilt) and the ordinary Jedi bot's fighting (Kyle's reacts faster and turns quicker in a fight).
     $bc = $(if ($side -eq 'Sith') { @(255, 40, 40, 0) } else { @(255, 140, 20, 1) })   # colour (the Character screen's red / orange) and lightsaber colour number
     $txt += "`r`n{`r`nname`t`t`"Baron Durago`"`r`nmodel`t`tjedi_hm/head_c1|torso_f1|lower_a1`r`nchar_color_red`t$($bc[0])`r`nchar_color_green`t$($bc[1])`r`nchar_color_blue`t$($bc[2])`r`ncolor1`t`t$($bc[3])`r`ncolor2`t`t$($bc[3])`r`nsaber1`t`t`"dual_1`"`r`nsaber2`t`t`"none`"`r`npersonality`t/botfiles/Jedi.jkb`r`n}`r`n"
+    # Snepek (Ania 2026-12-16): her own Character screen choice - Twi'lek woman (jedi_tf), 4th head, torso f, first legs, colour
+    # 180/150/255, the 4th staff hilt (dual_4) with yellow blades (colour 2). Same look on both sides; Durago's ordinary Jedi fighting.
+    $txt += "`r`n{`r`nname`t`t`"Snepek`"`r`nmodel`t`tjedi_tf/head_a4|torso_f1|lower_a1`r`nchar_color_red`t180`r`nchar_color_green`t150`r`nchar_color_blue`t255`r`ncolor1`t`t2`r`ncolor2`t`t2`r`nsaber1`t`t`"dual_4`"`r`nsaber2`t`t`"none`"`r`npersonality`t/botfiles/Jedi.jkb`r`n}`r`n"
     [IO.File]::WriteAllText((Join-Path $d 'bots.txt'), $txt, $l1)
 }
 function Start-Mode($mode) {
@@ -1884,7 +1887,9 @@ function Start-Mode($mode) {
         $botCmds = ''
         if ($n) { $pool = @($BOTS[$side] | Get-Random -Count 99); while ($pool.Count -lt $n) { $pool += $BOTS[$side] | Get-Random }; $botCmds = ($pool[0..($n - 1)] | ForEach-Object { "addbot `"$_`" $skill" }) -join "`r`n" }
         # multiplayer crashes if it starts in a custom (widescreen) mode, so it starts small and switches after the map is up (tested)
-        $cfg = $DETAIL_CMDS + "set logfile 2`r`nset g_log games.log`r`nset g_logSync 1`r`nset con_notifytime 0`r`nset com_maxfps $($st.fps)`r`nset g_dismember 100`r`nset cg_dismember 2`r`nmap $map`r`nwait 200`r`n$botCmds`r`nset r_mode -1`r`nset r_customwidth $($sz[0])`r`nset r_customheight $($sz[1])`r`nset r_fullscreen $(1 - $st.windowed)`r`nvid_restart`r`nwait 100`r`nteam $team`r`n"
+        # Dismemberment as in missions (Ania 2026-12-16): only when the setting is on, and arms, hands and legs only. cg_dismember 2 also showed
+        # heads and waists coming off (the missions' level 3, dropped 2026-12-09); 1 skips them (OpenJK 2013 cg_ents.c, the code our cgame is built from)
+        $cfg = $DETAIL_CMDS + "set logfile 2`r`nset g_log games.log`r`nset g_logSync 1`r`nset con_notifytime 0`r`nset com_maxfps $($st.fps)`r`nset g_dismember $(if ($st.limbs) { 100 } else { 0 })`r`nset cg_dismember $(if ($st.limbs) { 1 } else { 0 })`r`nmap $map`r`nwait 200`r`n$botCmds`r`nset r_mode -1`r`nset r_customwidth $($sz[0])`r`nset r_customheight $($sz[1])`r`nset r_fullscreen $(1 - $st.windowed)`r`nvid_restart`r`nwait 100`r`nteam $team`r`n"
         # Ania 2026-12-07: the multiplayer join screen picks its own model (Desann); the look from our Character screen is set again after it, once before and once after joining
         $look = $(if ($st.ch_head -and $st.ch_torso -and $st.ch_lower) { "$($st.ch_model)/$($st.ch_head)|$($st.ch_torso)|$($st.ch_lower)" } else { "$($st.ch_model)" })
         $lookCmd = "set ui_selectedModelIndex -1`r`nset model `"$look`"`r`nset char_color_red $($st.ch_r)`r`nset char_color_green $($st.ch_g)`r`nset char_color_blue $($st.ch_b)`r`n"
