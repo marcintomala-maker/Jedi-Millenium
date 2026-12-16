@@ -593,12 +593,15 @@ $ACTIONS = @(
     @{ id = 'jump'; t = 'Jump / skip cutscene'; sp = '+moveup;+use 250;-use 250'; mp = '+moveup'; d = 'SPACE' }, @{ id = 'crouch'; t = 'Crouch'; c = '+movedown'; d = 'C CTRL' },
     @{ id = 'walk'; t = 'Walk'; c = '+speed'; d = 'SHIFT' }, @{ id = 'attack'; t = 'Attack'; c = '+attack'; d = 'MOUSE1' },
     @{ id = 'alt'; t = 'Second attack'; c = '+altattack'; d = 'MOUSE2' }, @{ id = 'use'; t = 'Use'; c = '+use'; d = 'E R' },
-    @{ id = 'force'; t = 'Use Force power'; c = '+useforce'; d = 'F V' }   # V as the second key (Ania 2026-12-08); the camera moved to B, @{ id = 'fnext'; t = 'Next Force power'; c = 'forcenext'; d = 'X' },
+    # V as the second Force key (Ania 2026-12-08); the camera moved to B. (A comment here once hid "Next Force power"; fixed 2026-12-16.)
+    @{ id = 'force'; t = 'Use Force power'; c = '+useforce'; d = 'F V' }, @{ id = 'fnext'; t = 'Next Force power'; c = 'forcenext'; d = 'X' },
     @{ id = 'fprev'; t = 'Prev. Force power'; c = 'forceprev'; d = 'Z' }, @{ id = 'push'; t = 'Force Push'; c = 'force_throw'; d = 'Q F1' },
     @{ id = 'pull'; t = 'Force Pull'; c = 'force_pull'; d = 'G F2' }, @{ id = 'speed'; t = 'Force Speed'; c = 'force_speed'; d = 'F3' },
     @{ id = 'sight'; t = 'Force Sight'; sp = 'force_sight'; mp = 'force_seeing'; d = 'F4' }, @{ id = 'wnext'; t = 'Next weapon'; c = 'weapnext'; d = 'MWHEELDOWN' },
     @{ id = 'wprev'; t = 'Prev. weapon'; c = 'weapprev'; d = 'MWHEELUP' }, @{ id = 'style'; t = 'Lightsaber style'; c = 'saberAttackCycle'; d = 'MOUSE3 L' },
-    @{ id = 'cam'; t = 'Camera (1st / 3rd person)'; c = 'cg_thirdperson !'; d = 'B' }, @{ id = 'info'; t = 'Objectives / score'; sp = 'datapad'; mp = '+scores'; d = 'TAB' })
+    @{ id = 'cam'; t = 'Camera (1st / 3rd person)'; c = 'cg_thirdperson !'; d = 'B' }, @{ id = 'info'; t = 'Objectives / score'; sp = 'datapad'; mp = '+scores'; d = 'TAB' },
+    # Ania 2026-12-16: pictures for the Nexus Mods page. The game's own screenshot command (JPG, Game\base\screenshots)
+    @{ id = 'shot'; t = 'Screenshot'; c = 'screenshot'; d = 'F12' })
 $KEY_NAMES = @{ MOUSE1 = 'Left mouse'; MOUSE2 = 'Right mouse'; MOUSE3 = 'Middle mouse'; MOUSE4 = 'Mouse 4'; MOUSE5 = 'Mouse 5'; MWHEELUP = 'Wheel up'; MWHEELDOWN = 'Wheel down'
     UPARROW = 'Up'; DOWNARROW = 'Down'; LEFTARROW = 'Left'; RIGHTARROW = 'Right'; SPACE = 'Space'; SHIFT = 'Shift'; CTRL = 'Ctrl'; ALT = 'Alt'; TAB = 'Tab'; ENTER = 'Enter'; BACKSPACE = 'Backspace'; CAPSLOCK = 'Caps Lock'; INS = 'Insert'; DEL = 'Delete'; PGUP = 'Page Up'; PGDN = 'Page Down'; HOME = 'Home'; END = 'End' }
 function Get-KeyLabel($k) { if ($KEY_NAMES[$k]) { $KEY_NAMES[$k] } elseif ($k -like 'KP_*') { 'Num ' + $k.Substring(3) } else { $k } }
@@ -625,7 +628,7 @@ function Get-SettingsButtons {
     $tab = $st.set_tab; $y = 160
     foreach ($o in ($OPTS | Where-Object { $_.tab -eq $tab })) { $l += @{ id = $o.id; r = @(520, $y, 400, 34) }; $y += 50 }
     if ($tab -eq 'keys') {
-        for ($i = 0; $i -lt $ACTIONS.Count; $i++) { $x = 30 + [Math]::Floor($i / 11) * 480; $yy = 280 + ($i % 11) * 34; $l += @{ id = "k_$($ACTIONS[$i].id)_0"; r = @(($x + 210), $yy, 120, 30) }, @{ id = "k_$($ACTIONS[$i].id)_1"; r = @(($x + 336), $yy, 120, 30) } }
+        for ($i = 0; $i -lt $ACTIONS.Count; $i++) { $x = 30 + [Math]::Floor($i / 12) * 480; $yy = 280 + ($i % 12) * 34; $l += @{ id = "k_$($ACTIONS[$i].id)_0"; r = @(($x + 210), $yy, 120, 30) }, @{ id = "k_$($ACTIONS[$i].id)_1"; r = @(($x + 336), $yy, 120, 30) } }
         $l += @{ id = 'keyreset'; r = @(30, 690, 220, 40) }
     }
     if ($tab -eq 'mis') { for ($i = 0; $i -lt $MISSIONS.Count; $i++) { $l += @{ id = "m$i"; r = @((40 + [Math]::Floor($i / 12) * 470), (196 + ($i % 12) * 38), 440, 30) } }; $l += @{ id = 'mall'; r = @(700, 150, 110, 30) }, @{ id = 'mnone'; r = @(830, 150, 120, 30) } }
@@ -696,7 +699,7 @@ function Build-Settings {
     if ($tab -eq 'keys') {
         $ergo.Text($g, 40, 252, 'KEYS', 18 * $sc, $YEL, 1, $true); $ergo.Text($g, 120, 254, 'Click a box, then press the key or mouse button you want.', 15 * $sc, $GREY, 1, $true)
         for ($i = 0; $i -lt $ACTIONS.Count; $i++) {
-            $a = $ACTIONS[$i]; $x = 30 + [Math]::Floor($i / 11) * 480; $yy = 280 + ($i % 11) * 34; $ks = @(Get-Keys $a)
+            $a = $ACTIONS[$i]; $x = 30 + [Math]::Floor($i / 12) * 480; $yy = 280 + ($i % 12) * 34; $ks = @(Get-Keys $a)
             $ergo.Text($g, $x + 10, $yy + 5, $a.t, 16 * $sc, $WHITE, 1, $true)
             foreach ($s in 0, 1) {
                 $wait = $script:keyWait -and $script:keyWait.a -eq $a.id -and $script:keyWait.s -eq $s

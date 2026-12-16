@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-16 (Screenshot key)
+- New: F12 takes an in-game screenshot in missions and arenas (the game's own `screenshot` command, saved as JPG in `Jedi Millenium Data\Game\base\screenshots`). It is in Settings > Keys as "Screenshot" and can be changed there. F12 did nothing before: Steam's F12 only works when Steam starts the game.
+- Fixed: "Next Force power" (X) was missing from the keys list and not bound in the game; a comment on the line above hid it since the V/B key change.
+- Keys list now has 12 rows per column (23 actions).
+- Checked: the menu script parses; the key list has 23 actions with F12 on Screenshot; both game programs (jasp.exe, jamp.exe) contain the `screenshot` command. Not checked: the Settings > Keys page on screen, and an actual F12 picture in game (left to Ania's playtest).
+
 ## 2026-12-14 (Ania's enemy looks)
 - Republic soldiers: mercenaries, Rodians, Weequays, Trandoshans and Grans as before, plus saboteurs (rifle, pistol, sniper) and new ones with the look of Bespin guards, the elder prisoner and Rebel soldiers (they fight like the mercenaries, with blaster, pistol, repeater, bowcaster or flechette).
 - Republic Jedi: as before, plus the Jedi trainer (a strong one, like the Jedi master).
