@@ -64,6 +64,8 @@ try { Invoke-WebRequest "$rel/cgame.qvm?t=$([DateTime]::Now.Ticks)" -OutFile (Jo
 # the game's own multiplayer menus as a QVM (Windows' Smart App Control blocked uix86.dll on 2026-12-15)
 try { Invoke-WebRequest "$rel/ui.qvm?t=$([DateTime]::Now.Ticks)" -OutFile (Join-Path $tmp 'vm\ui.qvm') -UseBasicParsing } catch { Write-Warning 'no ui.qvm in rules-latest (multiplayer menus left to uix86.dll)' }
 Copy-Item -Recurse -LiteralPath (Join-Path $repo 'Rules\pk3\shaders') -Destination $tmp
+# extra bot route links for the Duel Arena maps (Tools/route_links.ps1; the rules read botlinks/<map>.txt)
+Copy-Item -Recurse -LiteralPath (Join-Path $repo 'Rules\pk3\botlinks') -Destination $tmp
 $pk = Join-Path $mod 'jm_rules.pk3'; if (Test-Path -LiteralPath $pk) { Remove-Item -LiteralPath $pk }
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 # entries with "/" (CreateFromDirectory on .NET Framework writes "\")
