@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-16 (Arena bots: unstick watchdog)
+- Ania (Taspir, Free Arena): bots stood at the edge of the bridges in the middle, running in place, until she hit them. The cause is not proven (offline checks found nothing in today's route change that would do it on Taspir; points close to the bridge edges are the likely spot).
+- New in our rules: a bot that has barely moved (48 units) for 2.5 s while it is not fighting, not standing still on purpose, not camping and not waiting for a lift gives up the route point it was heading for (the game itself waits 10 s and then often picks the same point again) and avoids that point for 20 s. Every case goes to the game log ("bot N stuck at x y z going to route point P"), so playtests show where the routes are bad.
+- Not tested: not built or played yet when written (the repo became private, so the build download has to change first).
+
 ## 2026-12-16 (Arenas: Dismemberment as in missions)
 - Fixed (Ania): the arenas cut off heads and waists too, while missions stop at arms, hands and legs (game level 2 since 2026-12-09). Arenas now show the same: `cg_dismember 1` (was 2; 2 also shows heads and waists coming off). Checked in the game code our HUD is built from (OpenJK 2013) and in Raven's original release: both skip heads and waists below 2.
 - Fixed: the Dismemberment setting now also works in the arenas. They had it always on (`g_dismember 100`); with the setting off it is now 0 there, as in missions.
